@@ -105,7 +105,7 @@ export async function placeEncounter(rows) {
   const step = Math.max(1, ...units.map(a => a.prototypeToken.width)) * canvas.grid.size, sources = [];
   for (const [i, actor] of units.entries()) {
     const point = canvas.grid.getTopLeftPoint({ x: center.x + (i % columns - columns / 2) * step, y: center.y + (Math.floor(i / columns) - columns / 2) * step });
-    const token = await actor.getTokenDocument({ x: point.x, y: point.y, hidden: true, actorLink: false, ...(canvas.level ? { level: canvas.level.id } : {}) }, { parent: canvas.scene });
+    const token = await actor.getTokenDocument({ name: actor.name, x: point.x, y: point.y, hidden: true, actorLink: false, ...(canvas.level ? { level: canvas.level.id } : {}) }, { parent: canvas.scene });
     sources.push(token.toObject());
   }
   return canvas.scene.createEmbeddedDocuments('Token', sources);

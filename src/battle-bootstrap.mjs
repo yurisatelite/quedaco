@@ -10,13 +10,14 @@ import { estimate, simulate } from './battle-model.mjs';
  */
 const OLD_ID = 'quedaco-batalha';
 const oldActive = () => Boolean(game.modules?.get(OLD_ID)?.active);
-let app;
+let app, stale = false;
 
 async function open() {
   if (!game.user?.isGM) return ui.notifications.warn('A calculadora de batalha é uma ferramenta da Mestra.');
   if (game.system?.id !== 'skyfall') return ui.notifications.warn('A calculadora de batalha é feita para o sistema Skyfall.');
   const { BattleApp } = await import('./panels/battle.mjs');
   app ??= new BattleApp();
+  if (stale) { app.creatures = null; stale = false; }
   app.render({ force: true });
   return app;
 }
@@ -37,8 +38,8 @@ Hooks.once('ready', () => {
   Hooks.callAll('quedaco:register', module.api);
 });
 
-// A lista de criaturas é relida na próxima abertura quando uma ficha da mesa muda.
-for (const hook of ['createActor', 'updateActor', 'deleteActor']) Hooks.on(hook, () => { if (app && !app.rendered) app.creatures = null; });
+// A lista de criaturas é relida na próxima abertura quando uma ficha da mesa muda, mesmo que a mudança seja com a janela aberta.
+for (const hook of ['createActor', 'updateActor', 'deleteActor']) Hooks.on(hook, () => { stale = true; });
 
 Hooks.on('renderActorDirectory', (directory, html) => {
   if (!game.user?.isGM || oldActive() || game.system?.id !== 'skyfall') return;

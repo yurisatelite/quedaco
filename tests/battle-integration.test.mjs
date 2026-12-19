@@ -46,3 +46,25 @@ test('o módulo declara a calculadora e não executa nada fora da Mestra', async
   assert.doesNotMatch(found, /\.(update|delete|deleteEmbeddedDocuments|updateEmbeddedDocuments)\(/, 'nenhuma ficha existente é alterada ou apagada');
   assert.match(ui, /DialogV2\.confirm/);
 });
+test('ficha mudada com a janela aberta: a lista de criaturas é relida ao abrir de novo', async () => {
+  globalThis.foundry ??= {};
+  globalThis.foundry.applications = { api: { ApplicationV2: class { rendered = false; render() { this.rendered = true; } } } };
+  const { hooks, module } = await load();
+  const app = await module.api.openBattle();
+  app.creatures = ['antiga'];
+  hooks.on.createActor.forEach(f => f());
+  assert.deepEqual(app.creatures, ['antiga'], 'não recarrega no meio do uso');
+  await module.api.openBattle();
+  assert.equal(app.creatures, null);
+  app.creatures = ['nova']; await module.api.openBattle();
+  assert.deepEqual(app.creatures, ['nova'], 'sem mudança, não relê');
+});
+test('criatura entra na cena com o nome da ficha, não com o nome genérico do token', async () => {
+  const { placeEncounter } = await import('../src/battle-foundry.mjs');
+  const created = [];
+  const actor = { name: 'Alpaca', prototypeToken: { name: 'NPC', width: 1 }, getTokenDocument: async data => ({ toObject: () => ({ name: 'NPC', ...data }) }) };
+  globalThis.fromUuid = async () => actor;
+  globalThis.canvas = { ready: true, stage: { pivot: { x: 500, y: 500 } }, grid: { size: 100, getTopLeftPoint: p => p }, scene: { createEmbeddedDocuments: async (type, rows) => { created.push(...rows); return rows; } } };
+  await placeEncounter([{ uuid: 'Actor.a', quantity: 2 }]);
+  assert.deepEqual(created.map(t => [t.name, t.hidden]), [['Alpaca', true], ['Alpaca', true]]);
+});

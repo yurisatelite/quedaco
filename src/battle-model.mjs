@@ -151,6 +151,24 @@ export function simulate(party, enemies, { runs = 500, seed = 1, efficiency, cal
   };
 }
 
+/** Nunca chama de leve ou moderada uma luta que o grupo perde com frequência. */
+export function pressureFromSimulation({ drain, winRate }) {
+  const base = PRESSURE_ORDER.indexOf(pressureOf(drain)), floor = winRate < 0.5 ? 3 : winRate < 0.8 ? 2 : 0;
+  return PRESSURE_ORDER[Math.max(base, floor)];
+}
+
+/**
+ * O que a tela mostra: as métricas da estimativa com o veredito de 200 lutas simuladas. Com fichas reais a conta por
+ * médias é otimista (o dano não se espalha por igual), e o rótulo precisa avisar do perigo. Semente fixa: mesmo
+ * combate, mesmo resultado.
+ */
+export function judge(party, enemies, { efficiency, calibration, runs = 200 } = {}) {
+  const est = estimate(party, enemies, { efficiency, calibration });
+  if (!est) return null;
+  const sim = simulate(party, enemies, { runs, seed: 7, efficiency, calibration });
+  return { ...est, won: sim.winRate >= 0.5, drain: sim.drain, winRate: sim.winRate, pressure: pressureFromSimulation(sim), estimatedDrain: est.drain };
+}
+
 const n1 = value => (Math.round(value * 10) / 10).toLocaleString('pt-BR');
 const rounds = value => value < 1.5 ? 'cerca de 1 rodada' : `cerca de ${Math.round(value)} rodadas`;
 

@@ -19,6 +19,8 @@ Ferramenta da Mestra dentro do QUEDAÇO. Pedido do Yuri: arrastar o grupo, escol
 | Selo Fácil/Médio/Difícil/Mortal/Esmagador | Só o orçamento de XP do livro. |
 | Pressão sobre o grupo (Leve a Extrema), rodadas, explicação | **Estimativa** a partir das fichas: vida, RD, proteções, bônus de ataque, dano, número de ataques e turnos. O livro não dá uma regra assim. |
 
+O rótulo de pressão vem de 200 lutas simuladas na hora. A conta por médias só ordena as sugestões: testada com fichas reais, ela chamava de "Moderada" algumas lutas que o grupo perdia em mais de 20% das vezes.
+
 A estimativa **não é uma previsão**. Não conta posição, alcance, controle, catarse, recarga, críticos, reações nem cura. Os fatores de calibragem do grupo (`CALIBRATION` em `battle-model.mjs`: o grupo causa 2× o dano do ataque comum e aguenta 1,54× a vida) vêm do módulo antigo, ajustados por Yuri com um grupo real de nível 10, e não foram revistos com dados novos. Estilo Cauteloso (0,75×) e Afiado (1,3×) servem para ajustar à mesa.
 
 ### Ficha incompleta
@@ -41,5 +43,7 @@ A estimativa **não é uma previsão**. Não conta posição, alcance, controle,
 - Ler fichas e compêndios é só leitura. Nada é criado ao abrir a janela.
 - Só o clique em **Colocar na cena** / **Iniciar combate**, depois de confirmar, cria: tokens ocultos de criaturas já existentes; fichas importadas de compêndio (uma vez, na pasta "QUEDAÇO - Batalhas"); e um combate novo. Nenhuma ficha existente é alterada ou apagada (há um teste que garante que o código não chama update/delete).
 
-## Não testado dentro do Foundry
-Tudo o que depende do Foundry real: leitura de fichas verdadeiras (campos `system.*` conforme `REFERENCIA-SKYFALL.md`), `getSceneControlButtons` e o botão no diretório em v14, arrastar atores da barra lateral, criação de tokens/combate e o visual com os ícones do Font Awesome. A tela foi aberta e usada num Foundry de mentira (`tools/battle-preview.mjs`) com fichas inventadas.
+## Testado dentro do Foundry (19/12/2026)
+Foundry 14.370 local, mundo descartável, Skyfall 1.1.2: botões, arrastar para o grupo, sugestões nos 7 tipos de combate, trocar e simular, salvar e carregar, colocar na cena, iniciar combate, ausência para jogador e convivência com o módulo antigo. Nenhuma ficha existente mudou. Também com uma cópia local de fichas reais (425 criaturas): lista em meio segundo, sugestões em menos de 50 ms.
+
+Falta: usar no servidor com os outros módulos ativos e comparar com lutas de verdade da mesa.

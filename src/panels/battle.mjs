@@ -1,6 +1,6 @@
 import { HIERARCHIES, DIFFICULTIES, partyLevel, encounterBudget, encounterCost, rateEncounter, creatureXP, MAX_ND } from '../battle-rules.mjs';
 import { BATTLES, filterCreatures, suggestEncounters, alternativesFor, pressureScore } from '../battle-generator.mjs';
-import { estimate, simulate, explain, PRESSURE, EFFICIENCY } from '../battle-model.mjs';
+import { estimate, judge, simulate, explain, PRESSURE, PRESSURE_ORDER, EFFICIENCY } from '../battle-model.mjs';
 import { buildBaseline, prepareEnemies, assessQuality } from '../battle-data.mjs';
 import { BATTLE_ID, BATTLE_KEY, heroFrom, creatureFrom, loadCreatures, placementPlan, placeEncounter, startCombat } from '../battle-foundry.mjs';
 
@@ -40,7 +40,7 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
   analyze(rows = this.state.rows) {
     const s = this.state, partyOk = s.party.filter(p => p.complete);
     const prepared = prepareEnemies(rows, this.baseline);
-    const result = partyOk.length && prepared.enemies.length ? estimate(partyOk, prepared.enemies, { efficiency: s.efficiency }) : null;
+    const result = partyOk.length && prepared.enemies.length ? judge(partyOk, prepared.enemies, { efficiency: s.efficiency }) : null;
     const partyIssues = s.party.filter(p => !p.complete).map(p => ({ name: p.name, issues: p.issues }));
     return { prepared, result, quality: assessQuality({ filled: prepared.filled, excluded: prepared.excluded, partyIssues }), partyOk };
   }
@@ -155,7 +155,7 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
     const why = explain(result, { quality, rating, level: this.level, rows: s.rows, partySize: s.party.length });
     const sim = s.sim;
     return `<div class="bt-forecast bt-p-${result.pressure}"><h3>Pressão sobre o grupo: <b>${pressure.label}</b> <span class="bt-conf bt-conf-${quality.level}">${quality.label}</span></h3>
-      <p>${e(pressure.text)} ${result.stalled ? 'A luta trava.' : `Cerca de ${result.rounds} rodada${result.rounds === 1 ? '' : 's'}.`} Estimativa por médias, não uma previsão.</p>
+      <p>${e(pressure.text)} ${result.stalled ? 'A luta trava.' : `Cerca de ${result.rounds} rodada${result.rounds === 1 ? '' : 's'}.`} O grupo vence em cerca de ${pct(result.winRate)} de 200 lutas simuladas. É uma estimativa, não uma previsão.</p>
       <h4>Por quê</h4><ul class="bt-why">${why.map(l => `<li>${e(l)}</li>`).join('')}</ul>
       <div class="bt-sim"><button type="button" data-action="simulate">${icon('fa-dice-d20')} Simular 500 lutas</button>
         ${sim ? `<p>Em ${sim.runs} lutas simuladas: o grupo vence em <b>${pct(sim.winRate)}</b>; alguém cai em <b>${pct(sim.anyDownRate)}</b>; perde em média <b>${pct(sim.drain)}</b> da vida (de ${pct(sim.drainLow)} a ${pct(sim.drainHigh)} na maioria das lutas); duram cerca de ${Math.round(sim.rounds)} rodadas.</p>` : '<p>Joga a luta com dados, muitas vezes, e mostra as chances.</p>'}</div>
@@ -236,7 +236,12 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
   suggest() {
     const s = this.state, analysis = this.analyze(), base = this.pool.filter(c => c.complete !== false);
     const score = rows => pressureScore(analysis.partyOk.length ? estimate(analysis.partyOk, prepareEnemies(rows, this.baseline).enemies, { efficiency: s.efficiency }) : null, s.difficulty);
-    return suggestEncounters(base, { budget: this.budget.budget, level: this.level, battle: s.battle, seed: Math.floor(Math.random() * 1e9), score: analysis.partyOk.length ? score : null });
+    const options = suggestEncounters(base, { budget: this.budget.budget, level: this.level, battle: s.battle, seed: Math.floor(Math.random() * 1e9), score: analysis.partyOk.length ? score : null });
+    // A escolha usa a conta rápida; o rótulo de cada opção usa o mesmo veredito simulado da tela.
+    return options.map(option => {
+      const result = this.analyze(option.rows).result;
+      return result ? { ...option, note: `pressão ${PRESSURE_ORDER.indexOf(result.pressure) + 1}/4` } : option;
+    });
   }
 
   async run(action, id, target) {

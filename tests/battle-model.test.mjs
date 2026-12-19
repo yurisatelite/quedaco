@@ -48,3 +48,15 @@ test('explicação fala em português simples e cita a maior ameaça e o aviso d
   assert.match(text, /Atenção: X/);
   assert.deepEqual(explain(null), []);
 });
+test('o rótulo da tela nunca chama de leve ou moderada uma luta que o grupo perde com frequência', async () => {
+  const { pressureFromSimulation, judge } = await import('../src/battle-model.mjs');
+  assert.equal(pressureFromSimulation({ drain: 0.5, winRate: 0.95 }), 'moderate');
+  assert.equal(pressureFromSimulation({ drain: 0.5, winRate: 0.7 }), 'high');
+  assert.equal(pressureFromSimulation({ drain: 0.7, winRate: 0.3 }), 'extreme');
+  const party = Array.from({ length: 4 }, () => ({ hp: 70, dr: 2, protection: 13, bonus: 7, damage: 15 }));
+  const foe = [{ name: 'Chefe', quantity: 1, hp: 330, dr: 4, protection: 15, bonus: 10, damage: 30, attacks: 2, turns: 3 }];
+  const a = judge(party, foe), b = judge(party, foe);
+  assert.deepEqual([a.pressure, a.winRate], [b.pressure, b.winRate], 'mesmo combate, mesmo resultado');
+  if (a.winRate < 0.8) assert.ok(['high', 'extreme'].includes(a.pressure));
+  assert.equal(judge([], foe), null);
+});
