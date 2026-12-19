@@ -63,6 +63,7 @@ ver **[docs/COMO-CONSULTAR-O-MUNDO.md](docs/COMO-CONSULTAR-O-MUNDO.md)**. Pra re
 - `src/npcs.mjs`: flag `flags.quedaco.npc`, papéis, visibilidade e vínculos entre NPCs.
 - `src/negotiation.mjs`: atitude, condições de desconto do livro, pechincha e revenda.
 - `src/book-*.mjs`: índices de consulta transcritos do livro (mundo, itens, monstros, sigilos, heranças). Dado de referência, nunca regra nova.
+- `src/battle-*.mjs` + `src/panels/battle.mjs`: calculadora de batalha da Mestra (regras do livro, estimativa, simulação, sugestões). Mapa em `docs/MAPA-DO-MODULO.md`, uso em `docs/BATALHA-CALCULADORA.md`, precisão em `docs/BATALHA-VALIDACAO.md`. Se `quedaco-batalha` (antigo) estiver ativo, ela não se registra.
 - `src/images.mjs`: resolve imagem por convenção de pasta + nome, com JSON de exceções.
 - `styles/creator.css`: identidade visual Noka e azul-ciano.
 - `styles/library.css`: estilos do painel da Mestra.

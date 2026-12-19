@@ -1,3 +1,4 @@
+import { hierarchyIdentifier } from './monster-enrich.mjs';
 import { wallet, walletTotal } from './rules.mjs';
 import { DEFAULT_ATTITUDE, buyerConditions, itemKind, quote, sellQuote } from './negotiation.mjs';
 import {
@@ -415,7 +416,7 @@ async function findRoleItem(pack,type,identifier){
 export async function attachCreatureRoleItems(game,actorSource,resolveDocument=globalThis.fromUuid,packId=NPC_CREATION_PACK){
   const pack=game.packs?.get?.(packId);
   if(!pack)return actorSource;
-  const wanted=[{type:'hierarchy',identifier:actorSource.system?.hierarchy},...(actorSource.system?.archetype??[]).map(identifier=>({type:'archetype',identifier}))];
+  const wanted=[{type:'hierarchy',identifier:hierarchyIdentifier(actorSource.system?.hierarchy)},...(actorSource.system?.archetype??[]).map(identifier=>({type:'archetype',identifier}))];
   const extraItems=[];
   for(const {type,identifier} of wanted){
     if(!identifier)continue;

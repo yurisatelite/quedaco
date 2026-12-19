@@ -1,4 +1,9 @@
 export const CHANGELOG = [
+  {version:'0.21.0',date:'2026-12-19',title:'Calculador de batalha e monstros mais completos',notes:[
+    'Calculador de batalha da Mestra: arraste o grupo, escolha dificuldade, tipo de combate e monstros, e receba sugestões equilibradas. O perigo mostrado vem de 200 lutas simuladas.',
+    'O calculador fica nos controles de tokens e na aba Atores. Desative o módulo antigo QUEDAÇO - Batalha para usar o novo.',
+    'Monstros: correção do item de hierarquia que faltava nos Simples, com ensaio, teste em 3 fichas e botão de desfazer. Nada roda sozinho ao atualizar.'
+  ]},
   {version:'0.20.6',date:'2026-11-06',title:'Ampulheta compartilhada e preparação de caçadas',notes:[
     'Ampulheta de tempo real: iniciar para todos, pausar, retomar e encerrar. Botão com ícone de ampulheta nos controles de tokens da Mestra.',
     'Preparação por prévia das fichas de ameaças Chefes e Complexas; Simples ficam excluídas. Perfil de investigação e biografia com backup, sem alterar estatísticas.',

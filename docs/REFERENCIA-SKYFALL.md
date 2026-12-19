@@ -52,6 +52,19 @@ fica só descrito na biografia/traços. Não invente um campo pra isso.
 
 **Tendência/temperamento:** idem, não existe campo. Vira texto de biografia.
 
+## Regras de encontro e de hierarquia (Livro Básico 1.25, cap. 8, p. 440-447) — conferido em 19/12/2026
+
+Lido no PDF do livro, não numa ficha rodando.
+
+- **Simples**: 1 PV; morre se o dano superar a RD; dano fixo; iniciativa única para todos os Simples da cena; sem ação bônus; não sofre dano por "Erro" de ataque.
+- **Chefão**: joga iniciativa 3 vezes e tem 3 turnos por rodada (dividem o deslocamento); encerra uma condição (Incapacitado, Atordoado, Encantado, Amedrontado, Paralisado, Petrificado) no fim do turno.
+- **Complexo**: próximo de um herói comum.
+- **Dificuldade (Tabela 8-3)**: Fácil até 3 ND abaixo do nível do grupo (nível 1-2 sem valor), Médio = nível, Difícil até 3 acima. **Mortal não existe no livro**, é degrau da mesa (+5).
+- **XP por criatura (8-4)** e **orçamento do encontro (8-5, para 3 a 6 personagens)**: tabelas em `battle-rules.mjs`. A cada 3 criaturas soma-se uma Complexa do maior ND do encontro.
+- **Erro do livro**: o exemplo da p. 447 escreve 200 XP para três Simples de ND 4, mas a Tabela 8-4 dá 50 cada (150). A calculadora segue a tabela: o exemplo dá 540 de base e 1040 no total, e não 590 e 1090.
+- **Recarga**: habilidade `[RECARGA]` solta um ponto de catarse na mesa e só volta quando um jogador gasta catarse. A calculadora não modela isso; ataques de recarga e sopro ficam de fora da média de dano.
+- **Não conferido**: `system.abilities.<k>.protection` (proteção que o ataque inimigo mira) vem do módulo antigo, que rodou na mesa; não achei o campo no código do sistema em `skyfall-v14/upstream` (a lógica fica no núcleo selado).
+
 ## Chaves de perícia (`system.skills`)
 
 `pres` Apresentação · `apti` Aptidão · `arca` Arcanismo · `cult` Cultura · `dipl` Diplomacia ·
@@ -90,7 +103,7 @@ mesmos nomes de D&D: `blinded`, `charmed`, `deafened`, `exhaustion`, `frightened
 `clothing`, `equipment`, `consumable`, `loot`, **`hierarchy`**, **`archetype`**, `seal`,
 `facility`, `guild-ability`.
 
-**Hierarquia e arquétipo são Itens**, não só texto em `system.hierarchy`/`system.archetype`.
+**Hierarquia e arquétipo são Itens** (identificadores no `npc-creation`: hierarquia `minion` = Simples, `complex`, `boss`; o `system.hierarchy` do Actor usa `simple`, então há um mapa — `monster-enrich.mjs: HIERARCHY_IDENTIFIER`; Simples oficial tem sempre 1 PV, confirmado nos 8 do `skyfall-core.enemies`), não só texto em `system.hierarchy`/`system.archetype`.
 A ficha mostra "Complexo (Bruto)" lendo esses Itens (`NPC.directoryData`, `NPC.isBoss`), e
 cada um deles carrega os próprios Itens `ability` de passiva (ex.: o Item `archetype`
 "Bruto" carrega uma `ability` "Bruto" com o efeito de dado extra + crítico em 19–20). Pra

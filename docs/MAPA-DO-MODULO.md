@@ -1,5 +1,21 @@
 # Mapa do módulo — por funcionalidade
 
+## Calculadora de batalha (dados em `docs/BATALHA-CALCULADORA.md`)
+
+Só da Mestra, módulo `quedaco` (não é módulo à parte). Entra pelo botão nos controles de token e pelo botão "Montar batalha" da aba Atores. Se o módulo antigo `quedaco-batalha` estiver ativo, a nova não registra nada.
+
+| Peça | Onde |
+|---|---|
+| Regras de encontro do livro (Tabelas 8-3, 8-4, 8-5, +1 Complexa a cada 3 criaturas) | [battle-rules.mjs](../src/battle-rules.mjs) |
+| Modelo de combate: estimativa por médias, simulação com dados, texto de explicação | [battle-model.mjs](../src/battle-model.mjs) — `estimate, simulate, explain` |
+| Fichas incompletas (avisar, tapar com mediana do ND ou deixar de fora) | [battle-data.mjs](../src/battle-data.mjs) — `buildStats, buildBaseline, prepareEnemies, assessQuality` |
+| Sugestões de combate, filtros, trocar criatura | [battle-generator.mjs](../src/battle-generator.mjs) |
+| Ler fichas e criar tokens/combate (só no clique, com confirmação) | [battle-foundry.mjs](../src/battle-foundry.mjs) |
+| Tela (ApplicationV2 em HTML puro) | [panels/battle.mjs](../src/panels/battle.mjs); estilo [battle.css](../styles/battle.css) (prefixo `bt-`) |
+| Registro (botões, API `openBattle`, guarda contra o módulo antigo) | [battle-bootstrap.mjs](../src/battle-bootstrap.mjs) |
+| Testes | `tests/battle-*.test.mjs`; validação contra simulação em `battle-validation.test.mjs` (relatório em [BATALHA-VALIDACAO.md](BATALHA-VALIDACAO.md)) |
+| Prévia sem Foundry, com fichas inventadas | `node tools/battle-preview.mjs 4781` ([battle-preview-runtime.mjs](../tools/battle-preview-runtime.mjs)) |
+
 ## Grupos por código/texto e população — 0.20.0
 
 - `src/npc-population.mjs`: planNpcPopulation/stageNpcPopulation sorteiam por seed/pesos, validam escopo/legados/perfis e fixam purposeProfileId. prepareNpcGroup recebe documento JSON ou objeto e integra fila/preparação; createPreparedNpcGroup delega à criação assinada existente. Sem interface obrigatória.
@@ -170,6 +186,7 @@ Atalho pra achar código (22/09/2026):
 | Região/habitat de cada monstro do mundo | macro `.local/distribuir-monstros-por-regiao.js` → `flags.quedaco.monster`; a flag prevalece sobre o índice do livro |
 | Biografia em ficha de campo (T24 §3) | `monster-convert.mjs: buildFieldSheet, alignmentPhrase, tacticsFromItems`; `toSkyfallNpc(mob,{habitat,fieldSheet})`. Temperamento sai da tendência (`mob.alignment`, lida nos 3 normalizadores), Táticas dos Itens gerados, Habitat passado por quem chama (a macro de reconversão lê `flags.quedaco.monster`). Aparência/Comportamento/O que quer/Ganchos vêm de `fieldSheet` — sem ela, "—" |
 | Auditoria e reparo de ficha convertida | `monster-convert.mjs: originalTextFromBiography, auditMonsterSheet, repairMonsterItems`. Lê a seção Original preservada na biografia, compara ataques/traços/Ataque Múltiplo aos Items atuais e gera somente as peças ausentes; não grava Actor por conta própria. |
+| Monstros completos, etapas 0 e 1 (docs/plano-monstros.md) | [monster-enrich.mjs](../src/monster-enrich.mjs): `planHierarchy` (ensaio, não grava), `applyHierarchyBatch` (lotes de 25, só adiciona Itens marcados), `undoHierarchy`, `tagAllMonsters`, `exportSnapshots`, `canWriteField` (regra só-preenche-vazio). Toda ficha tratada leva `flags.quedaco.monsterEnrich` e todo Item criado leva a mesma marca (`step`). Painel: Monstros → "Completar monstros (hierarquia)" (`library.mjs: monsterEnrich`, op `lib-monster-enrich`). Importador também já marca. Testes: `tests/monster-enrich.test.mjs`. Próximas etapas (2 em diante) reusam `canWriteField` e `tagData`. |
 | Fichas de campo escritas | `.local/fichas-de-campo.json` — 44 entradas do bestiário **do livro** (não dos de D&D); nenhum código lê ainda — os do livro são fichas nativas do compêndio, não passam pelo conversor |
 | Falta conhecido | traços/magia/hierarquia/arquétipo já viram Itens (T24, passos 4–5, feito 17/09) — mas **não verificado no Foundry**; reconverter os 326 já importados (perderam dado na 1ª importação) |
 
