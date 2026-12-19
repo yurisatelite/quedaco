@@ -2,6 +2,7 @@
 // Cada etapa declara os campos que quer preencher; o motor cuida do resto, igual à etapa 1:
 // ensaio sem gravar, piloto em 3, só preenche vazio/padrão, guarda o antes, desfaz, marca a ficha.
 import {ENRICH_FLAG,PILOT_SIZE,canWriteField,hashValue,isMonsterActor,tagData,tagOf,indexSources,findSource,cachedSources,validateSizeSources} from './monster-enrich.mjs';
+import {assessAll,assessCsv} from './monster-completeness.mjs';
 import {MONSTER_NAMES,ABILITY_NAMES} from './glossario-monstros.mjs';
 import {alignmentPhrase,tacticsFromItems,buildFieldSheet,normalizeOpen5e,parseMonsterSkills,parseMonsterLanguages,parseConditionList,parseDamageTypeList} from './monster-convert.mjs';
 
@@ -235,6 +236,12 @@ export function stageRowsToCsv(rows){
 /** Ponto de entrada do painel: id = "etapa:passo" (plan, list, pilot, apply, undo, one:<id>). */
 export async function runStage(state,game,id,data={},{baixar=()=>{},notify=()=>{}}={}){
   const [stageId,...rest]=String(id).split(':'),step=rest.join(':'),stage=STAGES[stageId];
+  if(stageId==='completeness'){
+    if(!game.user?.isGM)throw Error('Apenas a Mestra pode conferir monstros.');
+    if(step==='plan'){state.completeness=assessAll(game);notify(`Conferência: ${state.completeness.counts.completo+state.completeness.counts.extra} de ${state.completeness.total} fichas no nível Completo ou acima.`);return;}
+    if(step==='list'){if(!state.completeness)throw Error('Faça a conferência antes.');baixar(assessCsv(state.completeness.rows),'text/csv','quedaco-completude-monstros.csv');return;}
+    throw Error('Passo desconhecido.');
+  }
   if(!stage)throw Error('Etapa desconhecida.');
   const st=(state.stages??={})[stageId]??={};
   if(step==='plan'){

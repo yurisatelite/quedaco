@@ -8,8 +8,13 @@ const HELP={
   heal:'Habilidades de cura de D&D (ex.: Toque Curativo) que só tinham o texto ganham a rolagem de cura. Só entra o que o texto diz com dado; nada é inventado. Piloto em 3 fichas antes de aplicar nas restantes.',
   resist:'Usa resistências, imunidades, perícias e idiomas do SRD 5.1. Só preenche o que está vazio ou no padrão; o que você editou não é tocado. Faça o snapshot antes e o piloto em 3 fichas.'
 };
+export function renderCompleteness(state,{button,e}){
+  const c=state.completeness;
+  const report=c?`<p class="sy-note">${c.total} ficha(s): <strong>${c.counts.extra}</strong> Extra, <strong>${c.counts.completo}</strong> Completo, <strong>${c.counts.basico}</strong> Básico, <strong>${c.counts.incompleto}</strong> Incompleto.</p><ul>${Object.entries(c.missing).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<li>${e(k)}: falta em ${n}</li>`).join('')}</ul>`:'';
+  return `<details class="sy-library-guide"><summary>Completude dos monstros</summary><p class="sy-note">Só confere (nunca grava). Básico = como os oficiais do Skyfall; Completo = Básico + português, ficha de campo e região; Extra = Completo + espólio.</p><div class="sy-library-tabs">${button('monster-stage','completeness:plan','Conferir agora')}${c?button('monster-stage','completeness:list','Exportar lista (CSV)'):''}</div>${report}</details>`;
+}
 export function renderStages(state,game,{button,e}){
-  return Object.values(STAGES).map(stage=>{
+  return renderCompleteness(state,{button,e})+Object.values(STAGES).map(stage=>{
     const st=state.stages?.[stage.id],s=st?.summary;
     const report=s?`<p class="sy-note">Ensaio: ${s.total} ficha(s); <strong>${s.ajustar}</strong> com campos a preencher (${s.campos} campos), ${s.ok} já completas, ${s.editado} com campos editados por você (não tocados), ${s.semFonte} sem fonte.</p><ul style="max-height:16rem;overflow:auto">${st.rows.filter(r=>r.status!=='ok').map(r=>`<li>${e(r.name)} — ${e(r.note)} ${r.status==='ajustar'?button('monster-stage',`${stage.id}:one:${r.actorId}`,'Aplicar só esta'):''}</li>`).join('')}</ul>`:'';
     return `<details class="sy-library-guide"><summary>Completar monstros (${e(stage.label)})</summary><p class="sy-note">${e(HELP[stage.id]??'')}</p><div class="sy-library-tabs">${button('monster-stage',`${stage.id}:plan`,'2 · Ensaio')}${s?.faltando?button('monster-stage',`${stage.id}:pilot`,`3 · Piloto: ${Math.min(PILOT_SIZE,s.faltando)} ficha(s)`)+(stagePilotDone(game,stage.id)?button('monster-stage',`${stage.id}:apply`,`4 · Aplicar nas ${s.faltando} restantes`):''):''}${s?button('monster-stage',`${stage.id}:list`,'Exportar lista (CSV)'):''}${button('monster-stage',`${stage.id}:undo`,'Desfazer')}</div>${st?.message?`<p class="sy-alert" role="status">${e(st.message)}</p>`:''}${report}</details>`;
