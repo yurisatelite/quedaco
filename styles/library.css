@@ -795,3 +795,13 @@
 .sy-table-card ul{display:flex;flex-direction:column;gap:4px;padding-left:16px}
 .sy-table-card-lines{list-style:none;padding-left:0!important}
 .sy-table-card-lines button{width:100%;margin:0;padding:8px 12px;text-align:left;font-style:italic}
+
+.sy-secret-warning{display:block;color:#d8ad4c}
+.sy-conv-window .sy-conv{display:flex;flex-direction:column;gap:12px}
+.sy-conv-stage{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;min-height:240px;padding:12px;border-radius:8px;background:rgba(10,16,24,.85)}
+.sy-conv-stage figure{display:flex;flex-direction:column;align-items:center;gap:8px;margin:0}
+.sy-conv-stage img{max-height:220px;max-width:240px;object-fit:contain;border:0}
+.sy-conv-stage figcaption{color:#dbe6ef;font-size:12px}
+.sy-conv-box{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid #2c3a49;border-radius:8px;background:#111b25}
+.sy-conv-box p{margin:0;min-height:48px;font-size:14px}
+.sy-conv-actions{display:flex;justify-content:flex-end;gap:8px}

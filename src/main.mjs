@@ -17,6 +17,8 @@ import {createNpcRequestService} from './npc-requests.mjs';
 import {createNpcPopulationService} from './npc-population.mjs';
 import {openAmbientImporter} from './panels/ambient-import.mjs';
 import {actorChangeAffectsPanel,createRefreshScheduler} from './panel-refresh.mjs';
+import {bindTokenTalk,talkEnabled} from './token-talk.mjs';
+import {openConversation} from './panels/conversa.mjs';
 let worldCatalog;
 let app;
 let family;
@@ -105,3 +107,14 @@ Hooks.on('deleteScene',(scene)=>{
 });
 
 Hooks.on('quedaco:catalog-updated',()=>{if(app?.rendered)app.render(false);});
+
+// Etapa 8 (T28): conversa ao clicar no token, só para NPC em que a Mestra ligou a conversa.
+// O módulo vendedor pergunta antes de abrir a loja; aqui dizemos "não" quando a conversa vai abrir,
+// e a própria conversa abre a loja no fim.
+let unbindTalk=()=>{};
+Hooks.on('canvasReady',canvas=>{
+  unbindTalk();
+  unbindTalk=bindTokenTalk(canvas,game.user,(actor,token)=>{openConversation(actor,{token}).catch(error=>ui.notifications.warn(error.message));});
+});
+Hooks.on('canvasTearDown',()=>{unbindTalk();unbindTalk=()=>{};});
+Hooks.on('quedaco-npcs-de-venda.preOpen',actor=>talkEnabled(actor)&&!game.user?.isGM?false:undefined);

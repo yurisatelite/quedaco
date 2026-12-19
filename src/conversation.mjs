@@ -3,6 +3,8 @@
 import {ATTITUDES,DEFAULT_ATTITUDE} from './negotiation.mjs';
 
 export const MAX_LINES=3;
+/** Aviso mostrado nos campos de nota/falas: no Foundry nada guardado no mundo é secreto para quem tem login. */
+export const SECRET_WARNING='Não guarde segredo aqui: qualquer pessoa com login pode ler este texto.';
 const MAX_LENGTH=240;
 
 /** Falas padrão por atitude (T28, seção 2 item 4). Provisórias: a Mestra reescreve. */
