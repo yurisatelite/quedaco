@@ -1,8 +1,10 @@
 // Painel das etapas por campo (monster-enrich-stages.mjs). Só monta HTML; quem grava é o motor.
 import {STAGES,stagePilotDone} from '../monster-enrich-stages.mjs';
+import {REGIONS} from '../book-world.mjs';
 import {PILOT_SIZE} from '../monster-enrich.mjs';
 
 const HELP={
+  region:'Mostra uma região sugerida para cada monstro, a partir dos ambientes do SRD e dos lugares do livro. NADA é gravado sozinho: escolha a região no seletor e clique em Aceitar, ficha por ficha. Sem aceitar, a ficha fica como está.',
   texts:'Troca os textos em inglês das habilidades (SRD 5.1) pela tradução em português, parágrafo por parágrafo. Números, dados e CD são os mesmos do original (conferidos por teste). Só troca parágrafos idênticos ao original; texto que você editou não é tocado. O arquivo de traduções só é carregado ao conferir ou aplicar.',
   field:'Coloca no início da biografia a ficha de campo (porte e tipo, temperamento pela tendência, táticas pelas habilidades, ambientes do SRD) e preenche as linhas "Não informado" do perfil de caçada que o texto cobre. Texto próprio, derivado da ficha; Comportamento, O que quer e Ganchos continuam para você. A região NÃO é definida aqui. Guarda a biografia antiga para desfazer.',
   names:'Traduz o nome do monstro e os nomes das habilidades (glossário em src/glossario-monstros.mjs). O nome em inglês fica guardado (sourceName na ficha, originalName em cada habilidade). Só muda se o nome ainda for o original; nome que você editou não é tocado. Nomes de tokens já colocados em cenas não mudam. Macros ou cenas que citam o nome antigo precisam ser conferidas.',
@@ -18,6 +20,12 @@ export function renderStages(state,game,{button,e}){
   return renderCompleteness(state,{button,e})+Object.values(STAGES).map(stage=>{
     const st=state.stages?.[stage.id],s=st?.summary;
     const report=s?`<p class="sy-note">Ensaio: ${s.total} ficha(s); <strong>${s.ajustar}</strong> com campos a preencher (${s.campos} campos), ${s.ok} já completas, ${s.editado} com campos editados por você (não tocados), ${s.semFonte} sem fonte.</p><ul style="max-height:16rem;overflow:auto">${st.rows.filter(r=>r.status!=='ok').map(r=>`<li>${e(r.name)} — ${e(r.note)} ${r.status==='ajustar'?button('monster-stage',`${stage.id}:one:${r.actorId}`,'Aplicar só esta'):''}</li>`).join('')}</ul>`:'';
+    if(stage.id==='region'){
+      const opts=sel=>REGIONS.map(r=>`<option value="${e(r.id)}"${r.id===sel?' selected':''}>${e(r.name)}</option>`).join('');
+      const rows=(st?.rows??[]).filter(r=>r.status==='ajustar'||r.meta?.choices?.length===0&&r.status!=='ok');
+      const list=s?`<p class="sy-note">${s.total} ficha(s); <strong>${s.ajustar}</strong> com sugestão, ${s.ok} já com região, ${s.semFonte} sem fonte.</p><ul style="max-height:20rem;overflow:auto">${rows.map(r=>r.status==='ajustar'?`<li>${e(r.name)} — ${e(r.changes[0].label)}<br><select name="monsterRegionPick" data-actor="${e(r.actorId)}">${opts(r.changes[0].to)}</select> ${button('monster-stage',`region:one:${r.actorId}`,'Aceitar')}</li>`:`<li>${e(r.name)} — ${e(r.note)}</li>`).join('')}</ul>`:'';
+      return `<details class="sy-library-guide"><summary>Completar monstros (${e(stage.label)})</summary><p class="sy-note">${e(HELP.region)}</p><div class="sy-library-tabs">${button('monster-stage','region:plan','Sugerir regiões')}${s?button('monster-stage','region:list','Exportar lista (CSV)'):''}${button('monster-stage','region:undo','Desfazer regiões aceitas')}</div>${st?.message?`<p class="sy-alert" role="status">${e(st.message)}</p>`:''}${list}</details>`;
+    }
     return `<details class="sy-library-guide"><summary>Completar monstros (${e(stage.label)})</summary><p class="sy-note">${e(HELP[stage.id]??'')}</p><div class="sy-library-tabs">${button('monster-stage',`${stage.id}:plan`,'2 · Ensaio')}${s?.faltando?button('monster-stage',`${stage.id}:pilot`,`3 · Piloto: ${Math.min(PILOT_SIZE,s.faltando)} ficha(s)`)+(stagePilotDone(game,stage.id)?button('monster-stage',`${stage.id}:apply`,`4 · Aplicar nas ${s.faltando} restantes`):''):''}${s?button('monster-stage',`${stage.id}:list`,'Exportar lista (CSV)'):''}${button('monster-stage',`${stage.id}:undo`,'Desfazer')}</div>${st?.message?`<p class="sy-alert" role="status">${e(st.message)}</p>`:''}${report}</details>`;
   }).join('');
 }

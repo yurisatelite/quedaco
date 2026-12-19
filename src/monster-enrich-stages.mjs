@@ -2,6 +2,9 @@
 // Cada etapa declara os campos que quer preencher; o motor cuida do resto, igual à etapa 1:
 // ensaio sem gravar, piloto em 3, só preenche vazio/padrão, guarda o antes, desfaz, marca a ficha.
 import {ENRICH_FLAG,PILOT_SIZE,canWriteField,hashValue,isMonsterActor,tagData,tagOf,indexSources,findSource,cachedSources,validateSizeSources} from './monster-enrich.mjs';
+import {suggestRegions} from './monster-regions.mjs';
+import {REGIONS} from './book-world.mjs';
+const REGION_IDS=REGIONS.map(r=>r.id);
 import {assessAll,assessCsv} from './monster-completeness.mjs';
 import {MONSTER_NAMES,ABILITY_NAMES} from './glossario-monstros.mjs';
 import {alignmentPhrase,tacticsFromItems,buildFieldSheet,normalizeOpen5e,parseMonsterSkills,parseMonsterLanguages,parseConditionList,parseDamageTypeList} from './monster-convert.mjs';
@@ -114,6 +117,15 @@ export const STAGES={
       return {desired:out,notes:[]};
     }
   },
+  /** Etapa 7 (região) — SÓ SUGERE. Nunca em lote: cada ficha só é gravada quando a Mestra aceita (ou troca) a região. */
+  region:{
+    id:'region',step:'region',label:'Região (sugestão por ambiente)',needsSource:true,noBatch:true,
+    desired(actor,mob){
+      if(actor.flags?.quedaco?.monster?.regionId)return {desired:[],notes:[],meta:{choices:[]}};
+      const choices=suggestRegions(mob.environments);
+      return {desired:choices.length?[{path:'flags.quedaco.monster.regionId',to:choices[0].regionId,label:`região sugerida: ${choices[0].regionName} (${choices[0].reason})`,isDefault:v=>!v}]:[],notes:choices.length?[]:['sem ambiente que dê para ligar a uma região'],meta:{choices}};
+    }
+  },
   heal:{
     id:'heal',step:'heal',label:'Curas com rolagem',needsSource:false,onlyConverted:true,
     desired(actor){
@@ -151,7 +163,7 @@ export const STAGES={
 
 /** Linha de ensaio de UMA ficha para uma etapa. */
 export function buildRow(actor,stage,mob){
-  const {desired,notes}=stage.desired(actor,mob);
+  const {desired,notes,meta}=stage.desired(actor,mob);
   const changes=[],skipped=[];
   for(const field of desired){
     const current=readField(actor,field);
@@ -162,7 +174,7 @@ export function buildRow(actor,stage,mob){
   }
   const status=changes.length?'ajustar':skipped.length?'editado':'ok';
   const note=changes.length?changes.map(c=>c.label).join('; '):skipped.length?`${skipped.length} campo(s) editado(s) por você: ${skipped.map(s=>s.label).join('; ')}`:'nada a preencher';
-  return {actorId:actor.id,name:actor.name,tier:actor.system.hierarchy,tagged:Boolean(tagOf(actor)?.tagged),status,changes,skipped,note:notes.length?`${note} (${notes.join(' | ')})`:note};
+  return {actorId:actor.id,name:actor.name,tier:actor.system.hierarchy,tagged:Boolean(tagOf(actor)?.tagged),meta,status,changes,skipped,note:notes.length?`${note} (${notes.join(' | ')})`:note};
 }
 
 export function planStage(game,stageId,sources){
@@ -275,8 +287,10 @@ export async function runStage(state,game,id,data={},{baixar=()=>{},notify=()=>{
     notify(`Ensaio: ${st.summary.faltando} ficha(s) com campos a preencher. Nada foi alterado.`);return;
   }
   if(step==='list'){if(!st.rows?.length)throw Error('Faça o ensaio antes.');baixar(stageRowsToCsv(st.rows),'text/csv',`quedaco-ensaio-${stageId}.csv`);return;}
+  if(stage.noBatch&&(step==='pilot'||step==='apply'))throw Error('Esta etapa só sugere: aceite ou troque a região ficha por ficha.');
   if(step==='pilot'||step==='apply'||step.startsWith('one:')){
     if(!st.rows?.length)throw Error('Faça o ensaio antes de aplicar.');
+    if(stage.noBatch&&step.startsWith('one:')&&data.value){const row=st.rows.find(r=>r.actorId===step.slice(4));if(row?.changes?.[0]){const known=new Set(REGION_IDS);if(!known.has(data.value))throw Error('Região desconhecida.');row.changes[0]={...row.changes[0],to:data.value};}}
     const opts=step==='pilot'?{limit:PILOT_SIZE}:step==='apply'?{}:{only:[step.slice(4)]};
     await stage.load?.();
     const result=await applyStageBatch(game,stageId,st.rows,opts),ok=result.filter(r=>r.status==='aplicado').length,bad=result.filter(r=>r.status==='falhou');
