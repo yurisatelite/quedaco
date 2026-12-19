@@ -24,8 +24,8 @@ export function assessMonster(actor){
   if(!/quedaco-ficha-campo/.test(String(s.biography??'')))complete.push('ficha de campo na biografia');
   if(/Não informado — preencher/.test(String(s.biography??'')))warnings.push('perfil de caçada ainda com linhas vazias');
   if(!actor.flags?.quedaco?.monster?.regionId&&!actor.flags?.quedaco?.monster?.region)complete.push('região');
-  const loot=items.some(i=>LOOT.includes(i.type));
-  if(!loot)warnings.push('sem espólio (extra opcional)');
+  const loot=items.some(i=>LOOT.includes(i.type))||actor.flags?.quedaco?.monsterEnrich?.steps?.loot?.status==='feito';
+  if(!loot)warnings.push('sem espólio (extra opcional: tabela ou itens)');
   const level=basic.length?'incompleto':complete.length?'basico':loot?'extra':'completo';
   return {level,label:LEVEL_LABEL[level],missing:[...basic,...complete],warnings};
 }

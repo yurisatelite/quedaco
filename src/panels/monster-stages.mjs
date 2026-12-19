@@ -1,9 +1,11 @@
 // Painel das etapas por campo (monster-enrich-stages.mjs). Só monta HTML; quem grava é o motor.
 import {STAGES,stagePilotDone} from '../monster-enrich-stages.mjs';
 import {REGIONS} from '../book-world.mjs';
+import {lootPilotDone} from '../monster-loot.mjs';
 import {PILOT_SIZE} from '../monster-enrich.mjs';
 
 const HELP={
+  story:'Preenche, na ficha de campo da biografia, Comportamento, O que quer, Ganchos e Origem (história curta) com texto próprio por monstro, e as linhas "Comportamento"/"Motivação" do perfil de caçada que estiverem vazias. Só troca os "—" e "Não informado"; o que você escreveu fica. Rode antes a etapa "Ficha de campo". O arquivo de textos só é carregado ao conferir ou aplicar.',
   region:'Mostra uma região sugerida para cada monstro, a partir dos ambientes do SRD e dos lugares do livro. NADA é gravado sozinho: escolha a região no seletor e clique em Aceitar, ficha por ficha. Sem aceitar, a ficha fica como está.',
   texts:'Troca os textos em inglês das habilidades (SRD 5.1) pela tradução em português, parágrafo por parágrafo. Números, dados e CD são os mesmos do original (conferidos por teste). Só troca parágrafos idênticos ao original; texto que você editou não é tocado. O arquivo de traduções só é carregado ao conferir ou aplicar.',
   field:'Coloca no início da biografia a ficha de campo (porte e tipo, temperamento pela tendência, táticas pelas habilidades, ambientes do SRD) e preenche as linhas "Não informado" do perfil de caçada que o texto cobre. Texto próprio, derivado da ficha; Comportamento, O que quer e Ganchos continuam para você. A região NÃO é definida aqui. Guarda a biografia antiga para desfazer.',
@@ -16,8 +18,14 @@ export function renderCompleteness(state,{button,e}){
   const report=c?`<p class="sy-note">${c.total} ficha(s): <strong>${c.counts.extra}</strong> Extra, <strong>${c.counts.completo}</strong> Completo, <strong>${c.counts.basico}</strong> Básico, <strong>${c.counts.incompleto}</strong> Incompleto.</p><ul>${Object.entries(c.missing).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<li>${e(k)}: falta em ${n}</li>`).join('')}</ul>`:'';
   return `<details class="sy-library-guide"><summary>Completude dos monstros</summary><p class="sy-note">Só confere (nunca grava). Básico = como os oficiais do Skyfall; Completo = Básico + português, ficha de campo e região; Extra = Completo + espólio.</p><div class="sy-library-tabs">${button('monster-stage','completeness:plan','Conferir agora')}${c?button('monster-stage','completeness:list','Exportar lista (CSV)'):''}</div>${report}</details>`;
 }
+export function renderLoot(state,{button,e}){
+  const st=state.stages?.loot,s=st?.summary;
+  const report=s?`<p class="sy-note">Ensaio: ${s.total} ficha(s); <strong>${s.criar}</strong> tabela(s) a criar, ${s.ok} já existem, ${s.semDado} sem sugestão.</p><ul style="max-height:16rem;overflow:auto">${st.rows.filter(r=>r.status!=='ok').map(r=>`<li>${e(r.name)} — ${e(r.note)} ${r.status==='criar'?button('monster-stage',`loot:one:${r.actorId}`,'Criar só esta'):''}</li>`).join('')}</ul>`:'';
+  return `<details class="sy-library-guide"><summary>Completar monstros (espólio em tabelas)</summary><p class="sy-note">Cria uma tabela de rolagem por monstro (6 resultados, texto próprio, sem preços) na pasta "QUEDAÇO — Espólio de monstros". Nada fica na ficha além do vínculo. Piloto em 3, só então as restantes; "Desfazer" apaga só as tabelas criadas aqui que você não editou.</p><div class="sy-library-tabs">${button('monster-stage','loot:plan','2 · Ensaio')}${s?.criar?button('monster-stage','loot:pilot',`3 · Piloto: ${Math.min(3,s.criar)} tabela(s)`)+(lootPilotDone(state.__game)?button('monster-stage','loot:apply',`4 · Criar as ${s.criar} restantes`):''):''}${s?button('monster-stage','loot:list','Exportar lista (CSV)'):''}${button('monster-stage','loot:undo','Desfazer')}</div>${st?.message?`<p class="sy-alert" role="status">${e(st.message)}</p>`:''}${report}</details>`;
+}
 export function renderStages(state,game,{button,e}){
-  return renderCompleteness(state,{button,e})+Object.values(STAGES).map(stage=>{
+  state.__game=game;
+  return renderCompleteness(state,{button,e})+renderLoot(state,{button,e})+Object.values(STAGES).map(stage=>{
     const st=state.stages?.[stage.id],s=st?.summary;
     const report=s?`<p class="sy-note">Ensaio: ${s.total} ficha(s); <strong>${s.ajustar}</strong> com campos a preencher (${s.campos} campos), ${s.ok} já completas, ${s.editado} com campos editados por você (não tocados), ${s.semFonte} sem fonte.</p><ul style="max-height:16rem;overflow:auto">${st.rows.filter(r=>r.status!=='ok').map(r=>`<li>${e(r.name)} — ${e(r.note)} ${r.status==='ajustar'?button('monster-stage',`${stage.id}:one:${r.actorId}`,'Aplicar só esta'):''}</li>`).join('')}</ul>`:'';
     if(stage.id==='region'){

@@ -2,6 +2,7 @@
 // Cada etapa declara os campos que quer preencher; o motor cuida do resto, igual à etapa 1:
 // ensaio sem gravar, piloto em 3, só preenche vazio/padrão, guarda o antes, desfaz, marca a ficha.
 import {ENRICH_FLAG,PILOT_SIZE,canWriteField,hashValue,isMonsterActor,tagData,tagOf,indexSources,findSource,cachedSources,validateSizeSources} from './monster-enrich.mjs';
+import {runLoot} from './monster-loot.mjs';
 import {suggestRegions} from './monster-regions.mjs';
 import {REGIONS} from './book-world.mjs';
 const REGION_IDS=REGIONS.map(r=>r.id);
@@ -124,6 +125,25 @@ export const STAGES={
       if(actor.flags?.quedaco?.monster?.regionId)return {desired:[],notes:[],meta:{choices:[]}};
       const choices=suggestRegions(mob.environments);
       return {desired:choices.length?[{path:'flags.quedaco.monster.regionId',to:choices[0].regionId,label:`região sugerida: ${choices[0].regionName} (${choices[0].reason})`,isDefault:v=>!v}]:[],notes:choices.length?[]:['sem ambiente que dê para ligar a uma região'],meta:{choices}};
+    }
+  },
+  /** Etapa 7 (história) — Comportamento, O que quer, Ganchos e Origem da ficha de campo, com texto próprio por monstro (dado grande, carregado só aqui). */
+  story:{
+    id:'story',step:'story',label:'História, comportamento e ganchos',needsSource:false,onlyConverted:true,data:null,
+    async load(){if(!STAGES.story.data)STAGES.story.data=(await import('./dados/campo-monstros.mjs')).default;},
+    desired(actor){
+      const bio=String(actor.system?.biography??''),entry=STAGES.story.data?.[actor.flags?.quedaco?.sourceName||actor.name];
+      if(!entry)return {desired:[],notes:['sem texto para este monstro']};
+      if(!/quedaco-ficha-campo/.test(bio))return {desired:[],notes:['rode antes a etapa "Ficha de campo"']};
+      if(/<strong>Origem:<\/strong>/.test(bio))return {desired:[],notes:[]};
+      const esc=v=>String(v).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+      let next=bio;
+      const fillP=(label,value)=>{const from=`<p><strong>${label}:</strong> —</p>`;if(next.includes(from))next=next.replace(from,()=>`<p><strong>${label}:</strong> ${esc(value)}</p>`);};
+      fillP('Comportamento',entry.comportamento);fillP('O que quer',entry.quer);fillP('Ganchos',entry.ganchos.join(' · '));
+      next=next.replace('</section>',()=>`<p><strong>Origem:</strong> ${esc(entry.origem)}</p></section>`);
+      const fillLi=(label,value)=>{const from=`<li><strong>${label}:</strong> Não informado — preencher durante a preparação.</li>`;if(next.includes(from))next=next.replace(from,()=>`<li><strong>${label}:</strong> ${esc(value)}</li>`);};
+      fillLi('Comportamento',entry.comportamento);fillLi('Motivação',entry.quer);
+      return {desired:next===bio?[]:[{path:'system.biography',to:next,label:'história, comportamento e ganchos na ficha de campo',compact:true,additive:true}],notes:[]};
     }
   },
   heal:{
@@ -267,6 +287,7 @@ export function stageRowsToCsv(rows){
 /** Ponto de entrada do painel: id = "etapa:passo" (plan, list, pilot, apply, undo, one:<id>). */
 export async function runStage(state,game,id,data={},{baixar=()=>{},notify=()=>{}}={}){
   const [stageId,...rest]=String(id).split(':'),step=rest.join(':'),stage=STAGES[stageId];
+  if(stageId==='loot'){if(!game.user?.isGM)throw Error('Apenas a Mestra pode conferir monstros.');return runLoot(state,game,step,{baixar,notify});}
   if(stageId==='completeness'){
     if(!game.user?.isGM)throw Error('Apenas a Mestra pode conferir monstros.');
     if(step==='plan'){state.completeness=assessAll(game);notify(`Conferência: ${state.completeness.counts.completo+state.completeness.counts.extra} de ${state.completeness.total} fichas no nível Completo ou acima.`);return;}
