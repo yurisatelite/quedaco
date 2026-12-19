@@ -20,6 +20,7 @@ import {regionColor} from './regions.mjs';
 import {ForienQuestIntegration,QUEST_STATUSES,questCounts} from './forien-quests.mjs';
 import {generatorScope} from './generator.mjs';
 import {normalizeMonsterInput,normalizeMonsterList,toSkyfallNpc} from './monster-convert.mjs';
+import {planHierarchy,applyHierarchyBatch,pilotDone,rowsToCsv,PILOT_SIZE,undoHierarchy,tagAllMonsters,exportSnapshots,summarize,isMonsterActor,newActorTag,ENRICH_FLAG} from './monster-enrich.mjs';
 import {normalizeItemList,toSkyfallItemSource} from './item-convert.mjs';
 import {rollLevel} from './npc-level.mjs';
 import * as immersive from './panels/mapa-imersivo.mjs';
@@ -964,6 +965,7 @@ export class CampaignLibrary {
     }
     if(op==='lib-gen-arch-done'){const cut=String(id).indexOf('|');const rid=String(id).slice(0,cut),arch=String(id).slice(cut+1);await this.markArchetypeDone(rid,arch,!this.archetypeDone(rid,arch));}
     if(op==='lib-monster-import')await this.importMonster(data.text);
+    if(op==='lib-monster-enrich')await this.monsterEnrich(id);
     if(op==='lib-item-import')await this.importItem(data.text);
     if(op==='lib-generate-monster'){
       const facets=Object.values(this.state.monsterFacets??{}).flat().filter(Boolean),archetype=facets.length?facets.join(', '):'ameaça';
@@ -1203,6 +1205,23 @@ export class CampaignLibrary {
     const name=itinerant?`Mercador itinerante de ${region.name}`:`Mercador de ${place.name}`,flag={role:'merchant',regionId:region.id,placeId:place?.id??'',note:itinerant?'Viaja pela região.':'Estoque sugerido pela localidade.',shop:{markup:itinerant?1.25:1.15,note:'Estoque inicial sugerido pelo QUEDAÇO; revise antes de liberar.',stock}};
     const actor=await Actor.create({name,type:'character',img:this.image('npc',name,'','icons/svg/mystery-man.svg').src,flags:{[MODULE_ID]:{npc:flag}},prototypeToken:{actorLink:true}});if(actor)this.state.npcActor=actor.id;return actor;
   }
+  /** Monstros completos, etapas 0 e 1 (docs/plano-monstros.md). Nada é gravado em "plan" e "snapshot". */
+  async monsterEnrich(step){
+    this.assertGM();
+    const say=text=>globalThis.ui?.notifications?.info?.(text);
+    if(step==='snapshot'){const data=exportSnapshots(this.game);baixarArquivo(JSON.stringify(data,null,1),'application/json',`quedaco-monstros-snapshot-${data.createdAt.slice(0,10)}.json`);say(`Snapshot de ${data.count} monstro(s) salvo no seu computador.`);return;}
+    if(step==='tag'){const n=await tagAllMonsters(this.game);this.state.enrich={...(this.state.enrich??{}),message:`${n} ficha(s) marcadas (as outras já estavam).`};say(this.state.enrich.message);return;}
+    if(step==='plan'){const rows=await planHierarchy(this.game);this.state.enrich={rows,summary:summarize(rows),message:''};say(`Ensaio: ${this.state.enrich.summary.faltando} ficha(s) sem item de hierarquia. Nada foi alterado.`);return;}
+    if(step==='list'){const rows=this.state.enrich?.rows;if(!rows?.length)throw Error('Faça o ensaio antes.');baixarArquivo(rowsToCsv(rows),'text/csv','quedaco-ensaio-hierarquia.csv');return;}
+    if(step==='apply'||step==='pilot'||String(step).startsWith('one:')){
+      const rows=this.state.enrich?.rows;if(!rows?.length)throw Error('Faça o ensaio antes de aplicar.');
+      const opts=step==='pilot'?{limit:PILOT_SIZE}:step==='apply'?{}:{only:[String(step).slice(4)]};
+      const result=await applyHierarchyBatch(this.game,rows,opts);const ok=result.filter(r=>r.status==='aplicado').length,bad=result.filter(r=>r.status==='falhou');
+      const fresh=await planHierarchy(this.game);
+      this.state.enrich={rows:fresh,summary:summarize(fresh),message:`${ok} ficha(s) corrigidas, ${bad.length} com erro${bad.length?`: ${bad.slice(0,5).map(r=>`${r.name} (${r.error})`).join('; ')}`:''}. Abra as fichas e confira antes de seguir.`};say(this.state.enrich.message);return;}
+    if(step==='undo'){let n=0;for(const actor of Array.from(this.game.actors).filter(isMonsterActor))if(actor.flags?.quedaco?.[ENRICH_FLAG]?.steps?.hierarchy?.status==='feito'){try{await undoHierarchy(this.game,actor);n++;}catch(error){console.warn('QUEDAÇO · desfazer hierarquia',actor.name,error);}}this.state.enrich={rows:[],summary:null,message:`${n} ficha(s) restauradas.`};say(this.state.enrich.message);return;}
+    throw Error('Passo desconhecido.');
+  }
   async importMonster(input){
     this.assertGM();
     const mobs=normalizeMonsterList(input);
@@ -1210,7 +1229,7 @@ export class CampaignLibrary {
     if(mobs.length===1){
       const mob=mobs[0];
       if(!Object.keys(mob.abilities||{}).length&&!mob.cr&&!mob.ac)throw Error(`Li o nome "${mob.name}" mas não achei atributos, CR nem CA. Confira se o JSON está completo (sem faltar o "]" ou "}" no fim).`);
-      let source=toSkyfallNpc(mob);const token={actorLink:true,texture:{src:'icons/svg/mystery-man.svg'}};
+      let source=toSkyfallNpc(mob);source.flags.quedaco[ENRICH_FLAG]=newActorTag();const token={actorLink:true,texture:{src:'icons/svg/mystery-man.svg'}};
       source=await attachCreatureRoleItems(this.game,source); // T24: Itens de hierarquia/arquétipo do compêndio, quando existirem
       const actor=await Actor.create({...source,prototypeToken:token});
       if(!actor?.id)throw Error('O Foundry não criou a ficha.');
@@ -1227,7 +1246,7 @@ export class CampaignLibrary {
       if(!Object.keys(mob.abilities||{}).length&&!mob.cr&&!mob.ac)continue;
       if(existentes.has(nameKey(mob.name)))continue;
       existentes.add(nameKey(mob.name));
-      let source=toSkyfallNpc(mob);if(folder?.id)source.folder=folder.id;
+      let source=toSkyfallNpc(mob);source.flags.quedaco[ENRICH_FLAG]=newActorTag();if(folder?.id)source.folder=folder.id;
       source=await attachCreatureRoleItems(this.game,source); // T24: idem, no lote
       source.prototypeToken={texture:{src:'icons/svg/mystery-man.svg'}};
       fontes.push(source);
@@ -2124,6 +2143,11 @@ export class CampaignLibrary {
     return `<div class="sy-card-size"><label title="Tamanho dos cartões"><i class="fa-solid fa-table-cells" aria-hidden="true"></i><span class="sy-card-size-label">Miniaturas</span><input type="range" name="${area}CardSize" min="140" max="420" step="10" value="${size}"></label></div>`;
   }
   gridStyle(area){return `style="--sy-card:${this.cardSize(area)}px"`;}
+  renderEnrich(){
+    const st=this.state.enrich,s=st?.summary;
+    const report=s?`<p class="sy-note">Ensaio: ${s.total} ficha(s) de monstro; <strong>${s.faltando}</strong> sem item de hierarquia, ${s.ok} já com, ${s.erro} com erro.</p><ul style="max-height:16rem;overflow:auto">${st.rows.filter(r=>r.status!=='ok').map(r=>`<li>${e(r.name)} — ${e(r.note)} ${r.status==='faltando'?button('monster-enrich',`one:${r.actorId}`,'Aplicar só esta'):''}</li>`).join('')}</ul>`:'';
+    return `<details class="sy-library-guide"><summary>Completar monstros (hierarquia)</summary><p class="sy-note">Passo a passo, sem apagar nada: 1) <em>Salvar snapshot</em> (cópia das fichas no seu computador); 2) <em>Ensaio</em> (mostra a lista inteira, não altera); 3) <em>Piloto</em> em 3 fichas, que você confere; 4) só então aplicar nas restantes. Também dá para aplicar ficha por ficha. O item de hierarquia não muda PV, RD nem tamanho. Toda ficha tratada fica marcada (<code>flags.quedaco.${ENRICH_FLAG}</code>) e dá para desfazer.</p><div class="sy-library-tabs">${button('monster-enrich','snapshot','1 · Salvar snapshot')}${button('monster-enrich','tag','Marcar todas as fichas')}${button('monster-enrich','plan','2 · Ensaio')}${s?.faltando?button('monster-enrich','pilot',`3 · Piloto: aplicar em ${Math.min(PILOT_SIZE,s.faltando)} ficha(s)`)+(pilotDone(this.game)?button('monster-enrich','apply',`4 · Aplicar nas ${s.faltando} restantes`):''):''}${s?button('monster-enrich','list','Exportar lista (CSV)'):''}${button('monster-enrich','undo','Desfazer tudo')}</div>${st?.message?`<p class="sy-alert" role="status">${e(st.message)}</p>`:''}${report}</details>`;
+  }
   monsterSizeControl(){return this.sizeControl('monster');}
   monsterLocationChip(entry){
     const location=monsterLocation(entry),place=this.catalogPlaces.find(item=>item.id===location.placeId),region=this.catalogRegions.find(item=>item.id===location.regionId),beyond=BEYOND.find(item=>item.id===location.beyondId);
@@ -2161,7 +2185,7 @@ export class CampaignLibrary {
       {facet:'regiao',label:'Região',items:[...this.catalogRegions.map(region=>[region.id,region.name]),['none','Sem região']]},
       {facet:'alem',label:'Além de Opath',items:BEYOND.filter(place=>!place.parentId).map(place=>[place.id,place.name])}
     ];
-    return `<p class="sy-note">Encontrar o nome não confirma os valores da ficha. As fichas pendentes aguardam sua revisão antes de serem criadas. Os filtros usam as classificações do livro: tipo de criatura, papel, porte, deslocamento e Nível de Desafio.</p><div class="sy-library-toolbar">${button('refresh','','Conferir Foundry novamente')}${button('report','','Exportar conferência')}${button('export-tokens','monsters','Exportar fichas para casar tokens')}<details class="sy-library-guide"><summary>Importar criatura de D&amp;D 5e (uma ou em lote)</summary><p class="sy-note">Cole <strong>um objeto</strong> <code>{ ... }</code>, <strong>uma lista inteira</strong> <code>[ { ... }, { ... } ]</code> (do 5e.tools / Open5e / repositórios de bestiário) ou o texto do bloco de status. O QUEDAÇO cria fichas <code>npc</code> do Skyfall na escala de ND (máx. 12 ≈ CR 20): atributos e deslocamento convertidos; PV, RD e ataques estimados e anotados na biografia. Em lote: vai para a pasta "Monstros convertidos (D&amp;D 5e)", pula nomes que já existem, cria em blocos. Monstros criados aqui já aparecem nesta lista abaixo (ao lado dos do livro) e podem ser tagueados por região/local como qualquer outro. Pra uma criatura sua (não é conversão de D&amp;D), inclua <code>"source": "homebrew"</code> no objeto colado — ela aparece como "Monstro personalizado da mesa" em vez de "Convertido de D&amp;D 5e".</p><textarea name="monsterImport" rows="6" placeholder='{ "name": "..." }  ·  [ { ... }, { ... } ]  ·  ou o texto do statblock'></textarea><div class="sy-library-tabs">${button('monster-import','','Converter e criar')}</div></details></div>${this.failures.length?`<p class="sy-alert">${this.failures.length} compêndio(s) não puderam ser consultados; ausências ainda não confirmadas.</p>`:''}${this.monsterFilters(filterGroups)}${this.monsterSizeControl()}<div class="sy-library-grid sy-monster-grid" ${gridStyle}>${audit.map(entry=>{const uuid=entry.matches[0]?.uuid,drag=uuid?` draggable="true" data-drag-actor="${e(uuid)}" title="Arraste para a cena para colocar o token"`:'';return `<details class="sy-library-card"${drag} data-search="${e(nameKey(`${entry.name} ${entry.creatureType} ${entry.role} ND ${entry.nd} ${entry.summary}`))}" data-category="${e(monsterCategory(entry))}"><summary>${(()=>{const image=this.image('monster',entry.name,entry.matches[0]?.img,'icons/svg/mystery-man.svg');return cardFigure(image.src,entry.name,'full',image.fallbacks);})()}<div class="sy-card-heading"><span><small>ND ${entry.nd} · ${e(entry.creatureType)}</small><strong>${e(entry.name)}</strong>${originBadge(entry)}${this.monsterLocationChip(entry)}</span><span class="sy-library-status ${entry.status==='found'?'sy-library-found':''}" title="${entry.status==='found'?'Correspondência por nome e tipo':'Aguardando revisão'}">${entry.status==='found'?'✓ Encontrado':entry.status==='missing'?'Ficha pendente':'A conferir'}</span></div></summary><div class="sy-library-body"><p>${e(entry.summary)}</p>${this.monsterHabitatLine(entry)}${chips([monsterTier(entry),...monsterRoles(entry),monsterNdBand(entry.nd),page(entry)])}${this.links(entry.matches)}${entry.candidates.length?'<p class="sy-note">Há documento com esse nome, mas de outro tipo de ficha. Não contado como ameaça.</p>':''}${this.monsterLocalityBlock(entry)}</div></details>`;}).join('')}</div>`;
+    return `<p class="sy-note">Encontrar o nome não confirma os valores da ficha. As fichas pendentes aguardam sua revisão antes de serem criadas. Os filtros usam as classificações do livro: tipo de criatura, papel, porte, deslocamento e Nível de Desafio.</p><div class="sy-library-toolbar">${button('refresh','','Conferir Foundry novamente')}${button('report','','Exportar conferência')}${button('export-tokens','monsters','Exportar fichas para casar tokens')}${this.renderEnrich()}<details class="sy-library-guide"><summary>Importar criatura de D&amp;D 5e (uma ou em lote)</summary><p class="sy-note">Cole <strong>um objeto</strong> <code>{ ... }</code>, <strong>uma lista inteira</strong> <code>[ { ... }, { ... } ]</code> (do 5e.tools / Open5e / repositórios de bestiário) ou o texto do bloco de status. O QUEDAÇO cria fichas <code>npc</code> do Skyfall na escala de ND (máx. 12 ≈ CR 20): atributos e deslocamento convertidos; PV, RD e ataques estimados e anotados na biografia. Em lote: vai para a pasta "Monstros convertidos (D&amp;D 5e)", pula nomes que já existem, cria em blocos. Monstros criados aqui já aparecem nesta lista abaixo (ao lado dos do livro) e podem ser tagueados por região/local como qualquer outro. Pra uma criatura sua (não é conversão de D&amp;D), inclua <code>"source": "homebrew"</code> no objeto colado — ela aparece como "Monstro personalizado da mesa" em vez de "Convertido de D&amp;D 5e".</p><textarea name="monsterImport" rows="6" placeholder='{ "name": "..." }  ·  [ { ... }, { ... } ]  ·  ou o texto do statblock'></textarea><div class="sy-library-tabs">${button('monster-import','','Converter e criar')}</div></details></div>${this.failures.length?`<p class="sy-alert">${this.failures.length} compêndio(s) não puderam ser consultados; ausências ainda não confirmadas.</p>`:''}${this.monsterFilters(filterGroups)}${this.monsterSizeControl()}<div class="sy-library-grid sy-monster-grid" ${gridStyle}>${audit.map(entry=>{const uuid=entry.matches[0]?.uuid,drag=uuid?` draggable="true" data-drag-actor="${e(uuid)}" title="Arraste para a cena para colocar o token"`:'';return `<details class="sy-library-card"${drag} data-search="${e(nameKey(`${entry.name} ${entry.creatureType} ${entry.role} ND ${entry.nd} ${entry.summary}`))}" data-category="${e(monsterCategory(entry))}"><summary>${(()=>{const image=this.image('monster',entry.name,entry.matches[0]?.img,'icons/svg/mystery-man.svg');return cardFigure(image.src,entry.name,'full',image.fallbacks);})()}<div class="sy-card-heading"><span><small>ND ${entry.nd} · ${e(entry.creatureType)}</small><strong>${e(entry.name)}</strong>${originBadge(entry)}${this.monsterLocationChip(entry)}</span><span class="sy-library-status ${entry.status==='found'?'sy-library-found':''}" title="${entry.status==='found'?'Correspondência por nome e tipo':'Aguardando revisão'}">${entry.status==='found'?'✓ Encontrado':entry.status==='missing'?'Ficha pendente':'A conferir'}</span></div></summary><div class="sy-library-body"><p>${e(entry.summary)}</p>${this.monsterHabitatLine(entry)}${chips([monsterTier(entry),...monsterRoles(entry),monsterNdBand(entry.nd),page(entry)])}${this.links(entry.matches)}${entry.candidates.length?'<p class="sy-note">Há documento com esse nome, mas de outro tipo de ficha. Não contado como ameaça.</p>':''}${this.monsterLocalityBlock(entry)}</div></details>`;}).join('')}</div>`;
   }
   monsterLocalityBlock(entry){
     const habitatRegions=this.monsterHabitats[entry.id]||[],habitatPlaces=this.monsterPlaces[entry.id]||[],anywhere=this.monsterAnywhere.has(entry.id);

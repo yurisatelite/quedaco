@@ -90,7 +90,7 @@ mesmos nomes de D&D: `blinded`, `charmed`, `deafened`, `exhaustion`, `frightened
 `clothing`, `equipment`, `consumable`, `loot`, **`hierarchy`**, **`archetype`**, `seal`,
 `facility`, `guild-ability`.
 
-**Hierarquia e arquétipo são Itens**, não só texto em `system.hierarchy`/`system.archetype`.
+**Hierarquia e arquétipo são Itens** (identificadores no `npc-creation`: hierarquia `minion` = Simples, `complex`, `boss`; o `system.hierarchy` do Actor usa `simple`, então há um mapa — `monster-enrich.mjs: HIERARCHY_IDENTIFIER`; Simples oficial tem sempre 1 PV, confirmado nos 8 do `skyfall-core.enemies`), não só texto em `system.hierarchy`/`system.archetype`.
 A ficha mostra "Complexo (Bruto)" lendo esses Itens (`NPC.directoryData`, `NPC.isBoss`), e
 cada um deles carrega os próprios Itens `ability` de passiva (ex.: o Item `archetype`
 "Bruto" carrega uma `ability` "Bruto" com o efeito de dado extra + crítico em 19–20). Pra
