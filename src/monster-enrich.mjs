@@ -325,3 +325,6 @@ export function sizeRowsToCsv(rows){
 export {tagOf};
 export const indexSources=sources=>{const index=new Map();for(const s of sources){const k=srcKey(s.name??s.Name);index.set(k,[...(index.get(k)??[]),s]);}return index;};
 export const findSource=(index,actor)=>index.get(srcKey(actor.flags?.quedaco?.sourceName||actor.name))??[];
+
+/** Textura do token de um monstro importado: usa o retrato da própria ficha quando existe (antes sempre saía a silhueta). */
+export const importedTokenTexture=source=>{const img=String(source?.img??'');return {src:img&&!/^icons\/svg\//.test(img)?img:'icons/svg/mystery-man.svg'};};

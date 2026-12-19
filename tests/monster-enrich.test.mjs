@@ -287,3 +287,10 @@ test('fonte: valida JSON, usa cache do QUEDAÇO - GERADOR e a lista sai em CSV',
   const rows=planSize(fakeGame([sizedActor('d',{name:'Ancient Red Dragon'})]),SRD);
   assert.equal(sizeRowsToCsv(rows).split('\n').length,2);
 });
+
+import {importedTokenTexture} from '../src/monster-enrich.mjs';
+test('token do monstro importado usa o retrato da ficha; sem retrato, a silhueta',()=>{
+  assert.equal(importedTokenTexture({img:'modules/x/lobo.webp'}).src,'modules/x/lobo.webp');
+  assert.equal(importedTokenTexture({img:'icons/svg/mystery-man.svg'}).src,'icons/svg/mystery-man.svg');
+  assert.equal(importedTokenTexture({}).src,'icons/svg/mystery-man.svg');
+});

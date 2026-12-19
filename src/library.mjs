@@ -22,7 +22,7 @@ import {generatorScope} from './generator.mjs';
 import {normalizeMonsterInput,normalizeMonsterList,toSkyfallNpc} from './monster-convert.mjs';
 import {runStage} from './monster-enrich-stages.mjs';
 import {renderStages} from './panels/monster-stages.mjs';
-import {planSize,summarizeSize,applySizeBatch,undoSize,sizePilotDone,sizeRowsToCsv,validateSizeSources,cachedSources,planHierarchy,applyHierarchyBatch,pilotDone,rowsToCsv,PILOT_SIZE,undoHierarchy,tagAllMonsters,exportSnapshots,summarize,isMonsterActor,newActorTag,ENRICH_FLAG} from './monster-enrich.mjs';
+import {planSize,summarizeSize,applySizeBatch,undoSize,sizePilotDone,sizeRowsToCsv,validateSizeSources,cachedSources,planHierarchy,applyHierarchyBatch,pilotDone,rowsToCsv,PILOT_SIZE,undoHierarchy,tagAllMonsters,exportSnapshots,summarize,isMonsterActor,newActorTag,importedTokenTexture,ENRICH_FLAG} from './monster-enrich.mjs';
 import {normalizeItemList,toSkyfallItemSource} from './item-convert.mjs';
 import {rollLevel} from './npc-level.mjs';
 import * as immersive from './panels/mapa-imersivo.mjs';
@@ -1250,7 +1250,7 @@ export class CampaignLibrary {
     if(mobs.length===1){
       const mob=mobs[0];
       if(!Object.keys(mob.abilities||{}).length&&!mob.cr&&!mob.ac)throw Error(`Li o nome "${mob.name}" mas não achei atributos, CR nem CA. Confira se o JSON está completo (sem faltar o "]" ou "}" no fim).`);
-      let source=toSkyfallNpc(mob);source.flags.quedaco[ENRICH_FLAG]=newActorTag();const token={actorLink:true,texture:{src:'icons/svg/mystery-man.svg'}};
+      let source=toSkyfallNpc(mob);source.flags.quedaco[ENRICH_FLAG]=newActorTag();const token={actorLink:true,texture:importedTokenTexture(source)};
       source=await attachCreatureRoleItems(this.game,source); // T24: Itens de hierarquia/arquétipo do compêndio, quando existirem
       const actor=await Actor.create({...source,prototypeToken:token});
       if(!actor?.id)throw Error('O Foundry não criou a ficha.');
@@ -1269,7 +1269,7 @@ export class CampaignLibrary {
       existentes.add(nameKey(mob.name));
       let source=toSkyfallNpc(mob);source.flags.quedaco[ENRICH_FLAG]=newActorTag();if(folder?.id)source.folder=folder.id;
       source=await attachCreatureRoleItems(this.game,source); // T24: idem, no lote
-      source.prototypeToken={texture:{src:'icons/svg/mystery-man.svg'}};
+      source.prototypeToken={texture:importedTokenTexture(source)};
       fontes.push(source);
     }
     if(!fontes.length){globalThis.ui?.notifications?.info?.('Nenhum monstro novo — todos já existem na mesa.');return 0;}
