@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {expandDotted} from './fake-expand.mjs';
 import assert from 'node:assert/strict';
 import {ENRICH_FLAG} from '../src/monster-enrich.mjs';
 import {STAGES,planStage,applyRow,undoRow,runStage} from '../src/monster-enrich-stages.mjs';
@@ -8,7 +9,7 @@ const {default:campo}=await import('../src/dados/campo-monstros.mjs');
 const norm=(l,m)=>({user:{isGM:true},actors:l,...m});
 function actor(id,bio,sourceName=id){
   const a={id,_id:id,name:id,type:'npc',hasPlayerOwner:false,flags:{quedaco:{convertedFrom:'dnd5e',sourceName}},system:{hierarchy:'complex',biography:bio},items:[]};
-  a.update=async patch=>{for(const [p,v] of Object.entries(patch)){const k=p.split('.');let o=a;for(const x of k.slice(0,-1))o=o[x]??={};o[k.at(-1)]=structuredClone(v);}};
+  a.update=async patch=>{for(const [p,v] of Object.entries(patch)){const k=p.split('.');let o=a;for(const x of k.slice(0,-1))o=o[x]??={};o[k.at(-1)]=expandDotted(structuredClone(v));}};
   return a;
 }
 const mk=l=>{l.get=id=>l.find(a=>a.id===id);return l;};

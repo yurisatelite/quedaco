@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {expandDotted} from './fake-expand.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {hashValue,ENRICH_FLAG} from '../src/monster-enrich.mjs';
@@ -33,7 +34,7 @@ test('traduções não são cópia do inglês e não carregam cenário nem links
 function actor(id,items){
   const a={id,_id:id,name:id,type:'npc',hasPlayerOwner:false,flags:{quedaco:{convertedFrom:'dnd5e'}},system:{hierarchy:'complex'},
     items:items.map((i,n)=>({id:`${id}-${n}`,type:'ability',...i}))};
-  a.update=async patch=>{for(const [p,v] of Object.entries(patch)){const k=p.split('.');let o=a;for(const x of k.slice(0,-1))o=o[x]??={};o[k.at(-1)]=structuredClone(v);}};
+  a.update=async patch=>{for(const [p,v] of Object.entries(patch)){const k=p.split('.');let o=a;for(const x of k.slice(0,-1))o=o[x]??={};o[k.at(-1)]=expandDotted(structuredClone(v));}};
   a.updateEmbeddedDocuments=async(kind,list)=>{for(const u of list){const item=a.items.find(i=>i.id===u._id);for(const [p,v] of Object.entries(u)){if(p==='_id')continue;const k=p.split('.');let o=item;for(const x of k.slice(0,-1))o=o[x]??={};o[k.at(-1)]=structuredClone(v);}}};
   return a;
 }

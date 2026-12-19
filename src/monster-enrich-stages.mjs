@@ -1,7 +1,7 @@
 // Monstros completos — motor das etapas por campo (docs/plano-monstros.md, etapas 3 em diante).
 // Cada etapa declara os campos que quer preencher; o motor cuida do resto, igual à etapa 1:
 // ensaio sem gravar, piloto em 3, só preenche vazio/padrão, guarda o antes, desfaz, marca a ficha.
-import {ENRICH_FLAG,PILOT_SIZE,canWriteField,hashValue,isMonsterActor,tagData,tagOf,indexSources,findSource,cachedSources,validateSizeSources} from './monster-enrich.mjs';
+import {encKey,decKey,ENRICH_FLAG,PILOT_SIZE,canWriteField,hashValue,isMonsterActor,tagData,tagOf,indexSources,findSource,cachedSources,validateSizeSources} from './monster-enrich.mjs';
 import {adaptToSkyfall} from './skyfall-text.mjs';
 import {runLoot} from './monster-loot.mjs';
 import {suggestRegions} from './monster-regions.mjs';
@@ -243,12 +243,12 @@ export async function applyRow(game,stageId,row,{now=()=>new Date().toISOString(
   for(const change of row.changes)if(!same(readField(actor,change),change.from))throw Error('A ficha mudou depois do ensaio; gere o ensaio de novo.');
   if(busy.has(actor.id))throw Error('Já existe uma correção em andamento nesta ficha.');
   busy.add(actor.id);
-  const before=Object.fromEntries(row.changes.map(c=>[keyOf(c),c.from])),after=Object.fromEntries(row.changes.map(c=>[keyOf(c),c.compact?compact(c.to):c.to])),items=Object.fromEntries(row.changes.filter(c=>c.itemId).map(c=>[keyOf(c),{itemId:c.itemId,path:c.path}]));
+  const before=Object.fromEntries(row.changes.map(c=>[encKey(keyOf(c)),c.from])),after=Object.fromEntries(row.changes.map(c=>[encKey(keyOf(c)),c.compact?compact(c.to):c.to])),items=Object.fromEntries(row.changes.filter(c=>c.itemId).map(c=>[encKey(keyOf(c)),{itemId:c.itemId,path:c.path}]));
   const flag=`flags.quedaco.${ENRICH_FLAG}`;
   try{
     await actor.update({[flag]:tagData(actor,{steps:{[stage.step]:{date:now(),status:'em andamento',before}}})});
     await writeFields(actor,row.changes.map(c=>({...c,value:c.to})));
-    await actor.update({[flag]:tagData(actor,{steps:{[stage.step]:{date:now(),status:'feito',before,after,items}},written:Object.fromEntries(row.changes.map(c=>[keyOf(c),hashValue(c.to)]))})});
+    await actor.update({[flag]:tagData(actor,{steps:{[stage.step]:{date:now(),status:'feito',before,after,items}},written:Object.fromEntries(row.changes.map(c=>[encKey(keyOf(c)),hashValue(c.to)]))})});
     return row.changes.length;
   }catch(error){
     try{
@@ -284,7 +284,7 @@ export async function undoRow(game,stageId,actor){
   if(!step||step.status!=='feito')throw Error('Nada para desfazer nesta ficha.');
   const restore=[],kept=[];
   for(const [key,to] of Object.entries(step.after)){
-    const ref=step.items?.[key]??{path:key};
+    const ref=step.items?.[key]??{path:decKey(key)};
     if(same(readField(actor,ref),to))restore.push({...ref,key,value:structuredClone(step.before[key])});else kept.push(key);
   }
   if(!restore.length)throw Error('A ficha mudou depois da correção; revise o backup antes de restaurar.');

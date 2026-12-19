@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {expandDotted} from './fake-expand.mjs';
 import assert from 'node:assert/strict';
 import {ENRICH_FLAG,hashValue,PILOT_SIZE} from '../src/monster-enrich.mjs';
 import {parseDamageModifiers,planStage,summarizeStage,applyRow,applyStageBatch,undoRow,stagePilotDone,stageRowsToCsv,runStage} from '../src/monster-enrich-stages.mjs';
@@ -6,7 +7,7 @@ import {parseDamageModifiers,planStage,summarizeStage,applyRow,applyStageBatch,u
 function actor(id,{name=id,flags={},system={}}={}){
   const a={id,_id:id,name,type:'npc',hasPlayerOwner:false,flags:{quedaco:{convertedFrom:'dnd5e',sourceName:name,...flags}},items:[],
     system:{hierarchy:'complex',resources:{hp:{max:50}},dr:3,modifiers:{damage:{taken:{fire:'normal',cold:'normal',mundane:'normal',poison:'normal'}},condition:{imune:[]}},skills:{perc:{value:0},stea:{value:0},fitn:{value:0}},languages:[],...system}};
-  a.update=async patch=>{for(const [p,v] of Object.entries(patch)){const k=p.split('.');let o=a;for(const x of k.slice(0,-1))o=o[x]??={};o[k.at(-1)]=structuredClone(v);}};
+  a.update=async patch=>{for(const [p,v] of Object.entries(patch)){const k=p.split('.');let o=a;for(const x of k.slice(0,-1))o=o[x]??={};o[k.at(-1)]=expandDotted(structuredClone(v));}};
   return a;
 }
 const game=(actors,gm=true)=>{const l=actors.slice();l.get=id=>actors.find(a=>a.id===id);return {user:{isGM:gm},actors:l,settings:{get:()=>null}};};
@@ -48,7 +49,7 @@ test('aplicar grava só os campos do ensaio, guarda o antes e desfaz campo a cam
   assert.equal(a.system.skills.perc.value,1);
   assert.equal(a.system.resources.hp.max,50);assert.equal(a.system.dr,3);
   const step=a.flags.quedaco[ENRICH_FLAG].steps.resist;
-  assert.equal(step.status,'feito');assert.equal(step.before['system.skills.perc.value'],0);
+  assert.equal(step.status,'feito');assert.equal(step.before['system|skills|perc|value'],0);
   // você muda o fogo depois; desfazer devolve o resto e preserva a sua mudança
   a.system.modifiers.damage.taken.fire='resistance';
   const out=await undoRow(g,'resist',a);
@@ -177,8 +178,8 @@ test('ficha de campo: entra no começo da biografia, preenche só placeholders, 
   await applyRow(g,'field',row);
   assert.match(a.system.biography,/quedaco-ficha-campo/);
   const step=a.flags.quedaco[ENRICH_FLAG].steps.field;
-  assert.deepEqual(Object.keys(step.after['system.biography']),['__hash']); // não duplica a biografia
-  assert.equal(step.before['system.biography'],bio);
+  assert.deepEqual(Object.keys(step.after['system|biography']),['__hash']); // não duplica a biografia
+  assert.equal(step.before['system|biography'],bio);
   assert.equal(planStage(g,'field',src).find(r=>r.actorId==='Wolf').status,'ok');
   await undoRow(g,'field',a);
   assert.equal(a.system.biography,bio);

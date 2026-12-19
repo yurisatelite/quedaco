@@ -4,6 +4,9 @@
 // Regras: nunca cria nem apaga Atores; só adiciona Itens marcados pelo módulo; desfazer apaga só esses Itens.
 // Funções puras + serviço que recebe `game` (testável em Node sem o Foundry).
 
+/** O Foundry expande chaves com ponto dentro de qualquer update (`a.b` vira {a:{b}}); chaves de caminho guardadas nas marcas usam `|`. */
+export const encKey=k=>String(k).replace(/\./g,'|');
+export const decKey=k=>String(k).replace(/\|/g,'.');
 export const ENRICH_FLAG='monsterEnrich';
 export const ENRICH_VERSION=1;
 export const NPC_CREATION_PACK='skyfall-core.npc-creation';
@@ -35,7 +38,7 @@ export function isMonsterActor(actor){
  */
 export function canWriteField(actor,path,current,isDefault){
   if(isDefault(current))return {ok:true,reason:'vazio ou padrão'};
-  const written=tagOf(actor)?.written?.[path];
+  const written=tagOf(actor)?.written?.[encKey(path)];
   if(written&&written===hashValue(current))return {ok:true,reason:'valor do próprio módulo'};
   return {ok:false,reason:'editado por você'};
 }

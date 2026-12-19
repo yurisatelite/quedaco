@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {expandDotted} from './fake-expand.mjs';
 import assert from 'node:assert/strict';
 import {suggestRegions} from '../src/monster-regions.mjs';
 import {ENRICH_FLAG} from '../src/monster-enrich.mjs';
@@ -15,7 +16,7 @@ test('sugere regiões pelos lugares do livro que combinam com o ambiente; planos
 
 function actor(id,env,flags={}){
   const a={id,_id:id,name:id,type:'npc',hasPlayerOwner:false,flags:{quedaco:{convertedFrom:'dnd5e',sourceName:id,...flags}},system:{hierarchy:'complex'},items:[]};
-  a.update=async patch=>{for(const [p,v] of Object.entries(patch)){const k=p.split('.');let o=a;for(const x of k.slice(0,-1))o=o[x]??={};o[k.at(-1)]=structuredClone(v);}};
+  a.update=async patch=>{for(const [p,v] of Object.entries(patch)){const k=p.split('.');let o=a;for(const x of k.slice(0,-1))o=o[x]??={};o[k.at(-1)]=expandDotted(structuredClone(v));}};
   return a;
 }
 const game=l=>{const g=l.slice();g.get=id=>l.find(a=>a.id===id);return {user:{isGM:true},actors:g};};
