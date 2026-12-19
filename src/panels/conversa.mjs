@@ -41,7 +41,7 @@ export async function openConversation(actor,{token=null,game=globalThis.game,Di
   };
   const bind=()=>{
     const root=dialog.element;if(!root)return;
-    root.querySelector('.dialog-buttons')?.setAttribute?.('hidden','');
+    for(const footer of root.querySelectorAll?.('.dialog-buttons, footer.form-footer')??[])footer.setAttribute?.('hidden','');
     root.querySelector('[data-conv="skip"]')?.addEventListener('click',()=>void finish());
     root.querySelector('[data-conv="next"]')?.addEventListener('click',()=>{
       if(index>=data.lines.length-1)return void finish();

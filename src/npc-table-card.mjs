@@ -9,7 +9,7 @@ const MAX_ATTACKS=3;
 /** Até 3 ataques principais: armas equipadas (ou as primeiras) e habilidades com dano. */
 export function mainAttacks(actor){
   const items=Array.from(actor?.items??[]);
-  const weapons=items.filter(item=>item?.type==='weapon'&&item?.name!=='Ataque desarmado');
+  const weapons=items.filter(item=>item?.type==='weapon'&&String(item?.name).toLowerCase()!=='ataque desarmado');
   const worn=weapons.filter(item=>item.system?.equipped);
   const picked=(worn.length?worn:weapons).map(item=>({name:String(item.name),detail:String(item.system?.damage?.die??'')}));
   const abilities=items.filter(item=>['ability','spell'].includes(item?.type)&&item.system?.attack?.damage).map(item=>({name:String(item.name),detail:String(item.system.attack.damage)}));

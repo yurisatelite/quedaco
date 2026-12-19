@@ -17,7 +17,7 @@ test('falas: escritas valem (até 3); sem nenhuma vale o texto da atitude; atitu
 });
 
 test('ataques principais: arma equipada primeiro, ignora desarmado, no máximo 3',()=>{
-  const actor={items:[{type:'weapon',name:'Ataque desarmado',system:{}},{type:'weapon',name:'Espada',system:{equipped:true,damage:{die:'1d8'}}},{type:'weapon',name:'Faca',system:{damage:{die:'1d4'}}},{type:'ability',name:'Golpe',system:{attack:{damage:'2d6'}}},{type:'ability',name:'Passiva',system:{}},{type:'spell',name:'Raio',system:{attack:{damage:'3d6'}}},{type:'ability',name:'Extra',system:{attack:{damage:'1'}}}]};
+  const actor={items:[{type:'weapon',name:'Ataque Desarmado',system:{}},{type:'weapon',name:'Espada',system:{equipped:true,damage:{die:'1d8'}}},{type:'weapon',name:'Faca',system:{damage:{die:'1d4'}}},{type:'ability',name:'Golpe',system:{attack:{damage:'2d6'}}},{type:'ability',name:'Passiva',system:{}},{type:'spell',name:'Raio',system:{attack:{damage:'3d6'}}},{type:'ability',name:'Extra',system:{attack:{damage:'1'}}}]};
   assert.deepEqual(mainAttacks(actor).map(a=>a.name),['Espada','Golpe','Raio']);
   assert.deepEqual(mainAttacks({}),[]);
 });

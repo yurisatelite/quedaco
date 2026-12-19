@@ -50,7 +50,7 @@ test('a conversa avança, pula e abre a loja do módulo vendedor só no fim',asy
   class Dialog{constructor(){this.element=null;}addEventListener(_t,fn){render=fn;}async render(){this.element=root;}async close(){this.element=null;}}
   const mkBtn=name=>({addEventListener:(_t,fn)=>{clicks[name]=fn;}});
   const content={outerHTML:''};
-  const root={querySelector:sel=>sel==='.dialog-buttons'?{setAttribute(){}}:sel==='.sy-conv'?content:sel.includes('skip')?mkBtn('skip'):sel.includes('next')?mkBtn('next'):null};
+  const root={querySelectorAll:()=>[],querySelector:sel=>sel==='.dialog-buttons'?{setAttribute(){}}:sel==='.sy-conv'?content:sel.includes('skip')?mkBtn('skip'):sel.includes('next')?mkBtn('next'):null};
   const actor=falante({flags:{quedaco:{npc:{dialogue:{enabled:true,lines:['um','dois']}}},'quedaco-npcs-de-venda':{shop:{enabled:true,public:true,stock:[]}}}});
   const game={user:{name:'Ana',character:{name:'H',img:'h'}},modules:{get:()=>({active:true,api:{open:async a=>abertas.push(a)}})}};
   const res=await openConversation(actor,{game,DialogV2:Dialog});

@@ -80,7 +80,7 @@ export function findOrphanLinks(links,exists){
 
 /** Linhas da prévia e do desfazer para a limpeza de vínculos órfãos. */
 export function orphanRows(links,exists,nameOf=value=>value){
-  return findOrphanLinks(links,exists).map(({index,link})=>({actorId:`link:${index}`,name:`${link.type}: ${nameOf(link.from)} → ${nameOf(link.to)}`,before:{link:JSON.stringify(link)},after:{link:''},link}));
+  return findOrphanLinks(links,exists).map(({index,link})=>({actorId:`link:${index}`,name:`${link.type}: ${nameOf(link.from)} → ${nameOf(link.to)}`,before:{vínculo:'ativo'},after:{vínculo:'removido'},undoBefore:{link:JSON.stringify(link)},link}));
 }
 
 /** Vínculos guardados num arquivo de desfazer de vínculos. */
