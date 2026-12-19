@@ -320,3 +320,8 @@ export function sizeRowsToCsv(rows){
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
   return '\ufeff'+[['ficha','hierarquia','situacao','o_que_fazer'].map(q).join(';'),...rows.map(r=>[r.name,r.tier,r.status,r.note].map(q).join(';'))].join('\n');
 }
+
+/* exportados para as etapas seguintes (monster-enrich-stages.mjs) */
+export {tagOf};
+export const indexSources=sources=>{const index=new Map();for(const s of sources){const k=srcKey(s.name??s.Name);index.set(k,[...(index.get(k)??[]),s]);}return index;};
+export const findSource=(index,actor)=>index.get(srcKey(actor.flags?.quedaco?.sourceName||actor.name))??[];

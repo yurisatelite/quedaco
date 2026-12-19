@@ -152,7 +152,7 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
         if(op==='lib-region-scene-info'){const ta=this.element.querySelector(`[name="regionSceneInfo"][data-id="${CSS.escape(button.dataset.id)}"]`)||this.element.querySelector('[name="regionSceneInfo"]');data={text:ta?.value??''};}
         if(op==='lib-region-rumor-edit-save'){const ta=this.element.querySelector(`[name="rumorEditText"][data-id="${CSS.escape(button.dataset.id)}"]`)||this.element.querySelector('[name="rumorEditText"]');data={text:ta?.value??''};}
         if(op==='lib-monster-habitat-add'){const wrap=button.closest('.sy-dossier-add');data={monsterId:wrap?.querySelector('[name="habitatMonster"]')?.value??''};}
-        if(op==='lib-monster-enrich'&&button.dataset.id==='size-plan'){const file=this.element.querySelector('[name="monsterSrdFile"]')?.files?.[0];data={text:file?await file.text():''};}
+        if((op==='lib-monster-enrich'&&button.dataset.id==='size-plan')||(op==='lib-monster-stage'&&button.dataset.id.endsWith(':plan'))){const file=this.element.querySelector('[name="monsterSrdFile"]')?.files?.[0];data={text:file?await file.text():''};}
         if(op==='lib-monster-import'){const ta=this.element.querySelector('[name="monsterImport"]');data={text:ta?.value??''};}
         if(op==='lib-item-import'){const ta=this.element.querySelector('[name="itemImport"]');data={text:ta?.value??''};}
         if(op==='lib-generate-npc-bulk'){data={count:this.element.querySelector('[name="npcGenCount"]')?.value};}

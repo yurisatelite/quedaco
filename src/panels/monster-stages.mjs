@@ -1,0 +1,14 @@
+// Painel das etapas por campo (monster-enrich-stages.mjs). Só monta HTML; quem grava é o motor.
+import {STAGES,stagePilotDone} from '../monster-enrich-stages.mjs';
+import {PILOT_SIZE} from '../monster-enrich.mjs';
+
+const HELP={
+  resist:'Usa resistências, imunidades, perícias e idiomas do SRD 5.1. Só preenche o que está vazio ou no padrão; o que você editou não é tocado. Faça o snapshot antes e o piloto em 3 fichas.'
+};
+export function renderStages(state,game,{button,e}){
+  return Object.values(STAGES).map(stage=>{
+    const st=state.stages?.[stage.id],s=st?.summary;
+    const report=s?`<p class="sy-note">Ensaio: ${s.total} ficha(s); <strong>${s.ajustar}</strong> com campos a preencher (${s.campos} campos), ${s.ok} já completas, ${s.editado} com campos editados por você (não tocados), ${s.semFonte} sem fonte.</p><ul style="max-height:16rem;overflow:auto">${st.rows.filter(r=>r.status!=='ok').map(r=>`<li>${e(r.name)} — ${e(r.note)} ${r.status==='ajustar'?button('monster-stage',`${stage.id}:one:${r.actorId}`,'Aplicar só esta'):''}</li>`).join('')}</ul>`:'';
+    return `<details class="sy-library-guide"><summary>Completar monstros (${e(stage.label)})</summary><p class="sy-note">${e(HELP[stage.id]??'')}</p><div class="sy-library-tabs">${button('monster-stage',`${stage.id}:plan`,'2 · Ensaio')}${s?.faltando?button('monster-stage',`${stage.id}:pilot`,`3 · Piloto: ${Math.min(PILOT_SIZE,s.faltando)} ficha(s)`)+(stagePilotDone(game,stage.id)?button('monster-stage',`${stage.id}:apply`,`4 · Aplicar nas ${s.faltando} restantes`):''):''}${s?button('monster-stage',`${stage.id}:list`,'Exportar lista (CSV)'):''}${button('monster-stage',`${stage.id}:undo`,'Desfazer')}</div>${st?.message?`<p class="sy-alert" role="status">${e(st.message)}</p>`:''}${report}</details>`;
+  }).join('');
+}

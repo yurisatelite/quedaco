@@ -20,6 +20,8 @@ import {regionColor} from './regions.mjs';
 import {ForienQuestIntegration,QUEST_STATUSES,questCounts} from './forien-quests.mjs';
 import {generatorScope} from './generator.mjs';
 import {normalizeMonsterInput,normalizeMonsterList,toSkyfallNpc} from './monster-convert.mjs';
+import {runStage} from './monster-enrich-stages.mjs';
+import {renderStages} from './panels/monster-stages.mjs';
 import {planSize,summarizeSize,applySizeBatch,undoSize,sizePilotDone,sizeRowsToCsv,validateSizeSources,cachedSources,planHierarchy,applyHierarchyBatch,pilotDone,rowsToCsv,PILOT_SIZE,undoHierarchy,tagAllMonsters,exportSnapshots,summarize,isMonsterActor,newActorTag,ENRICH_FLAG} from './monster-enrich.mjs';
 import {normalizeItemList,toSkyfallItemSource} from './item-convert.mjs';
 import {rollLevel} from './npc-level.mjs';
@@ -966,6 +968,7 @@ export class CampaignLibrary {
     if(op==='lib-gen-arch-done'){const cut=String(id).indexOf('|');const rid=String(id).slice(0,cut),arch=String(id).slice(cut+1);await this.markArchetypeDone(rid,arch,!this.archetypeDone(rid,arch));}
     if(op==='lib-monster-import')await this.importMonster(data.text);
     if(op==='lib-monster-enrich')await this.monsterEnrich(id,data);
+    if(op==='lib-monster-stage')await runStage(this.state,this.game,id,data,{baixar:baixarArquivo,notify:text=>globalThis.ui?.notifications?.info?.(text)});
     if(op==='lib-item-import')await this.importItem(data.text);
     if(op==='lib-generate-monster'){
       const facets=Object.values(this.state.monsterFacets??{}).flat().filter(Boolean),archetype=facets.length?facets.join(', '):'ameaça';
@@ -2164,7 +2167,7 @@ export class CampaignLibrary {
   renderEnrich(){
     const st=this.state.enrich,s=st?.summary;
     const report=s?`<p class="sy-note">Ensaio: ${s.total} ficha(s) de monstro; <strong>${s.faltando}</strong> sem item de hierarquia, ${s.ok} já com, ${s.erro} com erro.</p><ul style="max-height:16rem;overflow:auto">${st.rows.filter(r=>r.status!=='ok').map(r=>`<li>${e(r.name)} — ${e(r.note)} ${r.status==='faltando'?button('monster-enrich',`one:${r.actorId}`,'Aplicar só esta'):''}</li>`).join('')}</ul>`:'';
-    return `<details class="sy-library-guide"><summary>Completar monstros (hierarquia)</summary><p class="sy-note">Passo a passo, sem apagar nada: 1) <em>Salvar snapshot</em> (cópia das fichas no seu computador); 2) <em>Ensaio</em> (mostra a lista inteira, não altera); 3) <em>Piloto</em> em 3 fichas, que você confere; 4) só então aplicar nas restantes. Também dá para aplicar ficha por ficha. O item de hierarquia não muda PV, RD nem tamanho. Toda ficha tratada fica marcada (<code>flags.quedaco.${ENRICH_FLAG}</code>) e dá para desfazer.</p><div class="sy-library-tabs">${button('monster-enrich','snapshot','1 · Salvar snapshot')}${button('monster-enrich','tag','Marcar todas as fichas')}${button('monster-enrich','plan','2 · Ensaio')}${s?.faltando?button('monster-enrich','pilot',`3 · Piloto: aplicar em ${Math.min(PILOT_SIZE,s.faltando)} ficha(s)`)+(pilotDone(this.game)?button('monster-enrich','apply',`4 · Aplicar nas ${s.faltando} restantes`):''):''}${s?button('monster-enrich','list','Exportar lista (CSV)'):''}${button('monster-enrich','undo','Desfazer tudo')}</div>${st?.message?`<p class="sy-alert" role="status">${e(st.message)}</p>`:''}${report}</details>${this.renderEnrichSize()}`;
+    return `<details class="sy-library-guide"><summary>Completar monstros (hierarquia)</summary><p class="sy-note">Passo a passo, sem apagar nada: 1) <em>Salvar snapshot</em> (cópia das fichas no seu computador); 2) <em>Ensaio</em> (mostra a lista inteira, não altera); 3) <em>Piloto</em> em 3 fichas, que você confere; 4) só então aplicar nas restantes. Também dá para aplicar ficha por ficha. O item de hierarquia não muda PV, RD nem tamanho. Toda ficha tratada fica marcada (<code>flags.quedaco.${ENRICH_FLAG}</code>) e dá para desfazer.</p><div class="sy-library-tabs">${button('monster-enrich','snapshot','1 · Salvar snapshot')}${button('monster-enrich','tag','Marcar todas as fichas')}${button('monster-enrich','plan','2 · Ensaio')}${s?.faltando?button('monster-enrich','pilot',`3 · Piloto: aplicar em ${Math.min(PILOT_SIZE,s.faltando)} ficha(s)`)+(pilotDone(this.game)?button('monster-enrich','apply',`4 · Aplicar nas ${s.faltando} restantes`):''):''}${s?button('monster-enrich','list','Exportar lista (CSV)'):''}${button('monster-enrich','undo','Desfazer tudo')}</div>${st?.message?`<p class="sy-alert" role="status">${e(st.message)}</p>`:''}${report}</details>${this.renderEnrichSize()}${renderStages(this.state,this.game,{button,e})}`;
   }
   renderEnrichSize(){
     const st=this.state.enrichSize,s=st?.summary;
