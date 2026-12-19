@@ -29,6 +29,7 @@ import * as npcAuditPanel from './panels/npc-audit.mjs';
 import {auditNpcs,auditExport} from './npc-audit.mjs';
 import {buildUndo,confirmHtml,orphanRows,parseUndo,previewSummary,undoLinks,undoUpdates} from './npc-batch-guard.mjs';
 import {parseDialogueText,SECRET_WARNING} from './conversation.mjs';
+import {planCompletion} from './npc-complete.mjs';
 import {tableCardData} from './npc-table-card.mjs';
 import {openTableCard} from './panels/npc-table-card.mjs';
 import {isVendor,vendorDistribution,vendorShop} from './vendors.mjs';
@@ -728,6 +729,12 @@ export class CampaignLibrary {
     globalThis.ui?.notifications?.info?.(`Nível sorteado (${lo}–${hi}) para ${rows.length} NPC(s).`);
     return rows.length;
   }
+  /** Plano de "Completar NPCs": só o que está vazio. Não grava nada. */
+  completionPlan({limit=Infinity}={}){
+    this.assertGM();
+    const places=this.catalogPlaces;
+    return planCompletion(this.npcActors().filter(actor=>!actor.hasPlayerOwner),{placeName:id=>places.find(place=>place.id===id)?.name??'',regionOf:id=>places.find(place=>place.id===id)?.regionId??''},{limit});
+  }
   /** Vínculos cujo NPC não existe mais. Não grava nada. */
   orphanLinkRows(){this.assertGM();return orphanRows(this.npcLinks,uuid=>Boolean(this.actorById(uuid)),uuid=>String(uuid).startsWith('txt:')?String(uuid).slice(4):(this.actorById(uuid)?.name??'(NPC apagado)'));}
   /** Plano de mover NPCs para as pastas regionais. Não grava nada. */
@@ -738,7 +745,7 @@ export class CampaignLibrary {
   /** Operação em lote protegida: prévia, confirmação, arquivo de desfazer e só então grava. */
   async runGuardedBatch(kind,args={}){
     this.assertGM();
-    const plan=kind==='autotag'?{rows:this.autotagPlan()}:kind==='levels'?this.levelsPlan(args.min,args.max,args.force):kind==='links'?{rows:this.orphanLinkRows()}:{rows:this.foldersPlan()};
+    const plan=kind==='autotag'?{rows:this.autotagPlan()}:kind==='levels'?this.levelsPlan(args.min,args.max,args.force):kind==='links'?{rows:this.orphanLinkRows()}:kind==='complete'?{rows:this.completionPlan({limit:args.pilot?3:Infinity})}:{rows:this.foldersPlan()};
     if(!plan.rows.length){globalThis.ui?.notifications?.info?.('Nada a fazer: nenhum NPC seria alterado.');return 0;}
     const summary=previewSummary(kind,plan.rows);
     const ok=await foundry.applications.api.DialogV2.confirm({window:{title:summary.title},content:confirmHtml(summary,e),yes:{label:'Gravar'},no:{label:'Cancelar'}});
@@ -931,6 +938,7 @@ export class CampaignLibrary {
     if(op==='lib-npc-autotag')await this.runGuardedBatch('autotag');
     if(op==='lib-npc-folders')await this.runGuardedBatch('folders');
     if(op==='lib-npc-links-clean')await this.runGuardedBatch('links');
+    if(op==='lib-npc-complete')await this.runGuardedBatch('complete',{pilot:id!=='all'});
     if(op==='lib-npc-undo'){const text=await foundry.applications.api.DialogV2.prompt({window:{title:'Desfazer lote de NPCs'},content:'<p>Cole o conteúdo do arquivo <code>quedaco-desfazer-*.json</code>.</p><textarea name="undo" rows="8" style="width:100%"></textarea>',ok:{label:'Desfazer',callback:(_event,button)=>button.form.elements.undo.value}});if(text)await this.undoBatch(text);}
     // Etapa 1 do plano de NPCs: auditoria só de leitura (nada é gravado)
     if(op==='lib-npc-table-card'){const actor=this.actorById(id);if(!actor)throw Error('NPC não encontrado.');await openTableCard(this.npcTableCard(actor));}
