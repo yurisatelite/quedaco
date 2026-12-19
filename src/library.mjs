@@ -20,7 +20,7 @@ import {regionColor} from './regions.mjs';
 import {ForienQuestIntegration,QUEST_STATUSES,questCounts} from './forien-quests.mjs';
 import {generatorScope} from './generator.mjs';
 import {normalizeMonsterInput,normalizeMonsterList,toSkyfallNpc} from './monster-convert.mjs';
-import {planHierarchy,applyHierarchyBatch,pilotDone,rowsToCsv,PILOT_SIZE,undoHierarchy,tagAllMonsters,exportSnapshots,summarize,isMonsterActor,newActorTag,ENRICH_FLAG} from './monster-enrich.mjs';
+import {planSize,summarizeSize,applySizeBatch,undoSize,sizePilotDone,sizeRowsToCsv,validateSizeSources,cachedSources,planHierarchy,applyHierarchyBatch,pilotDone,rowsToCsv,PILOT_SIZE,undoHierarchy,tagAllMonsters,exportSnapshots,summarize,isMonsterActor,newActorTag,ENRICH_FLAG} from './monster-enrich.mjs';
 import {normalizeItemList,toSkyfallItemSource} from './item-convert.mjs';
 import {rollLevel} from './npc-level.mjs';
 import * as immersive from './panels/mapa-imersivo.mjs';
@@ -965,7 +965,7 @@ export class CampaignLibrary {
     }
     if(op==='lib-gen-arch-done'){const cut=String(id).indexOf('|');const rid=String(id).slice(0,cut),arch=String(id).slice(cut+1);await this.markArchetypeDone(rid,arch,!this.archetypeDone(rid,arch));}
     if(op==='lib-monster-import')await this.importMonster(data.text);
-    if(op==='lib-monster-enrich')await this.monsterEnrich(id);
+    if(op==='lib-monster-enrich')await this.monsterEnrich(id,data);
     if(op==='lib-item-import')await this.importItem(data.text);
     if(op==='lib-generate-monster'){
       const facets=Object.values(this.state.monsterFacets??{}).flat().filter(Boolean),archetype=facets.length?facets.join(', '):'ameaça';
@@ -1206,9 +1206,10 @@ export class CampaignLibrary {
     const actor=await Actor.create({name,type:'character',img:this.image('npc',name,'','icons/svg/mystery-man.svg').src,flags:{[MODULE_ID]:{npc:flag}},prototypeToken:{actorLink:true}});if(actor)this.state.npcActor=actor.id;return actor;
   }
   /** Monstros completos, etapas 0 e 1 (docs/plano-monstros.md). Nada é gravado em "plan" e "snapshot". */
-  async monsterEnrich(step){
+  async monsterEnrich(step,data={}){
     this.assertGM();
     const say=text=>globalThis.ui?.notifications?.info?.(text);
+    if(String(step).startsWith('size-'))return this.monsterEnrichSize(String(step).slice(5),data);
     if(step==='snapshot'){const data=exportSnapshots(this.game);baixarArquivo(JSON.stringify(data,null,1),'application/json',`quedaco-monstros-snapshot-${data.createdAt.slice(0,10)}.json`);say(`Snapshot de ${data.count} monstro(s) salvo no seu computador.`);return;}
     if(step==='tag'){const n=await tagAllMonsters(this.game);this.state.enrich={...(this.state.enrich??{}),message:`${n} ficha(s) marcadas (as outras já estavam).`};say(this.state.enrich.message);return;}
     if(step==='plan'){const rows=await planHierarchy(this.game);this.state.enrich={rows,summary:summarize(rows),message:''};say(`Ensaio: ${this.state.enrich.summary.faltando} ficha(s) sem item de hierarquia. Nada foi alterado.`);return;}
@@ -1220,6 +1221,23 @@ export class CampaignLibrary {
       const fresh=await planHierarchy(this.game);
       this.state.enrich={rows:fresh,summary:summarize(fresh),message:`${ok} ficha(s) corrigidas, ${bad.length} com erro${bad.length?`: ${bad.slice(0,5).map(r=>`${r.name} (${r.error})`).join('; ')}`:''}. Abra as fichas e confira antes de seguir.`};say(this.state.enrich.message);return;}
     if(step==='undo'){let n=0;for(const actor of Array.from(this.game.actors).filter(isMonsterActor))if(actor.flags?.quedaco?.[ENRICH_FLAG]?.steps?.hierarchy?.status==='feito'){try{await undoHierarchy(this.game,actor);n++;}catch(error){console.warn('QUEDAÇO · desfazer hierarquia',actor.name,error);}}this.state.enrich={rows:[],summary:null,message:`${n} ficha(s) restauradas.`};say(this.state.enrich.message);return;}
+    throw Error('Passo desconhecido.');
+  }
+  /** Etapa 2 — tamanho e token (docs/plano-monstros.md). */
+  async monsterEnrichSize(step,data={}){
+    const say=text=>globalThis.ui?.notifications?.info?.(text),st=this.state.enrichSize??={};
+    if(step==='plan'){
+      let sources=null;if(data.text?.trim())sources=validateSizeSources(JSON.parse(data.text));else sources=st.sources??cachedSources(this.game);
+      if(!sources)throw Error('Escolha o arquivo JSON do SRD (tools/buscar-srd.mjs gera .local/srd-monstros.json) ou use o QUEDAÇO - GERADOR, que guarda a fonte no mundo.');
+      st.sources=sources;st.rows=planSize(this.game,sources);st.summary=summarizeSize(st.rows);st.message='';say(`Ensaio de tamanho: ${st.summary.faltando} ficha(s) para ajustar. Nada foi alterado.`);return;}
+    if(step==='list'){if(!st.rows?.length)throw Error('Faça o ensaio antes.');baixarArquivo(sizeRowsToCsv(st.rows),'text/csv','quedaco-ensaio-tamanho.csv');return;}
+    if(step==='pilot'||step==='apply'||step.startsWith('one:')){
+      if(!st.rows?.length)throw Error('Faça o ensaio antes de aplicar.');
+      const opts=step==='pilot'?{limit:PILOT_SIZE}:step==='apply'?{}:{only:[step.slice(4)]};
+      const result=await applySizeBatch(this.game,st.rows,opts),ok=result.filter(r=>r.status==='aplicado').length,bad=result.filter(r=>r.status==='falhou');
+      st.rows=planSize(this.game,st.sources);st.summary=summarizeSize(st.rows);
+      st.message=`${ok} ficha(s) ajustadas, ${bad.length} com erro${bad.length?`: ${bad.slice(0,5).map(r=>`${r.name} (${r.error})`).join('; ')}`:''}. Abra as fichas e confira antes de seguir.`;say(st.message);return;}
+    if(step==='undo'){let n=0;for(const actor of Array.from(this.game.actors).filter(isMonsterActor))if(actor.flags?.quedaco?.[ENRICH_FLAG]?.steps?.size?.status==='feito'){try{await undoSize(this.game,actor);n++;}catch(error){console.warn('QUEDAÇO · desfazer tamanho',actor.name,error);}}st.rows=[];st.summary=null;st.message=`${n} ficha(s) restauradas.`;say(st.message);return;}
     throw Error('Passo desconhecido.');
   }
   async importMonster(input){
@@ -2146,7 +2164,12 @@ export class CampaignLibrary {
   renderEnrich(){
     const st=this.state.enrich,s=st?.summary;
     const report=s?`<p class="sy-note">Ensaio: ${s.total} ficha(s) de monstro; <strong>${s.faltando}</strong> sem item de hierarquia, ${s.ok} já com, ${s.erro} com erro.</p><ul style="max-height:16rem;overflow:auto">${st.rows.filter(r=>r.status!=='ok').map(r=>`<li>${e(r.name)} — ${e(r.note)} ${r.status==='faltando'?button('monster-enrich',`one:${r.actorId}`,'Aplicar só esta'):''}</li>`).join('')}</ul>`:'';
-    return `<details class="sy-library-guide"><summary>Completar monstros (hierarquia)</summary><p class="sy-note">Passo a passo, sem apagar nada: 1) <em>Salvar snapshot</em> (cópia das fichas no seu computador); 2) <em>Ensaio</em> (mostra a lista inteira, não altera); 3) <em>Piloto</em> em 3 fichas, que você confere; 4) só então aplicar nas restantes. Também dá para aplicar ficha por ficha. O item de hierarquia não muda PV, RD nem tamanho. Toda ficha tratada fica marcada (<code>flags.quedaco.${ENRICH_FLAG}</code>) e dá para desfazer.</p><div class="sy-library-tabs">${button('monster-enrich','snapshot','1 · Salvar snapshot')}${button('monster-enrich','tag','Marcar todas as fichas')}${button('monster-enrich','plan','2 · Ensaio')}${s?.faltando?button('monster-enrich','pilot',`3 · Piloto: aplicar em ${Math.min(PILOT_SIZE,s.faltando)} ficha(s)`)+(pilotDone(this.game)?button('monster-enrich','apply',`4 · Aplicar nas ${s.faltando} restantes`):''):''}${s?button('monster-enrich','list','Exportar lista (CSV)'):''}${button('monster-enrich','undo','Desfazer tudo')}</div>${st?.message?`<p class="sy-alert" role="status">${e(st.message)}</p>`:''}${report}</details>`;
+    return `<details class="sy-library-guide"><summary>Completar monstros (hierarquia)</summary><p class="sy-note">Passo a passo, sem apagar nada: 1) <em>Salvar snapshot</em> (cópia das fichas no seu computador); 2) <em>Ensaio</em> (mostra a lista inteira, não altera); 3) <em>Piloto</em> em 3 fichas, que você confere; 4) só então aplicar nas restantes. Também dá para aplicar ficha por ficha. O item de hierarquia não muda PV, RD nem tamanho. Toda ficha tratada fica marcada (<code>flags.quedaco.${ENRICH_FLAG}</code>) e dá para desfazer.</p><div class="sy-library-tabs">${button('monster-enrich','snapshot','1 · Salvar snapshot')}${button('monster-enrich','tag','Marcar todas as fichas')}${button('monster-enrich','plan','2 · Ensaio')}${s?.faltando?button('monster-enrich','pilot',`3 · Piloto: aplicar em ${Math.min(PILOT_SIZE,s.faltando)} ficha(s)`)+(pilotDone(this.game)?button('monster-enrich','apply',`4 · Aplicar nas ${s.faltando} restantes`):''):''}${s?button('monster-enrich','list','Exportar lista (CSV)'):''}${button('monster-enrich','undo','Desfazer tudo')}</div>${st?.message?`<p class="sy-alert" role="status">${e(st.message)}</p>`:''}${report}</details>${this.renderEnrichSize()}`;
+  }
+  renderEnrichSize(){
+    const st=this.state.enrichSize,s=st?.summary;
+    const report=s?`<p class="sy-note">Ensaio: ${s.total} ficha(s) de D&amp;D; <strong>${s.ajustar}</strong> com tamanho a ajustar, ${s.token} só com token absurdo, ${s.ok} já certas, ${s.editado} editadas por você (não serão tocadas), ${s.semFonte} sem fonte.</p><ul style="max-height:16rem;overflow:auto">${st.rows.filter(r=>r.status!=='ok').map(r=>`<li>${e(r.name)} — ${e(r.note)} ${['ajustar','token'].includes(r.status)?button('monster-enrich',`size-one:${r.actorId}`,'Aplicar só esta'):''}</li>`).join('')}</ul>`:'';
+    return `<details class="sy-library-guide"><summary>Completar monstros (tamanho e token)</summary><p class="sy-note">Usa o tamanho do SRD 5.1. Só muda ficha de D&amp;D que ainda está em "médio" (ou que o próprio módulo ajustou antes); tamanho que você editou não é tocado. O Skyfall ajusta o token do personagem pelo tamanho; tokens já colocados em cenas não mudam. Faça o snapshot antes e o piloto em 3 fichas.</p><label>Fonte do SRD (JSON, opcional se o QUEDAÇO - GERADOR já guardou)<input type="file" name="monsterSrdFile" accept=".json,application/json"></label><div class="sy-library-tabs">${button('monster-enrich','size-plan','2 · Ensaio de tamanho')}${s?.faltando?button('monster-enrich','size-pilot',`3 · Piloto: ${Math.min(PILOT_SIZE,s.faltando)} ficha(s)`)+(sizePilotDone(this.game)?button('monster-enrich','size-apply',`4 · Aplicar nas ${s.faltando} restantes`):''):''}${s?button('monster-enrich','size-list','Exportar lista (CSV)'):''}${button('monster-enrich','size-undo','Desfazer tamanho')}</div>${st?.message?`<p class="sy-alert" role="status">${e(st.message)}</p>`:''}${report}</details>`;
   }
   monsterSizeControl(){return this.sizeControl('monster');}
   monsterLocationChip(entry){
