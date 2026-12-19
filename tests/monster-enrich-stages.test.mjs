@@ -44,7 +44,7 @@ test('aplicar grava só os campos do ensaio, guarda o antes e desfaz campo a cam
   await applyRow(g,'resist',row);
   assert.equal(a.system.modifiers.damage.taken.poison,'imunity');
   assert.equal(a.system.modifiers.damage.taken.fire,'vulnerability');
-  assert.deepEqual(a.system.modifiers.condition.imune,['prone','charmed','poisoned']);
+  assert.deepEqual(a.system.modifiers.condition.imune,['charmed','poisoned','prone']);
   assert.equal(a.system.skills.perc.value,1);
   assert.equal(a.system.resources.hp.max,50);assert.equal(a.system.dr,3);
   const step=a.flags.quedaco[ENRICH_FLAG].steps.resist;
@@ -182,4 +182,20 @@ test('ficha de campo: entra no começo da biografia, preenche só placeholders, 
   assert.equal(planStage(g,'field',src).find(r=>r.actorId==='Wolf').status,'ok');
   await undoRow(g,'field',a);
   assert.equal(a.system.biography,bio);
+});
+
+
+test('campos de lista que no Foundry são Set (idiomas, imunidade a condição) comparam, gravam na marca e voltam como lista',async()=>{
+  const a=actor('Wolf');a.system.languages=new Set();a.system.modifiers.condition.imune=new Set(['prone']);
+  const realUpdate=a.update;a.update=async patch=>{await realUpdate(patch);for(const k of ['languages']){}if(Array.isArray(a.system.languages))a.system.languages=new Set(a.system.languages);if(Array.isArray(a.system.modifiers.condition.imune))a.system.modifiers.condition.imune=new Set(a.system.modifiers.condition.imune);};
+  const g=game([a]);
+  const [row]=planStage(g,'resist',SRD);
+  assert.ok(row.changes.every(c=>!(c.from instanceof Set)));
+  await applyRow(g,'resist',row);
+  assert.deepEqual([...a.system.modifiers.condition.imune].sort(),['charmed','poisoned','prone']);
+  assert.equal(planStage(g,'resist',SRD)[0].status,'ok'); // idempotente com Set
+  const out=await undoRow(g,'resist',a);
+  assert.equal(out.kept,0,JSON.stringify(a.flags.quedaco[ENRICH_FLAG].steps.resist.kept));
+  assert.deepEqual([...a.system.modifiers.condition.imune],['prone']);
+  assert.equal(a.system.languages.size,0);
 });

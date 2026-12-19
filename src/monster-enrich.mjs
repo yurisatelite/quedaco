@@ -16,7 +16,7 @@ const tagOf=actor=>actor?.flags?.quedaco?.[ENRICH_FLAG]??null;
 
 /** Hash estável (FNV-1a) de qualquer valor JSON: guarda "o que o módulo escreveu" sem guardar o texto. */
 export function hashValue(value){
-  const text=JSON.stringify(value,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v)??'null';
+  const text=JSON.stringify(value,(k,v)=>v instanceof Set?[...v].sort():v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(key=>[key,v[key]])):v)??'null';
   let h=0x811c9dc5;
   for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
   return h.toString(16).padStart(8,'0');

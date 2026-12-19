@@ -16,7 +16,9 @@ const same=(a,b)=>b&&typeof b==='object'&&b.__hash?hashValue(a)===b.__hash:hashV
 const compact=to=>({__hash:hashValue(to)});
 /** Campo do Ator (path) ou de um Item embutido (itemId + path). */
 const keyOf=c=>c.itemId?`${c.itemId}::${c.path}`:c.path;
-const readField=(actor,c)=>c.itemId?getPath(Array.from(actor.items).find(i=>(i.id??i._id)===c.itemId),c.path):getPath(actor,c.path);
+/** No Foundry vivo, campos de lista (idiomas, imunidades) são Set: viram lista ordenada para comparar, guardar na marca e restaurar. */
+const plain=v=>v instanceof Set?[...v].sort():v;
+const readField=(actor,c)=>plain(c.itemId?getPath(Array.from(actor.items).find(i=>(i.id??i._id)===c.itemId),c.path):getPath(actor,c.path));
 /** Grava uma lista de {itemId?,path,value}: campos do Ator num update; campos de Item em updateEmbeddedDocuments. */
 async function writeFields(actor,entries){
   const own=entries.filter(e=>!e.itemId),byItem=new Map();
@@ -181,9 +183,9 @@ export const STAGES={
       }
       const conditions=parseConditionList(mob.conditionImmunities);
       if(conditions.length){
-        const current=[...(actor.system?.modifiers?.condition?.imune??[])];
+        const current=[...(actor.system?.modifiers?.condition?.imune??[])].sort();
         const missing=conditions.filter(c=>!current.includes(c));
-        if(missing.length)out.push({path:'system.modifiers.condition.imune',to:[...current,...missing],label:`imune a ${missing.join(', ')}`,additive:true});
+        if(missing.length)out.push({path:'system.modifiers.condition.imune',to:[...current,...missing].sort(),label:`imune a ${missing.join(', ')}`,additive:true});
       }
       for(const key of skillKeysOf(mob.skills))out.push({path:`system.skills.${key}.value`,to:1,label:`perícia ${key}`,isDefault:v=>!v});
       const languages=parseMonsterLanguages(mob.languages);
