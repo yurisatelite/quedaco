@@ -2,6 +2,7 @@
 // Cada etapa declara os campos que quer preencher; o motor cuida do resto, igual à etapa 1:
 // ensaio sem gravar, piloto em 3, só preenche vazio/padrão, guarda o antes, desfaz, marca a ficha.
 import {ENRICH_FLAG,PILOT_SIZE,canWriteField,hashValue,isMonsterActor,tagData,tagOf,indexSources,findSource,cachedSources,validateSizeSources} from './monster-enrich.mjs';
+import {MONSTER_NAMES,ABILITY_NAMES} from './glossario-monstros.mjs';
 import {normalizeOpen5e,parseMonsterSkills,parseMonsterLanguages,parseConditionList,parseDamageTypeList} from './monster-convert.mjs';
 
 const getPath=(object,path)=>path.split('.').reduce((value,key)=>value?.[key],object);
@@ -49,6 +50,23 @@ export function healFormula(text){
 export const hasRolls=item=>Object.keys(item.system?.rolls??{}).length>0;
 
 export const STAGES={
+  /** Etapa 4 — nomes em português (monstro e habilidades). O nome original fica em flags (item) e em sourceName (ficha). */
+  names:{
+    id:'names',step:'names',label:'Nomes em português',needsSource:false,onlyConverted:true,glossary:{monsters:MONSTER_NAMES,abilities:ABILITY_NAMES},
+    desired(actor){
+      const out=[],gl=STAGES.names.glossary,original=actor.flags?.quedaco?.sourceName||actor.name;
+      const pt=gl.monsters[original];
+      if(pt&&pt!==actor.name)out.push({path:'name',to:pt,label:`${actor.name} → ${pt}`,isDefault:v=>v===original});
+      for(const item of Array.from(actor.items??[])){
+        if(item.type!=='ability')continue;
+        const en=item.flags?.quedaco?.originalName||item.name,ptName=gl.abilities[en];
+        if(!ptName||ptName===item.name)continue;
+        out.push({itemId:item.id??item._id,path:'name',to:ptName,label:`${item.name} → ${ptName}`,isDefault:v=>v===en});
+        if(!item.flags?.quedaco?.originalName)out.push({itemId:item.id??item._id,path:'flags.quedaco.originalName',to:en,label:`guarda nome original (${en})`,isDefault:v=>v==null||v===''});
+      }
+      return {desired:out,notes:[]};
+    }
+  },
   heal:{
     id:'heal',step:'heal',label:'Curas com rolagem',needsSource:false,onlyConverted:true,
     desired(actor){

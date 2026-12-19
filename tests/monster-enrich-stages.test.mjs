@@ -126,3 +126,27 @@ test('item mudou entre o ensaio e a aplicação: recusa',async()=>{
   a.items[0].system.rolls={mine:{label:'meu'}};
   await assert.rejects(()=>applyRow(g,'heal',row),/mudou depois do ensaio/);
 });
+
+// ── Etapa 4: nomes em português ──
+test('nomes: traduz ficha e habilidades, guarda o original, respeita nome editado e desfaz',async()=>{
+  STAGES.names.glossary={monsters:{Wolf:'Lobo'},abilities:{Bite:'Mordida','Keen Smell':'Faro Aguçado'}};
+  const a=withItems('Wolf',[{name:'Bite'},{name:'Keen Smell'},{name:'Bruto'}]);
+  const editado=withItems('Wolf',[{name:'Minha mordida'}]);editado.id='w2';editado.name='Lobo do Yuri';editado.flags.quedaco.sourceName='Wolf';
+  const g=game([a,editado]);
+  const rows=planStage(g,'names',null);
+  const wolf=rows.find(r=>r.actorId==='Wolf');
+  assert.deepEqual(wolf.changes.filter(c=>!c.itemId).map(c=>c.to),['Lobo']);
+  assert.equal(wolf.changes.filter(c=>c.path==='flags.quedaco.originalName').length,2);
+  const ed=rows.find(r=>r.actorId==='w2');
+  assert.ok(!ed.changes.some(c=>c.path==='name'&&!c.itemId)); // nome editado por você
+  assert.ok(ed.skipped.length>=1);
+  await applyRow(g,'names',wolf);
+  assert.equal(a.name,'Lobo');
+  assert.deepEqual(a.items.map(i=>i.name),['Mordida','Faro Aguçado','Bruto']);
+  assert.equal(a.items[0].flags.quedaco.originalName,'Bite');
+  assert.equal(a.flags.quedaco.sourceName,'Wolf');
+  assert.equal(planStage(g,'names',null).find(r=>r.actorId==='Wolf').status,'ok'); // idempotente
+  await undoRow(g,'names',a);
+  assert.equal(a.name,'Wolf');assert.deepEqual(a.items.map(i=>i.name),['Bite','Keen Smell','Bruto']);
+  assert.equal(a.items[0].flags?.quedaco?.originalName,undefined);
+});
