@@ -112,6 +112,7 @@ por atitude, condições do livro e pechincha.
 | Cartão de NPC na tela | `library.mjs: npcCard` (aba NPCs, e reaproveitado em `npcsForLocation`) |
 | Geração de NPC novo | macro `.local/Skyfall-Criador-de-Conteudo.js` (fora do git) |
 | Auditoria de NPCs (só leitura, Etapa 1 do plano de NPCs) | [npc-audit.mjs](../src/npc-audit.mjs) — `auditNpc`, `auditNpcs`, `auditExport` (régua de 8 itens + avisos); tela em [panels/npc-audit.mjs](../src/panels/npc-audit.mjs); abre por "Ações em lote → Auditar NPCs" (`lib-npc-audit`, `lib-npc-audit-filter`, `lib-npc-audit-export`, `library.mjs: npcAuditReport`). Testes: [npc-audit.test.mjs](../tests/npc-audit.test.mjs). Não grava nada; o JSON exportado não leva bio, nota nem loja. Não verificado no Foundry. |
+| Lotes de NPC com prévia e desfazer (Etapa 2 do plano de NPCs) | [npc-batch-guard.mjs](../src/npc-batch-guard.mjs) (puro: prévia, arquivo de desfazer); `library.mjs: autotagPlan, levelsPlan, foldersPlan, runGuardedBatch, undoBatch`; ops `lib-npc-autotag`, `lib-npc-roll-levels`, `lib-npc-folders`, `lib-npc-undo`. O lote mostra "de → para", pede confirmação, baixa `quedaco-desfazer-*.json` ANTES de gravar. Excluir NPC baixa a ficha inteira antes. Testes: [npc-batch-guard.test.mjs](../tests/npc-batch-guard.test.mjs). Não verificado no Foundry. |
 | Falta conhecido | nada pendente aqui (o painel da cena ativa saiu em 13/10/2026 — ver `docs/T29-PAINEL-SO-DA-MESTRA.md`) |
 
 ## Ambientação

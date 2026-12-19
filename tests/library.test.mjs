@@ -212,15 +212,15 @@ test('salvar NPC concede visão limitada sem rebaixar proprietários',async()=>{
   }finally{globalThis.ui=previousUi;}
 });
 test('exclusão de NPC confirma, limpa o editor e recusa Actor de jogador',async()=>{
-  let deleted=false;
+  let deleted=false,backup=null;
   const actor={id:'npc',uuid:'Actor.npc',name:'NPC temporário',type:'character',flags:{quedaco:{npc:{role:'extra',placeId:'',active:false,shop:{stock:[]}}}},hasPlayerOwner:false,async delete(){deleted=true;}};
   const owned={...actor,id:'pc',uuid:'Actor.pc',name:'Personagem',hasPlayerOwner:true};
   const previousFoundry=globalThis.foundry;
-  globalThis.foundry={applications:{api:{DialogV2:{confirm:async()=>true}}}};
+  globalThis.foundry={applications:{api:{DialogV2:{confirm:async()=>true}}},utils:{saveDataToFile:(data,_type,name)=>{backup={data,name};}}};
   try{
     const library=new CampaignLibrary({user:{isGM:true},actors:[actor,owned]},{items:[]});library.state.npcActor='npc';
     await library.action('lib-npc-delete','npc');
-    assert.equal(deleted,true);assert.equal(library.state.npcActor,null);
+    assert.equal(deleted,true);assert.equal(library.state.npcActor,null);assert.match(backup.name,/quedaco-ficha-excluida-npc/,'baixa a ficha antes de excluir');
     await assert.rejects(library.action('lib-npc-delete','pc'),/pertence a um jogador/);
   }finally{globalThis.foundry=previousFoundry;}
 });
