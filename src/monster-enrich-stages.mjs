@@ -2,6 +2,7 @@
 // Cada etapa declara os campos que quer preencher; o motor cuida do resto, igual à etapa 1:
 // ensaio sem gravar, piloto em 3, só preenche vazio/padrão, guarda o antes, desfaz, marca a ficha.
 import {ENRICH_FLAG,PILOT_SIZE,canWriteField,hashValue,isMonsterActor,tagData,tagOf,indexSources,findSource,cachedSources,validateSizeSources} from './monster-enrich.mjs';
+import {adaptToSkyfall} from './skyfall-text.mjs';
 import {runLoot} from './monster-loot.mjs';
 import {suggestRegions} from './monster-regions.mjs';
 import {REGIONS} from './book-world.mjs';
@@ -63,6 +64,16 @@ export function healFormula(text){
 }
 export const hasRolls=item=>Object.keys(item.system?.rolls??{}).length>0;
 
+/** Dados que a habilidade JÁ tem (alcance, proteção, rolagens de dano): o texto adaptado precisa bater com eles. */
+export function itemContext(item){
+  const rolls=Object.values(item.system?.rolls??{}),damageRolls=rolls.filter(r=>r.type==='damage').flatMap(r=>{
+    const terms=(r.terms??[]).filter(t=>t.expression),flavor=terms.find(t=>t.flavor)?.flavor;
+    return flavor&&flavor!=='heal'&&flavor!=='temp-hp'?[{type:flavor,expression:terms.map(t=>t.expression).join('+')}]:[];
+  });
+  const range=Number(item.system?.range?.value);
+  return {rangeMeters:Number.isFinite(range)&&range>0&&item.system?.range?.units==='m'?range:null,protection:item.system?.attack?.protection||null,damageRolls:damageRolls.length?damageRolls:null};
+}
+
 export const STAGES={
   /** Etapa 4 — nomes em português (monstro e habilidades). O nome original fica em flags (item) e em sourceName (ficha). */
   names:{
@@ -104,18 +115,19 @@ export const STAGES={
     id:'texts',step:'texts',label:'Textos das habilidades em português',needsSource:false,onlyConverted:true,data:null,
     async load(){if(!STAGES.texts.data)STAGES.texts.data=(await import('./dados/textos-habilidades.mjs')).default;},
     desired(actor){
-      const out=[],data=STAGES.texts.data??{};
+      const out=[],data=STAGES.texts.data??{},review=[];
       for(const item of Array.from(actor.items??[])){
         if(item.type!=='ability')continue;
         for(const path of ['system.description.value','system.effect.descriptive']){
           const current=getPath(item,path);
           if(typeof current!=='string'||!current)continue;
           let changed=false;
-          const next=current.replace(/<p>([\s\S]*?)<\/p>/g,(whole,inner)=>{const pt=data[hashValue(inner)];if(!pt)return whole;changed=true;return `<p>${pt}</p>`;});
+          const ctx=itemContext(item);
+          const next=current.replace(/<p>([\s\S]*?)<\/p>/g,(whole,inner)=>{const pt=data[hashValue(inner)];if(!pt)return whole;changed=true;const r=adaptToSkyfall(pt,ctx);if(r.review.length&&path==='system.description.value')review.push({item:item.name,reasons:r.review});return `<p>${r.text}</p>`;});
           if(changed)out.push({itemId:item.id??item._id,path,to:next,label:`${item.name}: texto em português (${path.endsWith('value')?'descrição':'efeito'})`,additive:true,compact:true});
         }
       }
-      return {desired:out,notes:[]};
+      return {desired:out,notes:review.length?[`${review.length} texto(s) para revisar`]:[],meta:{review}};
     }
   },
   /** Etapa 7 (região) — SÓ SUGERE. Nunca em lote: cada ficha só é gravada quando a Mestra aceita (ou troca) a região. */
@@ -215,7 +227,7 @@ export function planStage(game,stageId,sources){
 }
 export function summarizeStage(rows){
   const c=s=>rows.filter(r=>r.status===s).length;
-  return {total:rows.length,ajustar:c('ajustar'),ok:c('ok'),editado:c('editado'),semFonte:c('sem-fonte')+c('ambigua'),faltando:c('ajustar'),campos:rows.reduce((n,r)=>n+(r.changes?.length??0),0)};
+  return {total:rows.length,ajustar:c('ajustar'),ok:c('ok'),editado:c('editado'),semFonte:c('sem-fonte')+c('ambigua'),faltando:c('ajustar'),campos:rows.reduce((n,r)=>n+(r.changes?.length??0),0),revisao:rows.reduce((n,r)=>n+(r.meta?.review?.length??0),0)};
 }
 
 const busy=new Set();
@@ -281,7 +293,7 @@ export async function undoRow(game,stageId,actor){
 
 export function stageRowsToCsv(rows){
   const q=v=>`"${String(v??'').replace(/"/g,'""')}"`;
-  return '\ufeff'+[['ficha','hierarquia','situacao','o_que_fazer'].map(q).join(';'),...rows.map(r=>[r.name,r.tier,r.status,r.note].map(q).join(';'))].join('\n');
+  return '\ufeff'+[['ficha','hierarquia','situacao','o_que_fazer','revisar'].map(q).join(';'),...rows.map(r=>[r.name,r.tier,r.status,r.note,(r.meta?.review??[]).map(x=>`${x.item}: ${x.reasons.join(' / ')}`).join(' | ')].map(q).join(';'))].join('\n');
 }
 
 /** Ponto de entrada do painel: id = "etapa:passo" (plan, list, pilot, apply, undo, one:<id>). */

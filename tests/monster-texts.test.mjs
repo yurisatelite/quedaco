@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {hashValue,ENRICH_FLAG} from '../src/monster-enrich.mjs';
 import {STAGES,planStage,applyRow,undoRow,runStage} from '../src/monster-enrich-stages.mjs';
+import {adaptToSkyfall} from '../src/skyfall-text.mjs';
 
 const en=JSON.parse(fs.readFileSync(new URL('./fixtures/srd-textos-en.json',import.meta.url),'utf8'));
 const {default:pt}=await import('../src/dados/textos-habilidades.mjs');
@@ -48,7 +49,7 @@ test('etapa de textos: troca só parágrafos idênticos ao original, mantém o r
   assert.equal(row.status,'ajustar');
   assert.deepEqual(row.changes.map(c=>c.itemId),['Dragão-0','Dragão-0']); // a ficha editada não entra
   await applyRow(g,'texts',row);
-  assert.ok(a.items[0].system.description.value.includes(`<p>${pt[h]}</p>`));
+  assert.ok(a.items[0].system.description.value.includes(`<p>${adaptToSkyfall(pt[h]).text}</p>`));
   assert.ok(a.items[0].system.description.value.includes('<p>Nota que eu escrevi.</p>'));
   assert.ok(a.items[0].system.description.value.startsWith('<p>2d10+8'));
   assert.equal(a.items[1].system.description.value,`<p>${text} (editei isto)</p>`);
