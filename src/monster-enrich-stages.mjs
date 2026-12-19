@@ -1,7 +1,7 @@
 // Monstros completos — motor das etapas por campo (docs/plano-monstros.md, etapas 3 em diante).
 // Cada etapa declara os campos que quer preencher; o motor cuida do resto, igual à etapa 1:
 // ensaio sem gravar, piloto em 3, só preenche vazio/padrão, guarda o antes, desfaz, marca a ficha.
-import {encKey,decKey,ENRICH_FLAG,PILOT_SIZE,canWriteField,hashValue,isMonsterActor,tagData,tagOf,indexSources,findSource,cachedSources,validateSizeSources} from './monster-enrich.mjs';
+import {textUnit,encKey,decKey,ENRICH_FLAG,PILOT_SIZE,canWriteField,hashValue,isMonsterActor,tagData,tagOf,indexSources,findSource,cachedSources,validateSizeSources} from './monster-enrich.mjs';
 import {adaptToSkyfall} from './skyfall-text.mjs';
 import {runLoot} from './monster-loot.mjs';
 import {suggestRegions} from './monster-regions.mjs';
@@ -76,6 +76,13 @@ export function itemContext(item){
   return {rangeMeters:Number.isFinite(range)&&range>0&&item.system?.range?.units==='m'?range:null,protection:item.system?.attack?.protection||null,damageRolls:damageRolls.length?damageRolls:null};
 }
 
+/** Nome de habilidade: tradução direta; se não houver, traduz o nome-base e mantém o sufixo "(Ataque ...)" (ex.: "Greatsword (Ataque Corpo a Corpo)"). */
+export function translateAbility(glossary,name){
+  if(glossary[name])return glossary[name];
+  const m=String(name).match(/^(.*?)\s*(\(Ataque[^)]*\))$/);
+  return m&&glossary[m[1]]?`${glossary[m[1]]} ${m[2]}`:null;
+}
+
 export const STAGES={
   /** Etapa 4 — nomes em português (monstro e habilidades). O nome original fica em flags (item) e em sourceName (ficha). */
   names:{
@@ -86,7 +93,7 @@ export const STAGES={
       if(pt&&pt!==actor.name)out.push({path:'name',to:pt,label:`${actor.name} → ${pt}`,isDefault:v=>v===original});
       for(const item of Array.from(actor.items??[])){
         if(item.type!=='ability')continue;
-        const en=item.flags?.quedaco?.originalName||item.name,ptName=gl.abilities[en];
+        const en=item.flags?.quedaco?.originalName||item.name,ptName=translateAbility(gl.abilities,en);
         if(!ptName||ptName===item.name)continue;
         out.push({itemId:item.id??item._id,path:'name',to:ptName,label:`${item.name} → ${ptName}`,isDefault:v=>v===en});
         if(!item.flags?.quedaco?.originalName)out.push({itemId:item.id??item._id,path:'flags.quedaco.originalName',to:en,label:`guarda nome original (${en})`,isDefault:v=>v==null||v===''});
@@ -125,7 +132,7 @@ export const STAGES={
           if(typeof current!=='string'||!current)continue;
           let changed=false;
           const ctx=itemContext(item);
-          const next=current.replace(/<p>([\s\S]*?)<\/p>/g,(whole,inner)=>{const pt=data[hashValue(inner)];if(!pt)return whole;changed=true;const r=adaptToSkyfall(pt,ctx);if(r.review.length&&path==='system.description.value')review.push({item:item.name,reasons:r.review});return `<p>${r.text}</p>`;});
+          const next=current.replace(/<p>([\s\S]*?)<\/p>/g,(whole,inner)=>{const {prefix,key}=textUnit(inner);const pt=data[key];if(!pt)return whole;changed=true;const r=adaptToSkyfall(pt,ctx);if(r.review.length&&path==='system.description.value')review.push({item:item.name,reasons:r.review});return `<p>${prefix}${r.text}</p>`;});
           if(changed)out.push({itemId:item.id??item._id,path,to:next,label:`${item.name}: texto em português (${path.endsWith('value')?'descrição':'efeito'})`,additive:true,compact:true});
         }
       }

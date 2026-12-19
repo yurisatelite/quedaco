@@ -2,7 +2,7 @@ import test from 'node:test';
 import {expandDotted} from './fake-expand.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {hashValue,ENRICH_FLAG} from '../src/monster-enrich.mjs';
+import {hashValue,decodeEntities,textUnit,ENRICH_FLAG} from '../src/monster-enrich.mjs';
 import {STAGES,planStage,applyRow,undoRow,runStage} from '../src/monster-enrich-stages.mjs';
 import {adaptToSkyfall} from '../src/skyfall-text.mjs';
 
@@ -13,7 +13,7 @@ const tags=t=>(t.match(/<[^>]*>/g)||[]).join('');
 
 test('cada tradução existe para um original e a chave é o hash do original',()=>{
   assert.deepEqual(Object.keys(pt).sort(),Object.keys(en).sort());
-  for(const [h,text] of Object.entries(en))assert.equal(hashValue(text),h);
+  for(const [h,text] of Object.entries(en))assert.equal(hashValue(decodeEntities(text)),h);
   assert.ok(Object.keys(pt).length>900);
 });
 test('números, dados, CD e bônus são IGUAIS aos do original em todas as traduções; tags HTML também',()=>{
@@ -58,6 +58,18 @@ test('etapa de textos: troca só parágrafos idênticos ao original, mantém o r
   await undoRow(g,'texts',a);
   assert.equal(a.items[0].system.description.value,desc);
   assert.equal(a.flags.quedaco[ENRICH_FLAG].steps.texts.status,'desfeito');
+});
+test('a etapa reconhece o texto com rótulo "Efeito:" e com entidades HTML (como os importadores atuais gravam) e mantém o rótulo',async()=>{
+  const [h,text]=Object.entries(en)[3];
+  const stored='<p><b>Efeito:</b> '+text.replace(/'/g,'&#39;')+'</p>';
+  const a=actor('Dragão',[{name:'Presença',system:{description:{value:stored},effect:{descriptive:stored}}}]);
+  await STAGES.texts.load();
+  const g=game([a]);
+  const [row]=planStage(g,'texts',null);
+  assert.equal(row.status,'ajustar');
+  await applyRow(g,'texts',row);
+  assert.ok(a.items[0].system.description.value.startsWith('<p><b>Efeito:</b> '+adaptToSkyfall(pt[h]).text));
+  assert.equal(textUnit('<p>x</p>').prefix,'');
 });
 test('o painel carrega o arquivo de traduções só ao conferir (import dinâmico)',async()=>{
   const state={},g=game([actor('X',[{name:'a',system:{description:{value:'<p>x</p>'}}}])]);

@@ -90,7 +90,7 @@ test('piloto: 3 fichas; "todas" só depois; erro numa não para as outras; CSV e
 });
 
 // ── Etapa 5: curas com rolagem (campos de Item) ──
-import {healFormula,STAGES} from '../src/monster-enrich-stages.mjs';
+import {translateAbility,healFormula,STAGES} from '../src/monster-enrich-stages.mjs';
 function withItems(id,items){
   const a=actor(id,{name:id});a.items=items.map((i,n)=>({id:`${id}-i${n}`,type:'ability',system:{activation:{type:'action'},rolls:{},description:{value:''}},...i}));
   a.updateEmbeddedDocuments=async(k,list)=>{for(const u of list){const item=a.items.find(i=>i.id===u._id);for(const [p,v] of Object.entries(u)){if(p==='_id')continue;const keys=p.split('.');let o=item;for(const x of keys.slice(0,-1))o=o[x]??={};const last=keys.at(-1);if(last.startsWith('-='))delete o[last.slice(2)];else o[last]=structuredClone(v);}}};
@@ -199,4 +199,11 @@ test('campos de lista que no Foundry são Set (idiomas, imunidade a condição) 
   assert.equal(out.kept,0,JSON.stringify(a.flags.quedaco[ENRICH_FLAG].steps.resist.kept));
   assert.deepEqual([...a.system.modifiers.condition.imune],['prone']);
   assert.equal(a.system.languages.size,0);
+});
+
+test('nome de ataque sem entrada própria traduz o nome-base e mantém o sufixo do Skyfall',()=>{
+  const gl={Greatsword:'Montante',Bite:'Mordida','Bite (Ataque Corpo a Corpo)':'Mordida (Ataque Corpo a Corpo)'};
+  assert.equal(translateAbility(gl,'Greatsword (Ataque Corpo a Corpo)'),'Montante (Ataque Corpo a Corpo)');
+  assert.equal(translateAbility(gl,'Bite (Ataque Corpo a Corpo)'),'Mordida (Ataque Corpo a Corpo)');
+  assert.equal(translateAbility(gl,'Slaying Longbow (Ataque à Distância)'),null);
 });

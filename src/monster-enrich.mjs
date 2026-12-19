@@ -331,3 +331,10 @@ export const findSource=(index,actor)=>index.get(srcKey(actor.flags?.quedaco?.so
 
 /** Textura do token de um monstro importado: usa o retrato da própria ficha quando existe (antes sempre saía a silhueta). */
 export const importedTokenTexture=source=>{const img=String(source?.img??'');return {src:img&&!/^icons\/svg\//.test(img)?img:'icons/svg/mystery-man.svg'};};
+
+/** Texto de habilidade comparável: entidades HTML decodificadas (o Foundry troca &#39; por ' ao salvar) e o rótulo "Efeito:" separado. */
+export function decodeEntities(text){return String(text??'').replace(/&nbsp;/g,' ').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');}
+export function textUnit(inner){
+  const m=String(inner).match(/^(<(?:b|strong)>\s*Efeito:\s*<\/(?:b|strong)>\s*)([\s\S]*)$/i);
+  return {prefix:m?m[1]:'',key:hashValue(decodeEntities(m?m[2]:inner))};
+}

@@ -1,4 +1,4 @@
-// Traduções (português) de textos de habilidades de monstros do SRD 5.1. Chave = hash do parágrafo original em inglês (hashValue).
+// Traduções (português) de textos de habilidades de monstros do SRD 5.1. Chave = hash do parágrafo original em inglês, já com entidades HTML decodificadas (`textUnit` em monster-enrich.mjs).
 // Dado grande: só é carregado (import dinâmico) quando a Mestra abre a etapa "Textos em português". Atribuição: NOTICE-SRD.md.
 export default {"10240825":"O solar escolhe uma criatura que possa ver a até 30 pés dele. Se o alvo puder vê-lo, o alvo deve ser bem-sucedido em um teste de resistência de Constituição CD 15 ou ficará cego até que uma magia como restauração menor remova a cegueira.",
 "13323464":"O diabrete fica magicamente invisível até que ataque ou até que sua concentração termine (como se estivesse se concentrando em uma magia). Qualquer equipamento que o diabrete vista ou carregue fica invisível com ele.",
