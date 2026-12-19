@@ -3,6 +3,7 @@ import {STAGES,stagePilotDone} from '../monster-enrich-stages.mjs';
 import {PILOT_SIZE} from '../monster-enrich.mjs';
 
 const HELP={
+  texts:'Troca os textos em inglês das habilidades (SRD 5.1) pela tradução em português, parágrafo por parágrafo. Números, dados e CD são os mesmos do original (conferidos por teste). Só troca parágrafos idênticos ao original; texto que você editou não é tocado. O arquivo de traduções só é carregado ao conferir ou aplicar.',
   field:'Coloca no início da biografia a ficha de campo (porte e tipo, temperamento pela tendência, táticas pelas habilidades, ambientes do SRD) e preenche as linhas "Não informado" do perfil de caçada que o texto cobre. Texto próprio, derivado da ficha; Comportamento, O que quer e Ganchos continuam para você. A região NÃO é definida aqui. Guarda a biografia antiga para desfazer.',
   names:'Traduz o nome do monstro e os nomes das habilidades (glossário em src/glossario-monstros.mjs). O nome em inglês fica guardado (sourceName na ficha, originalName em cada habilidade). Só muda se o nome ainda for o original; nome que você editou não é tocado. Nomes de tokens já colocados em cenas não mudam. Macros ou cenas que citam o nome antigo precisam ser conferidas.',
   heal:'Habilidades de cura de D&D (ex.: Toque Curativo) que só tinham o texto ganham a rolagem de cura. Só entra o que o texto diz com dado; nada é inventado. Piloto em 3 fichas antes de aplicar nas restantes.',

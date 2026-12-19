@@ -95,6 +95,25 @@ export const STAGES={
       return {desired:[{path:'system.biography',to:html+next,label:'ficha de campo no início da biografia',compact:true,isDefault:v=>!/quedaco-ficha-campo/.test(String(v??''))}],notes:[]};
     }
   },
+  /** Etapa 1 (lote de textos) — textos das habilidades em português (SRD 5.1, ver NOTICE-SRD.md). Dado grande, carregado só aqui. */
+  texts:{
+    id:'texts',step:'texts',label:'Textos das habilidades em português',needsSource:false,onlyConverted:true,data:null,
+    async load(){if(!STAGES.texts.data)STAGES.texts.data=(await import('./dados/textos-habilidades.mjs')).default;},
+    desired(actor){
+      const out=[],data=STAGES.texts.data??{};
+      for(const item of Array.from(actor.items??[])){
+        if(item.type!=='ability')continue;
+        for(const path of ['system.description.value','system.effect.descriptive']){
+          const current=getPath(item,path);
+          if(typeof current!=='string'||!current)continue;
+          let changed=false;
+          const next=current.replace(/<p>([\s\S]*?)<\/p>/g,(whole,inner)=>{const pt=data[hashValue(inner)];if(!pt)return whole;changed=true;return `<p>${pt}</p>`;});
+          if(changed)out.push({itemId:item.id??item._id,path,to:next,label:`${item.name}: texto em português (${path.endsWith('value')?'descrição':'efeito'})`,additive:true,compact:true});
+        }
+      }
+      return {desired:out,notes:[]};
+    }
+  },
   heal:{
     id:'heal',step:'heal',label:'Curas com rolagem',needsSource:false,onlyConverted:true,
     desired(actor){
@@ -251,6 +270,7 @@ export async function runStage(state,game,id,data={},{baixar=()=>{},notify=()=>{
       if(!sources)throw Error('Escolha o arquivo JSON do SRD (tools/buscar-srd.mjs) ou use o QUEDAÇO - GERADOR, que guarda a fonte no mundo.');
       st.sources=sources;
     }
+    await stage.load?.();
     st.rows=planStage(game,stageId,sources);st.summary=summarizeStage(st.rows);st.message='';
     notify(`Ensaio: ${st.summary.faltando} ficha(s) com campos a preencher. Nada foi alterado.`);return;
   }
@@ -258,6 +278,7 @@ export async function runStage(state,game,id,data={},{baixar=()=>{},notify=()=>{
   if(step==='pilot'||step==='apply'||step.startsWith('one:')){
     if(!st.rows?.length)throw Error('Faça o ensaio antes de aplicar.');
     const opts=step==='pilot'?{limit:PILOT_SIZE}:step==='apply'?{}:{only:[step.slice(4)]};
+    await stage.load?.();
     const result=await applyStageBatch(game,stageId,st.rows,opts),ok=result.filter(r=>r.status==='aplicado').length,bad=result.filter(r=>r.status==='falhou');
     st.rows=planStage(game,stageId,st.sources);st.summary=summarizeStage(st.rows);
     st.message=`${ok} ficha(s) preenchidas, ${bad.length} com erro${bad.length?`: ${bad.slice(0,5).map(r=>`${r.name} (${r.error})`).join('; ')}`:''}. Abra as fichas e confira antes de seguir.`;notify(st.message);return;
