@@ -45,3 +45,9 @@ test('trocar: alternativas têm a mesma hierarquia, ND vizinho e não repetem a 
   assert.equal(BATTLES.any.slots, undefined);
   assert.ok(encounterCost([{ ...alts[0], quantity: 1 }]).total > 0);
 });
+
+test('NPCs da campanha ficam fora da lista, a não ser que a Mestra peça', () => {
+  const list = [{ name: 'Lobo', nd: 2, type: 'beast', archetypes: [], complete: true }, { name: 'Dona Marta', nd: 2, type: 'humanoid', archetypes: [], complete: true, person: true }];
+  assert.deepEqual(filterCreatures(list, {}).map(c => c.name), ['Lobo']);
+  assert.equal(filterCreatures(list, { includePeople: true }).length, 2);
+});

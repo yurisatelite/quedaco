@@ -25,3 +25,14 @@ test('personagem lê o melhor ataque; sem habilidade de ataque usa o dado da arm
   const weapon = heroFrom(actor('character', sys, [item('Espada', 'weapon', { equipped: true, damage: { die: '1d8' } })]));
   assert.equal(weapon.damage, 4.5); assert.ok(weapon.issues.some(i => i.code === 'weapon'));
 });
+
+test('identificador minion do item de hierarquia é Simples; divergência com o campo avisa; NPC da campanha é marcado', () => {
+  const sys = { level: { value: 2 }, hierarchy: 'simple', creatureType: 'humanoid', archetype: new Set(), proficiency: 2, resources: { hp: { max: 1 } }, abilities: { str: { value: 2, protection: 11 } } };
+  const base = [item('Faca', 'ability', { attack: { damage: 4 } })];
+  const ok = creatureFrom(actor('npc', sys, [...base, item('Simples', 'hierarchy', { identifier: 'minion' })]), 'T');
+  assert.equal(ok.hierarchy, 'simple'); assert.equal(ok.issues.some(i => i.code === 'hierarchy'), false);
+  const off = creatureFrom(actor('npc', { ...sys, hierarchy: 'complex', resources: { hp: { max: 30 } } }, [...base, item('Simples', 'hierarchy', { identifier: 'minion' })]), 'T');
+  assert.ok(off.issues.some(i => i.code === 'hierarchy'));
+  const person = { ...actor('npc', sys, base), flags: { quedaco: { npc: { role: 'merchant' } } } };
+  assert.equal(creatureFrom(person, 'T').person, true);
+});

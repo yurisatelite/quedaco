@@ -38,3 +38,17 @@ test('ficha incompleta recebe a mediana do ND, ou fica de fora, e o aviso nunca 
   assert.equal(quality.level, 'low'); assert.match(quality.lines.join(' '), /Quebrado/);
   assert.equal(assessQuality({}).level, 'high');
 });
+
+test('Simples com PV alto na ficha usa o PV da ficha e avisa; item `minion` vale como Simples', async () => {
+  const { estimate, simulate } = await import('../src/battle-model.mjs');
+  const big = buildStats({ kind: 'npc', hierarchy: 'simple', hp: 40, protections: [10], best: 2, proficiency: 2, attacks: [{ value: 5 }] });
+  assert.equal(big.complete, true); assert.ok(big.issues.some(i => i.code === 'simplehp'));
+  const one = buildStats({ kind: 'npc', hierarchy: 'simple', hp: 1, protections: [10], best: 2, proficiency: 2, attacks: [{ value: 5 }] });
+  assert.equal(one.issues.some(i => i.code === 'simplehp'), false);
+  const hero = { name: 'H', hp: 60, dr: 0, protection: 14, bonus: 6, damage: 10, attacks: 1, turns: 1, simple: false };
+  const a = estimate([hero, hero], [{ ...big.stats, quantity: 3 }]), b = estimate([hero, hero], [{ ...one.stats, quantity: 3 }]);
+  assert.ok(a.rounds > b.rounds, 'Simples com 40 PV demoram mais para cair');
+  assert.ok(simulate([hero, hero], [{ ...big.stats, quantity: 3 }], { runs: 50 }).rounds > simulate([hero, hero], [{ ...one.stats, quantity: 3 }], { runs: 50 }).rounds);
+  const mismatch = buildStats({ kind: 'npc', hierarchy: 'complex', itemHierarchy: 'simple', hp: 30, protections: [10], best: 2, proficiency: 2, attacks: [{ value: 5 }] });
+  assert.ok(mismatch.issues.some(i => i.code === 'hierarchy'));
+});

@@ -25,6 +25,9 @@ A estimativa **não é uma previsão**. Não conta posição, alcance, controle,
 - Criatura sem PV (menos Simples, que têm 1 PV pela regra) ou sem ataque com dano é marcada com triângulo amarelo e "ficha incompleta" e **fica fora das sugestões** (a caixa "Só fichas completas" vem ligada).
 - Se você a coloca no combate mesmo assim, a conta usa a **mediana de criaturas completas do mesmo ND e hierarquia** (ou ND vizinho). Se não houver base, **fica fora da conta**. Nos dois casos a tela mostra o aviso e a confiança cai para "Confiança baixa".
 - Proteções em branco viram 10 e aparecem como aviso menor ("Confiança média").
+- Simples com PV acima de 1 na ficha (o livro diz 1): vale o PV da ficha, que é o que vale na mesa, e a tela avisa. O Simples só morre de um golpe quando a ficha tem 1 PV.
+- Hierarquia: o item de hierarquia usa o identificador `minion` e o campo usa `simple`; os dois valem como Simples. Se item e campo discordarem, vale o campo e a tela avisa.
+- NPCs marcados `flags.quedaco.npc` (pessoas da campanha) ficam fora da lista de monstros; a caixa "Incluir NPCs da campanha" os traz de volta.
 - Personagem do grupo com ficha ilegível não entra na conta, e a tela diz que o grupo parece mais fraco do que é.
 
 ## Integração e o módulo antigo

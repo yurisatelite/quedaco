@@ -17,10 +17,10 @@ export const TARGET_DRAIN = Object.freeze({ easy: 0.07, medium: 0.17, hard: 0.42
 
 export const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-export function filterCreatures(creatures, { types = [], archetypes = [], sources = [], minND = 1, maxND = 16, query = '', onlyReady = true } = {}) {
+export function filterCreatures(creatures, { types = [], archetypes = [], sources = [], minND = 1, maxND = 16, query = '', onlyReady = true, includePeople = false } = {}) {
   const search = norm(query);
   return creatures.filter(c => (!types.length || types.includes(c.type)) && (!archetypes.length || c.archetypes.some(a => archetypes.includes(a)))
-    && (!sources.length || sources.includes(c.source)) && c.nd >= minND && c.nd <= maxND && (!search || norm(c.name).includes(search)) && (!onlyReady || c.complete !== false));
+    && (!sources.length || sources.includes(c.source)) && c.nd >= minND && c.nd <= maxND && (!search || norm(c.name).includes(search)) && (!onlyReady || c.complete !== false) && (includePeople || !c.person));
 }
 
 const pick = (list, random) => list[Math.floor(random() * list.length)];

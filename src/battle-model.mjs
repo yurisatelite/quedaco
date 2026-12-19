@@ -47,8 +47,9 @@ export function prepareSides(party, enemies, { efficiency = 'standard', calibrat
   });
   const foes = [];
   for (const enemy of enemies) for (let i = 0; i < (enemy.quantity ?? 1); i++) {
-    const hp = enemy.simple ? 1 : enemy.hp;
-    foes.push({ ...enemy, attacks: enemy.attacks ?? 1, turns: enemy.turns ?? 1, hp, left: hp, max: hp });
+    // Simples do livro têm 1 PV e morrem com qualquer dano acima da RD. Se a ficha tem mais PV, vale a ficha.
+    const oneHit = Boolean(enemy.simple) && !(enemy.hp > 1), hp = oneHit ? 1 : enemy.hp;
+    foes.push({ ...enemy, attacks: enemy.attacks ?? 1, turns: enemy.turns ?? 1, hp, left: hp, max: hp, oneHit });
   }
   return { heroes, foes };
 }
@@ -60,10 +61,10 @@ export function metricsOf(heroes, foes) {
   const live = foes.filter(f => f.hp > 0);
   const avg = (list, fn) => list.length ? list.reduce((sum, item) => sum + fn(item), 0) / list.length : 0;
   const partyHp = heroes.reduce((sum, h) => sum + h.hp, 0);
-  const simples = live.filter(f => f.simple), others = live.filter(f => !f.simple);
+  const simples = live.filter(f => f.oneHit), others = live.filter(f => !f.oneHit);
   // Dano do grupo por rodada contra uma criatura "média" do combate; Simples contam como mortes por rodada.
-  const heroDpr = heroes.reduce((sum, h) => sum + avg(live, f => f.simple ? 0 : perRound(h, f)), 0);
-  const heroKills = heroes.reduce((sum, h) => sum + avg(live, f => f.simple && h.damage > (f.dr || 0) ? hitChance(h.bonus, f.protection) * h.attacks : 0), 0);
+  const heroDpr = heroes.reduce((sum, h) => sum + avg(live, f => f.oneHit ? 0 : perRound(h, f)), 0);
+  const heroKills = heroes.reduce((sum, h) => sum + avg(live, f => f.oneHit && h.damage > (f.dr || 0) ? hitChance(h.bonus, f.protection) * h.attacks : 0), 0);
   const foeHp = others.reduce((sum, f) => sum + f.hp, 0);
   const foeDpr = live.reduce((sum, f) => sum + avg(heroes, h => perRound(f, h)), 0);
   const threats = live.map(f => ({ name: f.name, dpr: avg(heroes, h => perRound(f, h)) })).sort((a, b) => b.dpr - a.dpr);
@@ -90,7 +91,7 @@ export function estimate(party, enemies, { maxRounds = 20, efficiency, calibrati
     rounds++;
     for (const hero of heroes.filter(h => h.left > 0)) {
       const target = foes.filter(f => f.left > 0).sort((a, b) => a.left - b.left)[0]; if (!target) break;
-      if (target.simple) { if (hero.damage > (target.dr || 0)) target.left -= hitChance(hero.bonus, target.protection) * hero.attacks * hero.turns; }
+      if (target.oneHit) { if (hero.damage > (target.dr || 0)) target.left -= hitChance(hero.bonus, target.protection) * hero.attacks * hero.turns; }
       else target.left -= perRound(hero, target);
     }
     for (const foe of foes.filter(f => f.left > 0)) {
@@ -115,7 +116,7 @@ function fightOnce(party, enemies, random, { efficiency, calibration, foePolicy 
       if (random() >= hitChance(actor.bonus, target.protection)) continue;
       const damage = actor.damage - (target.dr || 0);
       if (damage <= 0) continue;
-      target.left = target.simple ? 0 : target.left - damage;
+      target.left = target.oneHit ? 0 : target.left - damage;
     }
   };
   let rounds = 0;

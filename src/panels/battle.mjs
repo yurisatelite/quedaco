@@ -21,7 +21,7 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
     actions: Object.fromEntries(ACTIONS.map(key => [key, BattleApp.#dispatch]))
   };
 
-  state = { party: [], rows: [], options: [], difficulty: 'medium', battle: 'any', types: [], roles: [], query: '', minND: 1, maxND: MAX_ND, ready: true, limit: 40, efficiency: 'standard', swapFor: null, sim: null };
+  state = { party: [], rows: [], options: [], difficulty: 'medium', battle: 'any', types: [], roles: [], query: '', minND: 1, maxND: MAX_ND, ready: true, people: false, limit: 40, efficiency: 'standard', swapFor: null, sim: null };
   creatures = null;
   baseline = null;
 
@@ -33,7 +33,7 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
   get budget() { return this.state.party.length ? encounterBudget(this.level, this.state.party.length, this.state.difficulty) : null; }
   get pool() {
     const s = this.state;
-    return filterCreatures(this.creatures ?? [], { types: s.types, archetypes: s.roles, minND: s.minND, maxND: s.maxND, query: s.query, onlyReady: s.ready });
+    return filterCreatures(this.creatures ?? [], { types: s.types, archetypes: s.roles, minND: s.minND, maxND: s.maxND, query: s.query, onlyReady: s.ready, includePeople: s.people });
   }
 
   /** Grupo que entra na conta (só quem tem ficha legível) e a estimativa do combate atual. */
@@ -102,7 +102,8 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
       <div class="bt-filters"><input type="search" name="query" placeholder="Buscar criatura" value="${e(s.query)}" aria-label="Buscar criatura">
         <label>ND de <input type="number" name="minND" min="1" max="${MAX_ND}" value="${s.minND}"></label>
         <label>até <input type="number" name="maxND" min="1" max="${MAX_ND}" value="${s.maxND}"></label>
-        <label class="bt-check" data-tooltip="Esconde fichas sem vida ou sem nenhum ataque com dano. As sugestões só usam fichas completas."><input type="checkbox" name="ready" ${s.ready ? 'checked' : ''}> Só fichas completas</label></div>
+        <label class="bt-check" data-tooltip="Esconde fichas sem vida ou sem nenhum ataque com dano. As sugestões só usam fichas completas."><input type="checkbox" name="ready" ${s.ready ? 'checked' : ''}> Só fichas completas</label>
+        <label class="bt-check" data-tooltip="Pessoas cadastradas no QUEDAÇO (NPCs da campanha) ficam de fora por padrão."><input type="checkbox" name="people" ${s.people ? 'checked' : ''}> Incluir NPCs da campanha</label></div>
       <p class="bt-count">${pool.length} de ${this.creatures.length} criaturas</p>
       <ul class="bt-list">${list}</ul>
       ${pool.length > shown.length ? `<button type="button" class="bt-more" data-action="more">Mostrar mais ${Math.min(40, pool.length - shown.length)}</button>` : ''}</div>
@@ -198,6 +199,7 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
       s.query = input.value; s.limit = 40;
     } else if (input.name === 'minND' || input.name === 'maxND') s[input.name] = bounded(MAX_ND);
     else if (input.name === 'ready') s.ready = input.checked;
+    else if (input.name === 'people') { s.people = input.checked; s.limit = 40; }
     else if (input.name === 'efficiency') { s.efficiency = EFFICIENCY[input.value] ? input.value : 'standard'; s.options = []; s.sim = null; }
     else return;
     this.render();

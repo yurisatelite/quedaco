@@ -21,8 +21,12 @@ export function rawFromActor(actor) {
     .map(i => ({ value: averageFormula(String(i.system.attack.damage).replace(/@weapon/g, String(die)), data), limited: LIMITED.test(i.name) || LIMITED.test(String(i.system?.description?.value ?? '').slice(0, 60)) }));
   let multi = 0;
   for (const item of items) if (/ataque m[uú]ltiplo/i.test(item.name)) multi = Math.max(multi, multiattackCount(item.system?.description?.value) || 2);
+  // O item de hierarquia usa o identificador `minion` onde o campo usa `simple`.
+  const ids = { minion: 'simple', simple: 'simple', complex: 'complex', boss: 'boss' };
+  const itemHierarchy = ids[items.find(i => i.type === 'hierarchy')?.system?.identifier] ?? null;
+  const hierarchy = ids[s.hierarchy] ?? (s.hierarchy || 'complex');
   return {
-    name: actor.name, kind: actor.type === 'npc' ? 'npc' : 'character', hierarchy: s.hierarchy || 'complex', hp: Number(s.resources?.hp?.max) || 0, dr: Number(s.dr) || 0,
+    name: actor.name, kind: actor.type === 'npc' ? 'npc' : 'character', hierarchy, itemHierarchy, hp: Number(s.resources?.hp?.max) || 0, dr: Number(s.dr) || 0,
     protections, best, proficiency: Number(s.proficiency), attacks, multi, weaponAvg: die
   };
 }
@@ -33,9 +37,9 @@ export function heroFrom(actor) {
 }
 
 export function creatureFrom(actor, source) {
-  const s = actor.system, built = buildStats(rawFromActor(actor)), prepared = list(s.archetype);
+  const s = actor.system, raw = rawFromActor(actor), built = buildStats(raw), prepared = list(s.archetype);
   return {
-    uuid: actor.uuid, name: actor.name, img: actor.img, source, nd: Math.max(1, Number(s.level?.value) || 1), hierarchy: s.hierarchy || 'complex', type: s.creatureType || 'monstrosity',
+    uuid: actor.uuid, name: actor.name, img: actor.img, source, person: Boolean(actor.flags?.quedaco?.npc), nd: Math.max(1, Number(s.level?.value) || 1), hierarchy: raw.hierarchy, type: s.creatureType || 'monstrosity',
     archetypes: prepared.length ? prepared : list(actor._source?.system?.archetype), ...built
   };
 }

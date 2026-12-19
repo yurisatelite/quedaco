@@ -40,6 +40,8 @@ export function buildStats(raw) {
   const hp = Number(raw.hp) || 0;
   if (!simple && hp <= 0) issues.push({ code: 'hp', severity: 'critical', label: 'sem pontos de vida' });
   if (damage <= 0) issues.push({ code: 'damage', severity: 'critical', label: 'nenhum ataque com dano' });
+  if (simple && hp > 1) issues.push({ code: 'simplehp', severity: 'minor', label: `Simples com ${hp} PV na ficha (no livro é 1); usei o PV da ficha` });
+  if (raw.itemHierarchy && raw.itemHierarchy !== raw.hierarchy) issues.push({ code: 'hierarchy', severity: 'minor', label: `hierarquia da ficha (${raw.hierarchy}) difere do item (${raw.itemHierarchy})` });
   const protections = (raw.protections ?? []).filter(Number.isFinite);
   if (!protections.length) issues.push({ code: 'protection', severity: 'minor', label: 'proteções em branco (usei 10)' });
   if (!(raw.proficiency > 0) || !(raw.best > 0)) issues.push({ code: 'bonus', severity: 'minor', label: 'bônus de ataque incerto' });
