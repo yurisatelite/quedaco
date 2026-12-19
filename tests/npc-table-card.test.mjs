@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DEFAULT_LINES,dialogueLines,parseDialogueText} from '../src/conversation.mjs';
-import {mainAttacks,tableCardData} from '../src/npc-table-card.mjs';
+import {mainAttacks,resolveFormula,simplifyFormula,tableCardData} from '../src/npc-table-card.mjs';
 import {openTableCard,renderTableCard} from '../src/panels/npc-table-card.mjs';
 import {CampaignLibrary} from '../src/library.mjs';
 
@@ -16,10 +16,34 @@ test('falas: escritas valem (até 3); sem nenhuma vale o texto da atitude; atitu
   assert.equal(parseDialogueText('x'.repeat(500))[0].length,240);
 });
 
-test('ataques principais: arma equipada primeiro, ignora desarmado, no máximo 3',()=>{
-  const actor={items:[{type:'weapon',name:'Ataque Desarmado',system:{}},{type:'weapon',name:'Espada',system:{equipped:true,damage:{die:'1d8'}}},{type:'weapon',name:'Faca',system:{damage:{die:'1d4'}}},{type:'ability',name:'Golpe',system:{attack:{damage:'2d6'}}},{type:'ability',name:'Passiva',system:{}},{type:'spell',name:'Raio',system:{attack:{damage:'3d6'}}},{type:'ability',name:'Extra',system:{attack:{damage:'1'}}}]};
-  assert.deepEqual(mainAttacks(actor).map(a=>a.name),['Espada','Golpe','Raio']);
+test('ataques principais: resolve @ com a ficha e a arma equipada; nunca mostra @ na tela',()=>{
+  const ataque={type:'ability',name:'Ataque Corpo a Corpo',system:{attack:{damage:'@weapon + @str'}}};
+  const base={getRollData:()=>({str:3,dex:1})};
+  const comArma={...base,items:[{type:'weapon',name:'Ataque Desarmado',system:{}},{type:'weapon',name:'Espada curta',system:{equipped:true,damage:{die:'1d6'}}},ataque]};
+  assert.deepEqual(mainAttacks(comArma),[{name:'Espada curta',detail:'1d6+3'}],'a arma equipada vira o nome e não se repete');
+  const semArma={...base,items:[{type:'weapon',name:'Ataque desarmado',system:{}},ataque]};
+  assert.deepEqual(mainAttacks(semArma),[{name:'Ataque Corpo a Corpo',detail:''}],'sem arma: só o nome');
+  const semDado={...base,items:[{type:'weapon',name:'Faca',system:{equipped:true,damage:{}}},ataque]};
+  assert.deepEqual(mainAttacks(semDado).map(a=>a.detail),['','']);
+  const semValor={getRollData:()=>({}),items:[{type:'weapon',name:'Espada',system:{equipped:true,damage:{die:'1d8'}}},ataque]};
+  assert.equal(mainAttacks(semValor)[0].detail,'','@str ausente: não inventa valor');
+  const erro={getRollData:()=>{throw Error('x');},items:[{type:'ability',name:'Golpe',system:{attack:{damage:'2d6 + 1 + 2'}}}]};
+  assert.deepEqual(mainAttacks(erro),[{name:'Golpe',detail:'2d6+3'}]);
   assert.deepEqual(mainAttacks({}),[]);
+  const muitos={items:[{type:'weapon',name:'A',system:{equipped:true,damage:{die:'1d4'}}},{type:'ability',name:'B',system:{attack:{damage:'1d6'}}},{type:'spell',name:'C',system:{attack:{damage:'3d6'}}},{type:'ability',name:'D',system:{attack:{damage:'1'}}}]};
+  assert.equal(mainAttacks(muitos).length,3);
+  for(const row of [...mainAttacks(comArma),...mainAttacks(semArma),...mainAttacks(semValor)])assert.doesNotMatch(`${row.name}${row.detail}`,/@/);
+});
+
+test('fórmulas: soma constantes, mantém dados e recusa o que sobra com @ ou lixo',()=>{
+  assert.equal(simplifyFormula('1d8 + 3 + 2'),'1d8+5');
+  assert.equal(simplifyFormula('2d6 - 1'),'2d6-1');
+  assert.equal(simplifyFormula('4'),'4');
+  assert.equal(simplifyFormula('1d6 + @str'),'');
+  assert.equal(simplifyFormula('abc'),'');
+  assert.equal(resolveFormula('@weapon + @str',{weaponDie:'1d6',rollData:{str:2}}),'1d6+2');
+  assert.equal(resolveFormula('@weapon + @str',{rollData:{str:2}}),'');
+  assert.equal(resolveFormula('@str',{rollData:{str:'x'}}),'');
 });
 
 test('dados do cartão e tela escapam texto da ficha',()=>{
