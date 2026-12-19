@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DEFAULT_LINES,dialogueLines,parseDialogueText} from '../src/conversation.mjs';
+import {mainAttacks,tableCardData} from '../src/npc-table-card.mjs';
+import {openTableCard,renderTableCard} from '../src/panels/npc-table-card.mjs';
+import {CampaignLibrary} from '../src/library.mjs';
+
+test('falas: escritas valem (até 3); sem nenhuma vale o texto da atitude; atitude estranha cai em indiferente',()=>{
+  assert.deepEqual(dialogueLines({dialogue:{lines:['  Olá  ','','Oi','Tchau','Quarta']}}),{lines:['Olá','Oi','Tchau'],custom:true});
+  const padrao=dialogueLines({shop:{attitude:'hostil'}});
+  assert.deepEqual([padrao.custom,padrao.lines],[false,DEFAULT_LINES.hostil]);
+  assert.deepEqual(dialogueLines({shop:{attitude:'inventada'}}).lines,DEFAULT_LINES.indiferente);
+  assert.deepEqual(dialogueLines(undefined).lines,DEFAULT_LINES.indiferente);
+  for(const lines of Object.values(DEFAULT_LINES))assert.equal(lines.length,3);
+  assert.deepEqual(parseDialogueText('a\r\n\r\n b \nc\nd'),['a','b','c']);
+  assert.equal(parseDialogueText('x'.repeat(500))[0].length,240);
+});
+
+test('ataques principais: arma equipada primeiro, ignora desarmado, no máximo 3',()=>{
+  const actor={items:[{type:'weapon',name:'Ataque desarmado',system:{}},{type:'weapon',name:'Espada',system:{equipped:true,damage:{die:'1d8'}}},{type:'weapon',name:'Faca',system:{damage:{die:'1d4'}}},{type:'ability',name:'Golpe',system:{attack:{damage:'2d6'}}},{type:'ability',name:'Passiva',system:{}},{type:'spell',name:'Raio',system:{attack:{damage:'3d6'}}},{type:'ability',name:'Extra',system:{attack:{damage:'1'}}}]};
+  assert.deepEqual(mainAttacks(actor).map(a=>a.name),['Espada','Golpe','Raio']);
+  assert.deepEqual(mainAttacks({}),[]);
+});
+
+test('dados do cartão e tela escapam texto da ficha',()=>{
+  const actor={id:'a',name:'<i>Zé</i>',img:'x.webp',system:{level:{value:3},biography:'<p>'+'historia '.repeat(40)+'</p>'},items:[]};
+  const card=tableCardData(actor,{note:'<b>nota</b>',shop:{attitude:'aliado'},dialogue:{lines:['Fala <script>']}},{place:'Alberich',roleLabel:'Mercador'});
+  assert.equal(card.attitudeLabel,'Aliado');assert.equal(card.customLines,true);assert.ok(card.summary.length<=221);
+  const html=renderTableCard(card);
+  assert.doesNotMatch(html,/<script>|<i>Z/);assert.match(html,/&lt;script&gt;/);assert.match(html,/NV 3/);assert.match(html,/Sem ataque cadastrado/);
+  assert.match(renderTableCard(tableCardData({name:'X',items:[]},{})),/texto padrão da atitude/);
+});
+
+test('falar no chat só acontece ao clicar numa fala',async()=>{
+  const created=[],clicks=[];let render;
+  class Dialog{constructor(o){this.o=o;this.element={querySelectorAll:()=>[{dataset:{say:'1'},addEventListener:(_t,fn)=>clicks.push(fn)}]};}addEventListener(_t,fn){render=fn;}async render(){}}
+  const card=tableCardData({name:'Zé',items:[]},{dialogue:{lines:['um','dois']}});
+  await openTableCard(card,{DialogV2:Dialog,chat:{create:async d=>created.push(d)}});
+  render();assert.equal(created.length,0,'abrir não fala');
+  clicks[0]();assert.deepEqual([created.length,created[0].speaker.alias,created[0].content],[1,'Zé','<p>dois</p>']);
+  await assert.rejects(openTableCard(card,{DialogV2:null}),/janela de diálogo/);
+});
+
+test('salvar NPC guarda as falas; cartão de mesa abre pelo painel e nada é gravado',async()=>{
+  const updates=[];
+  const actor={id:'a',uuid:'Actor.a',name:'Zé',type:'character',img:'',items:[],ownership:{default:0},system:{level:{value:2}},flags:{quedaco:{npc:{role:'merchant',regionId:'',placeId:'',shop:{markup:1,stock:[]},forge:{enabled:false,markup:1},dialogue:{enabled:false,lines:[]}}}},async update(d){updates.push(d);}};
+  const game={user:{isGM:true},actors:[actor],users:[],packs:[],folders:[],scenes:[],world:{id:'w'},settings:{get:()=>''}};
+  const lib=new CampaignLibrary(game,{items:[]});
+  const prev=globalThis.ui;globalThis.ui={notifications:{info(){},warn(){}}};
+  try{
+    await lib.saveNpc('a',{role:'merchant',dialogue:'Bom dia\n\nVolte sempre',markup:1});
+    assert.deepEqual(updates[0]['flags.quedaco.npc'].dialogue,{enabled:false,lines:['Bom dia','Volte sempre']});
+    await lib.saveNpc('a',{role:'merchant',markup:1});
+    assert.deepEqual(updates[1]['flags.quedaco.npc'].dialogue.lines,[],'sem campo de falas, não mexe nas falas');
+  }finally{globalThis.ui=prev;}
+  assert.match(lib.render('npcs'),/data-op="lib-npc-table-card" data-id="a"/);
+  const n=updates.length,card=lib.npcTableCard(actor);
+  assert.equal(card.role,'Mercador');assert.equal(updates.length,n);
+});

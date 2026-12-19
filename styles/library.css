@@ -788,3 +788,10 @@
 .sy-creator .sy-npc-audit-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 12px;margin:0;padding:0;list-style:none}
 .sy-creator .sy-npc-audit-list li{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .sy-creator .sy-npc-audit-name{width:auto;margin:0;padding:4px 8px;font-size:12px;text-align:left}
+.sy-table-card{display:flex;flex-direction:column;gap:8px}
+.sy-table-card-head{display:flex;gap:12px;align-items:center}
+.sy-table-card-head img{border-radius:8px;object-fit:cover}
+.sy-table-card h3,.sy-table-card h4,.sy-table-card p,.sy-table-card ul{margin:0}
+.sy-table-card ul{display:flex;flex-direction:column;gap:4px;padding-left:16px}
+.sy-table-card-lines{list-style:none;padding-left:0!important}
+.sy-table-card-lines button{width:100%;margin:0;padding:8px 12px;text-align:left;font-style:italic}
