@@ -9,7 +9,7 @@ const ATTR_KEY={Força:'str',Destreza:'dex',Constituição:'con',Inteligência:'
 const ATTR_RE='(Força|Destreza|Constituição|Inteligência|Sabedoria|Carisma)';
 const DAMAGE_KEY={ácido:'acid',contundente:'bludgeoning',gélido:'cold',frio:'cold',ígneo:'fire',fogo:'fire',energético:'energy',elétrico:'lightning',necrótico:'necrotic',perfurante:'piercing',venenoso:'poison',psíquico:'psychic',radiante:'radiant',cortante:'slashing',trovejante:'thunder'};
 const DAMAGE_RE=`(${Object.keys(DAMAGE_KEY).join('|')})`;
-const CONDITION=[['amedrontad[oa]s?','frightened'],['envenenad[oa]s?','poisoned'],['agarrad[oa]s?','grappled'],['contid[oa]s?','restrained'],['atordoad[oa]s?','stunned'],['paralisad[oa]s?','paralyzed'],['petrificad[oa]s?','petrified'],['encantad[oa]s?','charmed'],['incapacitad[oa]s?','incapacitated'],['cegos?','blinded'],['surd[oa]s?','deafened'],['caíd[oa]s?','prone'],['inconscientes?','unconscious']];
+const CONDITION=[['amedrontad[oa]s?','frightened'],['envenenad[oa]s?','poisoned'],['agarrad[oa]s?','grappled'],['contid[oa]s?','restrained'],['atordoad[oa]s?','stunned'],['paralisad[oa]s?','paralyzed'],['petrificad[oa]s?','petrified'],['encantad[oa]s?','charmed'],['incapacitad[oa]s?','incapacitated'],['caíd[oa]s?','prone'],['inconscientes?','unconscious']];
 const FUTURE=[['ficará','fica'],['ficarão','ficam'],['sofrerá','sofre'],['cairá','cai'],['será','é'],['terá','tem'],['perderá','perde'],['receberá','recebe'],['tornará','torna'],['morrerá','morre'],['sentirá','sente'],['ganhará','ganha'],['começará','começa'],['não poderá','não pode'],['poderá','pode']];
 
 const W=body=>new RegExp(`(?<![\\p{L}])(?:${body})(?![\\p{L}])`,'giu');

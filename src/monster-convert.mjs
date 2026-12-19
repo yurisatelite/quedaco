@@ -35,7 +35,9 @@ const DND_SKILLS=Object.keys(SKILL_MAP);
 const LANGUAGE_MAP={common:'common',elvish:'elvish',elven:'elvish',draconic:'draconic',celestial:'celestial',abyssal:'abyssal'};
 // Condições de D&D citadas em Resistências/Imunidades/Vulnerabilidades — os
 // identificadores batem com os status padrão do Foundry (ingleses, sem tradução).
-const CONDITIONS=['blinded','charmed','deafened','exhaustion','frightened','grappled','incapacitated','invisible','paralyzed','petrified','poisoned','prone','restrained','stunned','unconscious'];
+// Só condições que EXISTEM no Skyfall 1.1.2 (SYSTEM.conditions, conferido na tela em 19/12/2026): 'blinded', 'deafened' e 'exhaustion' não existem e faziam o Foundry
+// recusar a ficha inteira ("exhaustion is not a valid choice"), por isso saem daqui.
+const CONDITIONS=['charmed','frightened','grappled','incapacitated','invisible','paralyzed','petrified','poisoned','prone','restrained','stunned','unconscious'];
 
 function wordsIn(text,list){
   const low=String(text||'').toLowerCase();
