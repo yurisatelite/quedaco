@@ -776,3 +776,15 @@
 .sy-creator .sy-ambient-org-body{display:grid;gap:10px;padding:0 12px 12px;border-top:1px solid #2b4759}.sy-creator .sy-ambient-org-body>p{margin:10px 0 0;line-height:1.45}
 .sy-creator .sy-ambient-npc{grid-template-columns:34px minmax(0,1fr);align-items:start}.sy-creator .sy-ambient-npc>img{width:34px;height:34px;object-fit:cover;border-radius:5px;border:1px solid #3a566a}.sy-creator .sy-ambient-npc>div{display:grid;gap:4px;min-width:0}.sy-creator .sy-ambient-npc button{justify-self:start;width:auto}
 @container (max-width:640px){.sy-creator .sy-ambient-head{align-items:flex-start;flex-direction:column}.sy-creator .sy-ambient-count{grid-template-columns:repeat(4,auto);gap:2px 6px}.sy-creator .sy-ambient-count b{font-size:16px;text-align:left}.sy-creator .sy-ambient-grid{grid-template-columns:1fr}.sy-creator .sy-ambient-roster{grid-template-columns:1fr}}
+.sy-creator .sy-npc-audit{display:flex;flex-direction:column;gap:12px;margin:12px 0;padding:12px;border:1px solid #2c3a49;border-left:3px solid #d8ad4c;border-radius:8px;background:#111b25}
+.sy-creator .sy-npc-audit-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px}
+.sy-creator .sy-npc-audit-head span{color:#9fc4d8;font-size:12px}
+.sy-creator .sy-npc-audit-group{display:flex;flex-direction:column;gap:8px}
+.sy-creator .sy-npc-audit-group>span{color:#9fc4d8;font-size:12px}
+.sy-creator .sy-npc-audit-chips{display:flex;flex-wrap:wrap;gap:8px}
+.sy-creator .sy-npc-audit-chip{display:inline-flex;align-items:center;gap:8px;width:auto;margin:0;padding:4px 12px;font-size:12px}
+.sy-creator .sy-npc-audit-chip b{color:#aeedff}
+.sy-creator .sy-npc-audit-chip[aria-pressed="true"]{border-color:#d8ad4c;color:#f2e1b0}
+.sy-creator .sy-npc-audit-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 12px;margin:0;padding:0;list-style:none}
+.sy-creator .sy-npc-audit-list li{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.sy-creator .sy-npc-audit-name{width:auto;margin:0;padding:4px 8px;font-size:12px;text-align:left}

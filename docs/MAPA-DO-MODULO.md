@@ -111,6 +111,7 @@ por atitude, condições do livro e pechincha.
 | Cobertura regional (arquétipos esperados x existentes) | `npcs.mjs: npcCoverage` — **a exibição na tela some na tarefa 8** |
 | Cartão de NPC na tela | `library.mjs: npcCard` (aba NPCs, e reaproveitado em `npcsForLocation`) |
 | Geração de NPC novo | macro `.local/Skyfall-Criador-de-Conteudo.js` (fora do git) |
+| Auditoria de NPCs (só leitura, Etapa 1 do plano de NPCs) | [npc-audit.mjs](../src/npc-audit.mjs) — `auditNpc`, `auditNpcs`, `auditExport` (régua de 8 itens + avisos); tela em [panels/npc-audit.mjs](../src/panels/npc-audit.mjs); abre por "Ações em lote → Auditar NPCs" (`lib-npc-audit`, `lib-npc-audit-filter`, `lib-npc-audit-export`, `library.mjs: npcAuditReport`). Testes: [npc-audit.test.mjs](../tests/npc-audit.test.mjs). Não grava nada; o JSON exportado não leva bio, nota nem loja. Não verificado no Foundry. |
 | Falta conhecido | nada pendente aqui (o painel da cena ativa saiu em 13/10/2026 — ver `docs/T29-PAINEL-SO-DA-MESTRA.md`) |
 
 ## Ambientação
