@@ -150,3 +150,36 @@ test('nomes: traduz ficha e habilidades, guarda o original, respeita nome editad
   assert.equal(a.name,'Wolf');assert.deepEqual(a.items.map(i=>i.name),['Bite','Keen Smell','Bruto']);
   assert.equal(a.items[0].flags?.quedaco?.originalName,undefined);
 });
+
+// ── Etapa 7: ficha de campo ──
+import {environmentsPt} from '../src/monster-enrich-stages.mjs';
+test('ambientes do SRD viram português e planos de D&D ficam de fora',()=>{
+  assert.equal(environmentsPt(['Forest','Hills','Plane Of Fire','Underdark']),'florestas, colinas, subterrâneo profundo');
+  assert.equal(environmentsPt(undefined),'');
+});
+test('ficha de campo: entra no começo da biografia, preenche só placeholders, compacta o after, desfaz',async()=>{
+  const placeholder=l=>`<li><strong>${l}:</strong> Não informado — preencher durante a preparação.</li>`;
+  const bio=`<p>Texto antigo meu.</p><section data-quedaco-hunt-profile="1"><ul>${placeholder('Aparência')}${placeholder('Temperamento')}${placeholder('Táticas')}${placeholder('Comportamento')}</ul></section>`;
+  const a=actor('Wolf',{system:{biography:bio,size:'med',creatureType:'beast'}});a.items=[{id:'1',name:'Mordida (Ataque Corpo a Corpo)',type:'ability'}];
+  const done=actor('Done',{name:'Wolf2',system:{biography:'<section class="quedaco-ficha-campo">já tem</section>'}});done.flags.quedaco.sourceName='Wolf';
+  const g=game([a,done]);
+  const src=[{name:'Wolf',alignment:'unaligned',environments:['Forest','Hills']}];
+  const rows=planStage(g,'field',src);
+  assert.equal(rows.find(r=>r.actorId==='Done').status,'ok');
+  const [row]=rows.filter(r=>r.actorId==='Wolf');
+  assert.equal(row.status,'ajustar');
+  assert.match(row.changes[0].to,/^<section class="quedaco-ficha-campo">/);
+  assert.match(row.changes[0].to,/Ambientes de origem:<\/strong> florestas, colinas/);
+  assert.match(row.changes[0].to,/Porte médio, tipo fera\./);
+  assert.match(row.changes[0].to,/<li><strong>Temperamento:<\/strong> Age por instinto/);
+  assert.match(row.changes[0].to,/<li><strong>Comportamento:<\/strong> Não informado/); // o que não é derivável fica para você
+  assert.match(row.changes[0].to,/Texto antigo meu\./);
+  await applyRow(g,'field',row);
+  assert.match(a.system.biography,/quedaco-ficha-campo/);
+  const step=a.flags.quedaco[ENRICH_FLAG].steps.field;
+  assert.deepEqual(Object.keys(step.after['system.biography']),['__hash']); // não duplica a biografia
+  assert.equal(step.before['system.biography'],bio);
+  assert.equal(planStage(g,'field',src).find(r=>r.actorId==='Wolf').status,'ok');
+  await undoRow(g,'field',a);
+  assert.equal(a.system.biography,bio);
+});

@@ -3,10 +3,11 @@
 // ensaio sem gravar, piloto em 3, só preenche vazio/padrão, guarda o antes, desfaz, marca a ficha.
 import {ENRICH_FLAG,PILOT_SIZE,canWriteField,hashValue,isMonsterActor,tagData,tagOf,indexSources,findSource,cachedSources,validateSizeSources} from './monster-enrich.mjs';
 import {MONSTER_NAMES,ABILITY_NAMES} from './glossario-monstros.mjs';
-import {normalizeOpen5e,parseMonsterSkills,parseMonsterLanguages,parseConditionList,parseDamageTypeList} from './monster-convert.mjs';
+import {alignmentPhrase,tacticsFromItems,buildFieldSheet,normalizeOpen5e,parseMonsterSkills,parseMonsterLanguages,parseConditionList,parseDamageTypeList} from './monster-convert.mjs';
 
 const getPath=(object,path)=>path.split('.').reduce((value,key)=>value?.[key],object);
-const same=(a,b)=>hashValue(a)===hashValue(b);
+const same=(a,b)=>b&&typeof b==='object'&&b.__hash?hashValue(a)===b.__hash:hashValue(a)===hashValue(b);
+const compact=to=>({__hash:hashValue(to)});
 /** Campo do Ator (path) ou de um Item embutido (itemId + path). */
 const keyOf=c=>c.itemId?`${c.itemId}::${c.path}`:c.path;
 const readField=(actor,c)=>c.itemId?getPath(Array.from(actor.items).find(i=>(i.id??i._id)===c.itemId),c.path):getPath(actor,c.path);
@@ -42,6 +43,14 @@ export const skillKeysOf=skills=>parseMonsterSkills(skills);
  * Cada etapa devolve `desired`: lista de campos {path,to,label,isDefault?,additive?}.
  * `isDefault(valorAtual)` diz se o valor atual é vazio/padrão (pode ser preenchido).
  */
+const SIZE_PT={tiny:'miúdo',sm:'pequeno',med:'médio',lg:'grande',huge:'enorme',grg:'colossal'};
+const TYPE_PT={beast:'fera',construct:'constructo',celestial:'celestial',dragon:'dragão',elemental:'elemental',fey:'feérico',fiend:'ínfero',giant:'gigante',humanoid:'humanoide',monstrosity:'monstro',ooze:'gosma',plant:'planta',undead:'morto-vivo'};
+const ENV_PT={forest:'florestas',hills:'colinas',hill:'colinas',mountains:'montanhas',mountain:'montanhas',desert:'desertos',swamp:'pântanos',coastal:'litoral',grassland:'campos abertos',jungle:'selvas',tundra:'tundra',arctic:'regiões geladas',ice:'gelo',underdark:'subterrâneo profundo',caverns:'cavernas',caves:'cavernas',urban:'cidades',settlement:'assentamentos',sewer:'esgotos',ruin:'ruínas',ruins:'ruínas',temple:'templos',tomb:'tumbas',water:'águas',underwater:'águas profundas',ocean:'oceano',lake:'lagos',volcano:'vulcões'};
+/** Ambientes do SRD em português; planos de D&D não existem em Opath e ficam de fora. */
+export function environmentsPt(list){
+  const out=[...new Set((Array.isArray(list)?list:String(list??'').split(',')).map(x=>ENV_PT[String(x).trim().toLowerCase()]).filter(Boolean))];
+  return out.join(', ');
+}
 /** Cura escrita no texto original ("regains 40 (8d8 + 4) hit points") → fórmula. */
 export function healFormula(text){
   const m=String(text??'').replace(/<[^>]*>/g,' ').match(/regains?\s+\d+\s*\(\s*(\d+d\d+(?:\s*[+-]\s*\d+)?)\s*\)\s*hit points/i);
@@ -65,6 +74,24 @@ export const STAGES={
         if(!item.flags?.quedaco?.originalName)out.push({itemId:item.id??item._id,path:'flags.quedaco.originalName',to:en,label:`guarda nome original (${en})`,isDefault:v=>v==null||v===''});
       }
       return {desired:out,notes:[]};
+    }
+  },
+  /** Etapa 7 — ficha de campo na biografia (Aparência, Temperamento, Táticas, Ambientes) com texto próprio, derivado da ficha e da tendência do SRD. */
+  field:{
+    id:'field',step:'field',label:'Ficha de campo (biografia)',needsSource:true,
+    desired(actor,mob){
+      const bio=String(actor.system?.biography??'');
+      if(/quedaco-ficha-campo/.test(bio))return {desired:[],notes:[]};
+      const items=Array.from(actor.items??[]).map(i=>({name:i.name})),size=SIZE_PT[actor.system?.size]??'',type=TYPE_PT[actor.system?.creatureType]??'';
+      const appearance=[size&&`Porte ${size}`,type&&`tipo ${type}`].filter(Boolean).join(', ')+'.';
+      let html=buildFieldSheet(mob,{items,habitat:'',sheet:{appearance}});
+      const env=environmentsPt(mob.environments);
+      if(env)html=html.replace('</section>',`<p><strong>Ambientes de origem:</strong> ${env}</p></section>`);
+      let next=bio;
+      const tactics=tacticsFromItems(items),temper=alignmentPhrase(mob.alignment);
+      const fill=(label,value)=>{if(!value)return;const from=`<li><strong>${label}:</strong> Não informado — preencher durante a preparação.</li>`;if(next.includes(from))next=next.replace(from,()=>`<li><strong>${label}:</strong> ${value.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</li>`);};
+      fill('Aparência',appearance);fill('Temperamento',temper);fill('Táticas',tactics);
+      return {desired:[{path:'system.biography',to:html+next,label:'ficha de campo no início da biografia',compact:true,isDefault:v=>!/quedaco-ficha-campo/.test(String(v??''))}],notes:[]};
     }
   },
   heal:{
@@ -110,7 +137,7 @@ export function buildRow(actor,stage,mob){
     const current=readField(actor,field);
     if(same(current,field.to))continue;
     const gate=field.additive?{ok:true}:canWriteField(actor,keyOf(field),current,field.isDefault??(v=>v==null||v===''));
-    if(gate.ok)changes.push({itemId:field.itemId,path:field.path,from:current??null,to:field.to,label:field.label,requireEmpty:field.requireEmpty});
+    if(gate.ok)changes.push({itemId:field.itemId,path:field.path,from:current??null,to:field.to,label:field.label,requireEmpty:field.requireEmpty,compact:field.compact});
     else skipped.push({path:keyOf(field),label:field.label,reason:gate.reason});
   }
   const status=changes.length?'ajustar':skipped.length?'editado':'ok';
@@ -129,7 +156,7 @@ export function planStage(game,stageId,sources){
       if(actor.flags?.quedaco?.convertedFrom!=='dnd5e')continue;
       const found=findSource(index,actor);
       if(found.length!==1){rows.push({actorId:actor.id,name:actor.name,tier:actor.system.hierarchy,status:found.length?'ambigua':'sem-fonte',changes:[],skipped:[],note:found.length?'mais de uma fonte com esse nome':'não achei na fonte do SRD'});continue;}
-      rows.push(buildRow(actor,stage,normalizeOpen5e(found[0])));
+      rows.push(buildRow(actor,stage,{...normalizeOpen5e(found[0]),environments:found[0].environments}));
     }else{if(stage.onlyConverted&&actor.flags?.quedaco?.convertedFrom!=='dnd5e')continue;rows.push(buildRow(actor,stage,null));}
   }
   return rows;
@@ -150,7 +177,7 @@ export async function applyRow(game,stageId,row,{now=()=>new Date().toISOString(
   for(const change of row.changes)if(!same(readField(actor,change),change.from))throw Error('A ficha mudou depois do ensaio; gere o ensaio de novo.');
   if(busy.has(actor.id))throw Error('Já existe uma correção em andamento nesta ficha.');
   busy.add(actor.id);
-  const before=Object.fromEntries(row.changes.map(c=>[keyOf(c),c.from])),after=Object.fromEntries(row.changes.map(c=>[keyOf(c),c.to])),items=Object.fromEntries(row.changes.filter(c=>c.itemId).map(c=>[keyOf(c),{itemId:c.itemId,path:c.path}]));
+  const before=Object.fromEntries(row.changes.map(c=>[keyOf(c),c.from])),after=Object.fromEntries(row.changes.map(c=>[keyOf(c),c.compact?compact(c.to):c.to])),items=Object.fromEntries(row.changes.filter(c=>c.itemId).map(c=>[keyOf(c),{itemId:c.itemId,path:c.path}]));
   const flag=`flags.quedaco.${ENRICH_FLAG}`;
   try{
     await actor.update({[flag]:tagData(actor,{steps:{[stage.step]:{date:now(),status:'em andamento',before}}})});
