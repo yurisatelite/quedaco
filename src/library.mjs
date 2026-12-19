@@ -27,7 +27,7 @@ import * as immersive from './panels/mapa-imersivo.mjs';
 import * as vendorPanel from './panels/vendedores.mjs';
 import * as npcAuditPanel from './panels/npc-audit.mjs';
 import {auditNpcs,auditExport} from './npc-audit.mjs';
-import {buildUndo,confirmHtml,parseUndo,previewSummary,undoUpdates} from './npc-batch-guard.mjs';
+import {buildUndo,confirmHtml,orphanRows,parseUndo,previewSummary,undoLinks,undoUpdates} from './npc-batch-guard.mjs';
 import {parseDialogueText,SECRET_WARNING} from './conversation.mjs';
 import {tableCardData} from './npc-table-card.mjs';
 import {openTableCard} from './panels/npc-table-card.mjs';
@@ -728,6 +728,8 @@ export class CampaignLibrary {
     globalThis.ui?.notifications?.info?.(`Nível sorteado (${lo}–${hi}) para ${rows.length} NPC(s).`);
     return rows.length;
   }
+  /** Vínculos cujo NPC não existe mais. Não grava nada. */
+  orphanLinkRows(){this.assertGM();return orphanRows(this.npcLinks,uuid=>Boolean(this.actorById(uuid)),uuid=>String(uuid).startsWith('txt:')?String(uuid).slice(4):(this.actorById(uuid)?.name??'(NPC apagado)'));}
   /** Plano de mover NPCs para as pastas regionais. Não grava nada. */
   foldersPlan(){
     this.assertGM();
@@ -736,13 +738,14 @@ export class CampaignLibrary {
   /** Operação em lote protegida: prévia, confirmação, arquivo de desfazer e só então grava. */
   async runGuardedBatch(kind,args={}){
     this.assertGM();
-    const plan=kind==='autotag'?{rows:this.autotagPlan()}:kind==='levels'?this.levelsPlan(args.min,args.max,args.force):{rows:this.foldersPlan()};
+    const plan=kind==='autotag'?{rows:this.autotagPlan()}:kind==='levels'?this.levelsPlan(args.min,args.max,args.force):kind==='links'?{rows:this.orphanLinkRows()}:{rows:this.foldersPlan()};
     if(!plan.rows.length){globalThis.ui?.notifications?.info?.('Nada a fazer: nenhum NPC seria alterado.');return 0;}
     const summary=previewSummary(kind,plan.rows);
     const ok=await foundry.applications.api.DialogV2.confirm({window:{title:summary.title},content:confirmHtml(summary,e),yes:{label:'Gravar'},no:{label:'Cancelar'}});
     if(!ok)return 0;
     baixarArquivo(JSON.stringify(buildUndo(kind,plan.rows,{world:this.game.world?.id??''}),null,2),'application/json',`quedaco-desfazer-${kind}.json`);
     if(kind==='folders')await this.applyNpcFolderOrganization();
+    else if(kind==='links'){const gone=new Set(plan.rows.map(row=>JSON.stringify(row.link)));await this.game.settings.set(MODULE_ID,NPC_LINKS_KEY,this.npcLinks.filter(link=>!gone.has(JSON.stringify(link))));}
     else await Actor.updateDocuments(plan.rows.map(row=>row.update));
     globalThis.ui?.notifications?.info?.(`${plan.rows.length} NPC(s) alterado(s). Arquivo de desfazer baixado.`);
     return plan.rows.length;
@@ -751,6 +754,7 @@ export class CampaignLibrary {
   async undoBatch(text){
     this.assertGM();
     const undo=parseUndo(text),{updates,skipped}=undoUpdates(undo,id=>Boolean(this.actorById(id)));
+    if(undo.operation==='links'){const back=undoLinks(undo);await this.game.settings.set(MODULE_ID,NPC_LINKS_KEY,normalizeNpcLinks([...this.npcLinks,...back]));globalThis.ui?.notifications?.info?.(`${back.length} vínculo(s) devolvido(s).`);return {restored:back.length,skipped:0};}
     if(updates.length)await Actor.updateDocuments(updates);
     globalThis.ui?.notifications?.info?.(`Desfeito em ${updates.length} NPC(s)${skipped.length?`; ${skipped.length} não existem mais`:''}.`);
     return {restored:updates.length,skipped:skipped.length};
@@ -926,6 +930,7 @@ export class CampaignLibrary {
     if(op==='lib-npc-roll-levels')await this.runGuardedBatch('levels',{min:data.min,max:data.max,force:id==='force'});
     if(op==='lib-npc-autotag')await this.runGuardedBatch('autotag');
     if(op==='lib-npc-folders')await this.runGuardedBatch('folders');
+    if(op==='lib-npc-links-clean')await this.runGuardedBatch('links');
     if(op==='lib-npc-undo'){const text=await foundry.applications.api.DialogV2.prompt({window:{title:'Desfazer lote de NPCs'},content:'<p>Cole o conteúdo do arquivo <code>quedaco-desfazer-*.json</code>.</p><textarea name="undo" rows="8" style="width:100%"></textarea>',ok:{label:'Desfazer',callback:(_event,button)=>button.form.elements.undo.value}});if(text)await this.undoBatch(text);}
     // Etapa 1 do plano de NPCs: auditoria só de leitura (nada é gravado)
     if(op==='lib-npc-table-card'){const actor=this.actorById(id);if(!actor)throw Error('NPC não encontrado.');await openTableCard(this.npcTableCard(actor));}
@@ -1688,7 +1693,7 @@ export class CampaignLibrary {
     // da grade "Filtrar por". Antes, tudo isso vinha junto sob um único rótulo e virava
     // uma sopa de 19 botões coloridos + seletores + campo de nível.
     const roleTabs=`<div class="sy-npc-role-tabs">${[['all','Todos'],...Object.entries(NPC_ROLES)].map(([id,label])=>`<button data-op="lib-npc-filter" data-id="${id}" aria-current="${this.state.npcRole===id?'page':'false'}">${id==='all'?e(label):npcRoleChip(id)}</button>`).join('')}${tagFilterBtn('lib-npc-dragon-filter',this.state.npcDragonOnly,'fa-dragon','#d4372c','Dragão')}${tagFilterBtn('lib-npc-militar-filter',this.state.npcMilitarOnly,'fa-shield-halved','#7a8f52','Militar')}${tagFilterBtn('lib-npc-vendor-filter',this.state.npcVendorOnly,'fa-store','#4fb5c9','Vendedor')}</div>`;
-    const filters=`<div class="sy-npc-filters"><label>Local<select name="npcPlaceFilter"><option value="all">Todos os locais</option>${sortByName(this.catalogPlaces.filter(place=>availablePlaceIds.has(place.id))).map(place=>`<option value="${e(place.id)}" ${placeFilter===place.id?'selected':''}>${e(place.name)}</option>`).join('')}</select></label><label>Vínculo<select name="npcLinkFilter"><option value="all">Todos</option>${Object.entries(NPC_LINK_TYPES).map(([id,label])=>`<option value="${id}" ${this.state.npcLink===id?'selected':''}>${label}</option>`).join('')}</select></label><label>Legado<select name="npcLegacyFilter"><option value="all">Todos os legados</option>${this.campaignLegacies().map(name=>`<option value="${e(name)}" ${legacyFilter===name?'selected':''}>${e(name)}</option>`).join('')}</select></label><label>Herança<select name="npcHeritageFilter"><option value="all">Todas</option>${(legacyFilter==='all'?[...new Set(Object.values(HERITAGES).flat())]:heritagesOf(legacyFilter)).map(name=>`<option value="${e(name)}" ${heritageFilter===name?'selected':''}>${e(name)}</option>`).join('')}</select></label><label>Guilda<select name="npcGuildFilter"><option value="all">Todas</option><option value="none" ${guildFilter==='none'?'selected':''}>Sem guilda</option>${guildOptions}</select></label><span class="sy-npc-level-range"><label>Nível de<input type="number" name="npcLevelMin" min="0" max="12" value="${e(this.state.npcLevelMin)}"></label><label>até<input type="number" name="npcLevelMax" min="0" max="12" value="${e(this.state.npcLevelMax)}"></label></span><details class="sy-npc-bulk-menu"><summary><i class="fa-solid fa-ellipsis" aria-hidden="true"></i> Ações em lote</summary><div class="sy-npc-bulk-menu-body">${button('npc-audit','','Auditar NPCs (só leitura)')}${button('npc-folders','','Organizar em pastas')}${button('npc-undo','','Desfazer um lote (arquivo)')}<button data-op="lib-npc-roll-levels">Sortear níveis ausentes</button>${button('npc-roll-levels','force','Sortear todos')}${button('npc-autotag','','Taguear tudo (papel/região/local)')}<label>Gerar avulsos<input type="number" name="npcGenCount" min="1" max="20" value="5"></label><button data-op="lib-generate-npc-bulk">Gerar NPCs</button></div></details></div>`;
+    const filters=`<div class="sy-npc-filters"><label>Local<select name="npcPlaceFilter"><option value="all">Todos os locais</option>${sortByName(this.catalogPlaces.filter(place=>availablePlaceIds.has(place.id))).map(place=>`<option value="${e(place.id)}" ${placeFilter===place.id?'selected':''}>${e(place.name)}</option>`).join('')}</select></label><label>Vínculo<select name="npcLinkFilter"><option value="all">Todos</option>${Object.entries(NPC_LINK_TYPES).map(([id,label])=>`<option value="${id}" ${this.state.npcLink===id?'selected':''}>${label}</option>`).join('')}</select></label><label>Legado<select name="npcLegacyFilter"><option value="all">Todos os legados</option>${this.campaignLegacies().map(name=>`<option value="${e(name)}" ${legacyFilter===name?'selected':''}>${e(name)}</option>`).join('')}</select></label><label>Herança<select name="npcHeritageFilter"><option value="all">Todas</option>${(legacyFilter==='all'?[...new Set(Object.values(HERITAGES).flat())]:heritagesOf(legacyFilter)).map(name=>`<option value="${e(name)}" ${heritageFilter===name?'selected':''}>${e(name)}</option>`).join('')}</select></label><label>Guilda<select name="npcGuildFilter"><option value="all">Todas</option><option value="none" ${guildFilter==='none'?'selected':''}>Sem guilda</option>${guildOptions}</select></label><span class="sy-npc-level-range"><label>Nível de<input type="number" name="npcLevelMin" min="0" max="12" value="${e(this.state.npcLevelMin)}"></label><label>até<input type="number" name="npcLevelMax" min="0" max="12" value="${e(this.state.npcLevelMax)}"></label></span><details class="sy-npc-bulk-menu"><summary><i class="fa-solid fa-ellipsis" aria-hidden="true"></i> Ações em lote</summary><div class="sy-npc-bulk-menu-body">${button('npc-audit','','Auditar NPCs (só leitura)')}${button('npc-folders','','Organizar em pastas')}${button('npc-links-clean','','Limpar vínculos órfãos')}${button('npc-undo','','Desfazer um lote (arquivo)')}<button data-op="lib-npc-roll-levels">Sortear níveis ausentes</button>${button('npc-roll-levels','force','Sortear todos')}${button('npc-autotag','','Taguear tudo (papel/região/local)')}<label>Gerar avulsos<input type="number" name="npcGenCount" min="1" max="20" value="5"></label><button data-op="lib-generate-npc-bulk">Gerar NPCs</button></div></details></div>`;
     // se o NPC em edição caiu fora do filtro atual, o editor ainda aparece no fim pra não sumir
     const editorSolto=editorHtml&&!visible.some(actor=>actor.id===this.state.npcActor)?editorHtml:'';
     const header=this.panelHeader({tabs:roleTabs,search:this.searchControl('Buscar NPC por nome, papel ou local'),filters});

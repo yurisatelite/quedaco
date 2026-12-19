@@ -7,7 +7,8 @@ export const UNDO_VERSION=1;
 const KINDS=Object.freeze({
   autotag:'Taguear NPCs (papel, região e local)',
   levels:'Sortear níveis',
-  folders:'Organizar NPCs em pastas'
+  folders:'Organizar NPCs em pastas',
+  links:'Limpar vínculos órfãos'
 });
 export const batchTitle=kind=>KINDS[kind]??'Operação em lote';
 
@@ -39,6 +40,7 @@ export function parseUndo(text){
 /** Atualizações do Foundry que devolvem o valor antigo. `exists(actorId)` pula fichas que não existem mais. */
 export function undoUpdates(undo,exists=()=>true){
   const updates=[],skipped=[];
+  if(undo.operation==='links')return {updates,skipped};
   for(const entry of undo.entries){
     if(!entry?.actorId||!exists(entry.actorId)){skipped.push(entry?.name??'?');continue;}
     const update={_id:entry.actorId};
@@ -59,4 +61,25 @@ export function undoUpdates(undo,exists=()=>true){
 export function confirmHtml(summary,esc){
   const items=summary.lines.map(line=>`<li>${esc(line)}</li>`).join('');
   return `<p><strong>${esc(summary.title)}</strong>: ${esc(summary.total)} NPC(s) serão alterados.</p><ul style="max-height:240px;overflow:auto">${items}</ul>${summary.hidden?`<p>…e mais ${esc(summary.hidden)}.</p>`:''}<p>Antes de gravar, o QUEDAÇO baixa um arquivo de desfazer (<code>quedaco-desfazer-*.json</code>). Guarde-o: é a única volta.</p>`;
+}
+
+/** Vínculos cujo NPC (de um dos lados) não existe mais. Texto livre (`txt:`) nunca é órfão. */
+export function findOrphanLinks(links,exists){
+  const orphan=[];
+  (Array.isArray(links)?links:[]).forEach((link,index)=>{
+    const sides=[link?.from,link?.to].map(side=>String(side??''));
+    if(sides.some(side=>side&&!side.startsWith('txt:')&&!exists(side)))orphan.push({index,link});
+  });
+  return orphan;
+}
+
+/** Linhas da prévia e do desfazer para a limpeza de vínculos órfãos. */
+export function orphanRows(links,exists,nameOf=value=>value){
+  return findOrphanLinks(links,exists).map(({index,link})=>({actorId:`link:${index}`,name:`${link.type}: ${nameOf(link.from)} → ${nameOf(link.to)}`,before:{link:JSON.stringify(link)},after:{link:''},link}));
+}
+
+/** Vínculos guardados num arquivo de desfazer de vínculos. */
+export function undoLinks(undo){
+  if(undo?.operation!=='links')return [];
+  return undo.entries.map(entry=>{try{return JSON.parse(entry.before.link);}catch{return null;}}).filter(Boolean);
 }

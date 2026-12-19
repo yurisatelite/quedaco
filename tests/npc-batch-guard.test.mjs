@@ -86,3 +86,29 @@ test('jogador não roda lote e lote vazio não pede confirmação',async()=>{
     await assert.rejects(jogador.runGuardedBatch('autotag'),/somente para o mestre/);
   }finally{ctx.restore();}
 });
+
+test('vínculos órfãos: acha só os com NPC inexistente, e a limpeza tem prévia, desfazer e devolve tudo',async()=>{
+  const {findOrphanLinks,orphanRows,undoLinks}=await import('../src/npc-batch-guard.mjs');
+  const links=[{from:'Actor.a',to:'Actor.b',type:'aliado',note:''},{from:'Actor.a',to:'Actor.sumiu',type:'inimigo',note:'x'},{from:'Actor.a',to:'txt:Alguém',type:'conhecido',note:''}];
+  const exists=id=>['Actor.a','Actor.b'].includes(id);
+  assert.deepEqual(findOrphanLinks(links,exists).map(o=>o.index),[1]);
+  assert.deepEqual(findOrphanLinks(undefined,exists),[]);
+  const a=npc('a','Ana','guard','alberich'),b=npc('b','Beto','guard','alberich');
+  const saved=[];
+  const ctx=setup({confirmar:true,actors:[a,b]});
+  try{
+    ctx.library.game.settings.get=(_m,key)=>key==='npcLinks'?links:key==='sharedContent'?{}:'';
+    ctx.library.game.settings.set=async(_m,key,value)=>saved.push({key,value});
+    assert.equal(ctx.library.orphanLinkRows().length,1);
+    assert.equal(await ctx.library.runGuardedBatch('links'),1);
+    assert.equal(saved.at(-1).value.length,2,'sobram os dois vínculos bons');
+    assert.ok(!JSON.stringify(saved.at(-1).value).includes('sumiu'));
+    const undo=JSON.parse(ctx.downloads[0].data);assert.equal(undo.operation,'links');
+    assert.equal(undoLinks(undo)[0].to,'Actor.sumiu');
+    assert.equal(ctx.updates.length,0,'não mexe em nenhuma ficha');
+    ctx.library.game.settings.get=(_m,key)=>key==='npcLinks'?saved.at(-1).value:'';
+    await ctx.library.undoBatch(ctx.downloads[0].data);
+    assert.equal(saved.at(-1).value.length,3,'o vínculo volta');
+  }finally{ctx.restore();}
+  const rows=orphanRows(links,exists);assert.match(rows[0].name,/inimigo/);
+});

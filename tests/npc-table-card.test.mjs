@@ -57,3 +57,12 @@ test('salvar NPC guarda as falas; cartão de mesa abre pelo painel e nada é gra
   const n=updates.length,card=lib.npcTableCard(actor);
   assert.equal(card.role,'Mercador');assert.equal(updates.length,n);
 });
+
+test('B4: todo NPC criado pelo QUEDAÇO começa sem permissão aberta aos jogadores (tokenVisible falso); só a ficha que já existia e é adotada mantém o padrão antigo',async()=>{
+  const {catalogCreatedNpc}=await import('../src/adapter.mjs');
+  const {initialNpcFlag}=await import('../src/npcs.mjs');
+  let gravado;const actor={update:async d=>{gravado=d;}};
+  await catalogCreatedNpc(actor,{role:'guard'});
+  assert.equal(gravado['flags.quedaco.npc'].tokenVisible,false);
+  assert.equal(initialNpcFlag({}).tokenVisible,true,'adoção de ficha existente não muda: "salvar NPC concede visão limitada"');
+});
