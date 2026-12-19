@@ -87,3 +87,42 @@ test('piloto: 3 fichas; "todas" só depois; erro numa não para as outras; CSV e
   await runStage(state,g,'resist:undo',{},{notify:t=>notes.push(t)});
   assert.ok(actors.filter(x=>x.system.languages.length).length===0);
 });
+
+// ── Etapa 5: curas com rolagem (campos de Item) ──
+import {healFormula,STAGES} from '../src/monster-enrich-stages.mjs';
+function withItems(id,items){
+  const a=actor(id,{name:id});a.items=items.map((i,n)=>({id:`${id}-i${n}`,type:'ability',system:{activation:{type:'action'},rolls:{},description:{value:''}},...i}));
+  a.updateEmbeddedDocuments=async(k,list)=>{for(const u of list){const item=a.items.find(i=>i.id===u._id);for(const [p,v] of Object.entries(u)){if(p==='_id')continue;const keys=p.split('.');let o=item;for(const x of keys.slice(0,-1))o=o[x]??={};const last=keys.at(-1);if(last.startsWith('-='))delete o[last.slice(2)];else o[last]=structuredClone(v);}}};
+  return a;
+}
+test('healFormula lê "regains N (dados) hit points" e ignora o resto',()=>{
+  assert.equal(healFormula('<p>The solar touches another creature. The target magically regains 40 (8d8 + 4) hit points and is freed</p>'),'8d8+4');
+  assert.equal(healFormula('regains 11 (2d8 + 2) hit points'),'2d8+2');
+  assert.equal(healFormula('The creature regains 30 hit points'),null);
+  assert.equal(healFormula('deals 10 (3d6) fire damage'),null);
+});
+test('etapa de cura: só ficha de D&D, só ativa sem rolagem; aplica, mexe só no Item e desfaz apagando a chave',async()=>{
+  const a=withItems('Solar',[
+    {name:'Healing Touch',system:{activation:{type:'action'},rolls:{},description:{value:'<p>regains 40 (8d8 + 4) hit points</p>'}}},
+    {name:'Mordida',system:{activation:{type:'action'},rolls:{atk:{label:'Ataque'}},description:{value:'<p>regains 5 (1d6) hit points</p>'}}},
+    {name:'Passiva',system:{activation:{type:'passive'},rolls:{},description:{value:'<p>regains 5 (1d6) hit points</p>'}}}]);
+  const homebrew=withItems('Fauna',[{name:'Cura',system:{activation:{type:'action'},rolls:{},description:{value:'regains 3 (1d6) hit points'}}}]);homebrew.flags.quedaco.convertedFrom='homebrew';
+  const g=game([a,homebrew]);
+  const rows=planStage(g,'heal',null);
+  assert.deepEqual(rows.map(r=>r.actorId),['Solar']);
+  assert.deepEqual(rows[0].changes.map(c=>c.label),['Healing Touch: cura 8d8+4']);
+  await applyRow(g,'heal',rows[0]);
+  const roll=a.items[0].system.rolls.healRoll000001;
+  assert.equal(roll.terms[0].expression,'8d8+4');assert.equal(roll.terms[0].flavor,'heal');
+  assert.deepEqual(Object.keys(a.items[1].system.rolls),['atk']);
+  assert.equal(planStage(g,'heal',null)[0].status,'ok');
+  await undoRow(g,'heal',a);
+  assert.deepEqual(a.items[0].system.rolls,{});
+  assert.equal(a.flags.quedaco[ENRICH_FLAG].steps.heal.status,'desfeito');
+});
+test('item mudou entre o ensaio e a aplicação: recusa',async()=>{
+  const a=withItems('Solar',[{name:'Healing Touch',system:{activation:{type:'action'},rolls:{},description:{value:'regains 40 (8d8 + 4) hit points'}}}]);
+  const g=game([a]);const [row]=planStage(g,'heal',null);
+  a.items[0].system.rolls={mine:{label:'meu'}};
+  await assert.rejects(()=>applyRow(g,'heal',row),/mudou depois do ensaio/);
+});

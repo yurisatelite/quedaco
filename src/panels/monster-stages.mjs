@@ -3,6 +3,7 @@ import {STAGES,stagePilotDone} from '../monster-enrich-stages.mjs';
 import {PILOT_SIZE} from '../monster-enrich.mjs';
 
 const HELP={
+  heal:'Habilidades de cura de D&D (ex.: Toque Curativo) que só tinham o texto ganham a rolagem de cura. Só entra o que o texto diz com dado; nada é inventado. Piloto em 3 fichas antes de aplicar nas restantes.',
   resist:'Usa resistências, imunidades, perícias e idiomas do SRD 5.1. Só preenche o que está vazio ou no padrão; o que você editou não é tocado. Faça o snapshot antes e o piloto em 3 fichas.'
 };
 export function renderStages(state,game,{button,e}){

@@ -6,6 +6,20 @@ import {normalizeOpen5e,parseMonsterSkills,parseMonsterLanguages,parseConditionL
 
 const getPath=(object,path)=>path.split('.').reduce((value,key)=>value?.[key],object);
 const same=(a,b)=>hashValue(a)===hashValue(b);
+/** Campo do Ator (path) ou de um Item embutido (itemId + path). */
+const keyOf=c=>c.itemId?`${c.itemId}::${c.path}`:c.path;
+const readField=(actor,c)=>c.itemId?getPath(Array.from(actor.items).find(i=>(i.id??i._id)===c.itemId),c.path):getPath(actor,c.path);
+/** Grava uma lista de {itemId?,path,value}: campos do Ator num update; campos de Item em updateEmbeddedDocuments. */
+async function writeFields(actor,entries){
+  const own=entries.filter(e=>!e.itemId),byItem=new Map();
+  for(const e of entries.filter(e=>e.itemId)){
+    // valor antigo "não existia" (null) → apaga a chave em vez de gravar null
+    const key=e.value===null?e.path.replace(/([^.]+)$/,'-=$1'):e.path;
+    byItem.set(e.itemId,{...(byItem.get(e.itemId)??{_id:e.itemId}),[key]:structuredClone(e.value)});
+  }
+  if(own.length)await actor.update(Object.fromEntries(own.map(e=>[e.path,structuredClone(e.value)])));
+  if(byItem.size)await actor.updateEmbeddedDocuments('Item',[...byItem.values()]);
+}
 const emptyList=v=>!Array.isArray(v)&&!(v&&typeof v==='object'&&'size' in v)||!(v.length??v.size);
 const normalDamage=v=>!v||v==='normal'||v==='nor';
 
@@ -27,7 +41,27 @@ export const skillKeysOf=skills=>parseMonsterSkills(skills);
  * Cada etapa devolve `desired`: lista de campos {path,to,label,isDefault?,additive?}.
  * `isDefault(valorAtual)` diz se o valor atual é vazio/padrão (pode ser preenchido).
  */
+/** Cura escrita no texto original ("regains 40 (8d8 + 4) hit points") → fórmula. */
+export function healFormula(text){
+  const m=String(text??'').replace(/<[^>]*>/g,' ').match(/regains?\s+\d+\s*\(\s*(\d+d\d+(?:\s*[+-]\s*\d+)?)\s*\)\s*hit points/i);
+  return m?m[1].replace(/\s/g,''):null;
+}
+export const hasRolls=item=>Object.keys(item.system?.rolls??{}).length>0;
+
 export const STAGES={
+  heal:{
+    id:'heal',step:'heal',label:'Curas com rolagem',needsSource:false,onlyConverted:true,
+    desired(actor){
+      const out=[];
+      for(const item of Array.from(actor.items??[])){
+        if(item.type!=='ability'||item.system?.activation?.type==='passive'||hasRolls(item))continue;
+        const formula=healFormula(item.system?.description?.value);
+        if(!formula)continue;
+        out.push({itemId:item.id??item._id,path:'system.rolls.healRoll000001',to:{label:'Cura',type:'damage',terms:[{expression:formula,flavor:'heal',data:'',source:''}]},label:`${item.name}: cura ${formula}`,requireEmpty:'system.rolls',isDefault:v=>v==null});
+      }
+      return {desired:out,notes:[]};
+    }
+  },
   resist:{
     id:'resist',step:'resist',label:'Resistências, imunidades, perícias e idiomas',needsSource:true,
     desired(actor,mob){
@@ -55,11 +89,11 @@ export function buildRow(actor,stage,mob){
   const {desired,notes}=stage.desired(actor,mob);
   const changes=[],skipped=[];
   for(const field of desired){
-    const current=getPath(actor,field.path);
+    const current=readField(actor,field);
     if(same(current,field.to))continue;
-    const gate=field.additive?{ok:true}:canWriteField(actor,field.path,current,field.isDefault??(v=>v==null||v===''));
-    if(gate.ok)changes.push({path:field.path,from:current??null,to:field.to,label:field.label});
-    else skipped.push({path:field.path,label:field.label,reason:gate.reason});
+    const gate=field.additive?{ok:true}:canWriteField(actor,keyOf(field),current,field.isDefault??(v=>v==null||v===''));
+    if(gate.ok)changes.push({itemId:field.itemId,path:field.path,from:current??null,to:field.to,label:field.label,requireEmpty:field.requireEmpty});
+    else skipped.push({path:keyOf(field),label:field.label,reason:gate.reason});
   }
   const status=changes.length?'ajustar':skipped.length?'editado':'ok';
   const note=changes.length?changes.map(c=>c.label).join('; '):skipped.length?`${skipped.length} campo(s) editado(s) por você: ${skipped.map(s=>s.label).join('; ')}`:'nada a preencher';
@@ -78,7 +112,7 @@ export function planStage(game,stageId,sources){
       const found=findSource(index,actor);
       if(found.length!==1){rows.push({actorId:actor.id,name:actor.name,tier:actor.system.hierarchy,status:found.length?'ambigua':'sem-fonte',changes:[],skipped:[],note:found.length?'mais de uma fonte com esse nome':'não achei na fonte do SRD'});continue;}
       rows.push(buildRow(actor,stage,normalizeOpen5e(found[0])));
-    }else rows.push(buildRow(actor,stage,null));
+    }else{if(stage.onlyConverted&&actor.flags?.quedaco?.convertedFrom!=='dnd5e')continue;rows.push(buildRow(actor,stage,null));}
   }
   return rows;
 }
@@ -94,19 +128,20 @@ export async function applyRow(game,stageId,row,{now=()=>new Date().toISOString(
   const actor=game.actors.get(row.actorId);
   if(!actor||!isMonsterActor(actor))throw Error('Ficha ausente ou fora do escopo de monstros.');
   if(row.status!=='ajustar')throw Error('Nada a preencher nesta ficha.');
-  for(const change of row.changes)if(!same(getPath(actor,change.path),change.from))throw Error('A ficha mudou depois do ensaio; gere o ensaio de novo.');
+  for(const change of row.changes)if(change.requireEmpty&&Object.keys(readField(actor,{itemId:change.itemId,path:change.requireEmpty})??{}).length)throw Error('A ficha mudou depois do ensaio; gere o ensaio de novo.');
+  for(const change of row.changes)if(!same(readField(actor,change),change.from))throw Error('A ficha mudou depois do ensaio; gere o ensaio de novo.');
   if(busy.has(actor.id))throw Error('Já existe uma correção em andamento nesta ficha.');
   busy.add(actor.id);
-  const before=Object.fromEntries(row.changes.map(c=>[c.path,c.from])),after=Object.fromEntries(row.changes.map(c=>[c.path,c.to]));
+  const before=Object.fromEntries(row.changes.map(c=>[keyOf(c),c.from])),after=Object.fromEntries(row.changes.map(c=>[keyOf(c),c.to])),items=Object.fromEntries(row.changes.filter(c=>c.itemId).map(c=>[keyOf(c),{itemId:c.itemId,path:c.path}]));
   const flag=`flags.quedaco.${ENRICH_FLAG}`;
   try{
     await actor.update({[flag]:tagData(actor,{steps:{[stage.step]:{date:now(),status:'em andamento',before}}})});
-    await actor.update(Object.fromEntries(row.changes.map(c=>[c.path,structuredClone(c.to)])));
-    await actor.update({[flag]:tagData(actor,{steps:{[stage.step]:{date:now(),status:'feito',before,after}},written:Object.fromEntries(row.changes.map(c=>[c.path,hashValue(c.to)]))})});
+    await writeFields(actor,row.changes.map(c=>({...c,value:c.to})));
+    await actor.update({[flag]:tagData(actor,{steps:{[stage.step]:{date:now(),status:'feito',before,after,items}},written:Object.fromEntries(row.changes.map(c=>[keyOf(c),hashValue(c.to)]))})});
     return row.changes.length;
   }catch(error){
     try{
-      await actor.update(Object.fromEntries(row.changes.map(c=>[c.path,structuredClone(c.from)])));
+      await writeFields(actor,row.changes.map(c=>({...c,value:c.from})));
       await actor.update({[flag]:tagData(actor,{steps:{[stage.step]:{date:now(),status:'falhou',error:error.message,before}}})});
     }catch(recovery){throw Error(`Correção falhou: ${error.message}. Recuperação incompleta: ${recovery.message}.`);}
     throw error;
@@ -136,14 +171,15 @@ export async function undoRow(game,stageId,actor){
   if(!game.user?.isGM)throw Error('Apenas a Mestra pode desfazer.');
   const step=tagOf(actor)?.steps?.[stage.step];
   if(!step||step.status!=='feito')throw Error('Nada para desfazer nesta ficha.');
-  const restore={},kept=[];
-  for(const [path,to] of Object.entries(step.after)){
-    if(same(getPath(actor,path),to))restore[path]=structuredClone(step.before[path]);else kept.push(path);
+  const restore=[],kept=[];
+  for(const [key,to] of Object.entries(step.after)){
+    const ref=step.items?.[key]??{path:key};
+    if(same(readField(actor,ref),to))restore.push({...ref,key,value:structuredClone(step.before[key])});else kept.push(key);
   }
-  if(!Object.keys(restore).length)throw Error('A ficha mudou depois da correção; revise o backup antes de restaurar.');
-  await actor.update(restore);
-  await actor.update({[`flags.quedaco.${ENRICH_FLAG}`]:tagData(actor,{steps:{[stage.step]:{...step,status:kept.length?'parcial':'desfeito',undoneAt:new Date().toISOString(),kept}},written:Object.fromEntries(Object.keys(restore).map(p=>[p,null]))})});
-  return {restored:Object.keys(restore).length,kept:kept.length};
+  if(!restore.length)throw Error('A ficha mudou depois da correção; revise o backup antes de restaurar.');
+  await writeFields(actor,restore);
+  await actor.update({[`flags.quedaco.${ENRICH_FLAG}`]:tagData(actor,{steps:{[stage.step]:{...step,status:kept.length?'parcial':'desfeito',undoneAt:new Date().toISOString(),kept}},written:Object.fromEntries(restore.map(r=>[r.key,null]))})});
+  return {restored:restore.length,kept:kept.length};
 }
 
 export function stageRowsToCsv(rows){
