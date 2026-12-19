@@ -45,7 +45,7 @@ function moduleFrom(game,id){
 }
 
 export function providerAvailability(game){
-  const generation=foundryGeneration(game),isV13=generation===13,isGM=game?.user?.isGM===true;
+  const generation=foundryGeneration(game),isV13=generation===13,nativeSupported=generation===13||generation===14,isGM=game?.user?.isGM===true;
   const module=moduleFrom(game,'stairways');
   const stairwaysVersion=asString(module?.version??module?.manifest?.version);
   const supportedVersion=compareVersions(stairwaysVersion,'0.11.1')>=0&&compareVersions(stairwaysVersion,'0.12.0')<0;
@@ -58,7 +58,7 @@ export function providerAvailability(game){
   else if(!isGM)stairwaysReason='gm-required';
   return {
     stairways:{available:stairwaysAvailable,writable:stairwaysAvailable&&isGM,active:stairwaysActive,version:stairwaysVersion||null,reason:stairwaysReason},
-    native:{available:isV13,writable:isV13&&isGM,version:asString(game?.version)||String(generation||''),reason:!isV13?'foundry-version':(!isGM?'gm-required':null)}
+    native:{available:nativeSupported,writable:nativeSupported&&isGM,version:asString(game?.version)||String(generation||''),reason:!nativeSupported?'foundry-version':(!isGM?'gm-required':null)}
   };
 }
 
@@ -217,7 +217,11 @@ function stairwayAudit(game,edge,availability){
   };
 }
 
-function behaviorDestination(behavior){return documentValue(behavior,'system')?.destination??null;}
+function behaviorDestination(behavior){
+  // Foundry 14 trocou o destino único por um conjunto de destinos.
+  const system=documentValue(behavior,'system'),list=system?.destinations?Array.from(system.destinations):null;
+  return list?(list.length===1?list[0]:null):system?.destination??null;
+}
 
 function nativeAudit(game,edge,availability){
   const previous=edge?.implementations?.native??{},records=managedNativeRegionRecords(game,edge.id),expected=nativeRegionRoles(edge);

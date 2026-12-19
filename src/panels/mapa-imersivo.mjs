@@ -56,7 +56,7 @@ export function renderSceneAtlas(lib,){
     const visibleRegionIds=new Set(lib.campaignRegions().map(region=>region.id));
     const stairModule=lib.game.modules?.get?.('stairways'),stairVersion=String(stairModule?.version??'');
     const stairAvailable=Boolean(stairModule?.active&&/^0\.11\./.test(stairVersion));
-    const nativeAvailable=Number(String(lib.game.version??globalThis.game?.version??'13').split('.')[0])===13;
+    const nativeAvailable=[13,14].includes(Number(String(lib.game.version??globalThis.game?.version??'13').split('.')[0]));
     const toggle=(id,label,available,detail)=>{const on=atlas.providers[id];return `<button class="sy-scene-atlas-toggle ${on?'is-on':''}" data-op="lib-atlas-provider" data-id="${id}:${on?'off':'on'}" aria-pressed="${on}"><i class="fa-solid ${on?'fa-toggle-on':'fa-toggle-off'}" aria-hidden="true"></i><span>${e(label)}<small>${e(available?detail:'indisponível agora')}</small></span></button>`;};
     const focusedSceneIds=new Set(scenes.filter(scene=>visibleRegionIds.has(resolveSceneLocality(atlas,scene.id,{placeScenes:lib.placeScenes,regionScenes:lib.regionScenes})?.regionId)).map(scene=>scene.id));
     const focusOn=lib.campaignFocus.enabled;

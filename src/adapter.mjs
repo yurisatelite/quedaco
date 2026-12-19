@@ -3,7 +3,7 @@ import { DEFAULT_ATTITUDE, buyerConditions, itemKind, quote, sellQuote } from '.
 import {
   TELEPORT_PROVIDERS,auditTeleportEdge,behaviorsInRegion,cloneTeleportEdge,documentFlag,documentId,
   documentValue,landingPoint,managedNativeRegionRecords,managedStairwayRecords,nativeRegionRoles,
-  normalizeTeleportProvider,normalizedPoint,providerAvailability,rectangleShape,regionUuid,sceneById,
+  normalizeTeleportProvider,normalizedPoint,foundryGeneration,providerAvailability,rectangleShape,regionUuid,sceneById,
   sceneList,stairwayPairName,stairwaysInScene,teleportFlag,validateTeleportEdge
 } from './teleport-connectors.mjs';
 export {auditTeleportEdge,providerAvailability} from './teleport-connectors.mjs';
@@ -11,7 +11,7 @@ export const MODULE_ID='quedaco';
 /** Adapter for the inspected Skyfall 1.0.1 schema. Never reimplements its effects. */
 export function assertCompatible(game) {
   if (game.system.id !== 'skyfall') throw Error('Este criador requer o sistema Skyfall.');
-  if (Number(String(game.version).split('.')[0]) !== 13) throw Error('Esta versão do criador foi preparada para Foundry 13.');
+  if (![13,14].includes(Number(String(game.version).split('.')[0]))) throw Error('Esta versão foi preparada para o Foundry 13 e 14.');
 }
 export function escapeHTML(value) {return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 /** O global saveDataToFile saiu no Foundry 13; os botões de exportar morriam calados.
@@ -127,7 +127,7 @@ function assertTeleportWritable(game,provider){
   const availability=providerAvailability(game)?.[provider];
   if(!availability?.available){
     if(provider===TELEPORT_PROVIDERS.STAIRWAYS)throw Error('O Stairways 0.11.1 precisa estar ativo no Foundry 13 para construir esta ligação.');
-    throw Error('As Regions nativas desta integração exigem o Foundry 13.');
+    throw Error('As Regions nativas desta integração exigem o Foundry 13 ou 14.');
   }
   if(!availability.writable)throw Error('Somente a Mestra pode construir ou alterar teletransportes.');
   return availability;
@@ -274,7 +274,7 @@ function nativeBehaviorSource(edge,triggerRole,destination,{create=false}={}){
   return {
     ...(create?{_id:randomDocumentId()}:{}),name:nativeRegionName(edge,triggerRole),type:'teleportToken',
     disabled:runtime!==TELEPORT_PROVIDERS.NATIVE,
-    system:{destination,choice:false},
+    system:foundryGeneration(globalThis.game)>=14?{destinations:[destination],choice:false}:{destination,choice:false},
     flags:teleportFlag(edge.id,TELEPORT_PROVIDERS.NATIVE,`${triggerRole}-behavior`)
   };
 }

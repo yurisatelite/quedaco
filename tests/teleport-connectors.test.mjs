@@ -107,7 +107,9 @@ function edge(overrides={}){
 test('providerAvailability limita Stairways 0.11.x e escrita à Mestra no Foundry 13',()=>{
   assert.deepEqual(providerAvailability(mockGame()).stairways,{available:true,writable:true,active:true,version:'0.11.1',reason:null});
   assert.equal(providerAvailability(mockGame({stairwaysVersion:'0.12.0'})).stairways.reason,'module-version');
-  assert.equal(providerAvailability(mockGame({version:'14.350'})).native.available,false);
+  assert.equal(providerAvailability(mockGame({version:'14.350'})).native.available,true);
+  assert.equal(providerAvailability(mockGame({version:'14.350'})).stairways.available,false);
+  assert.equal(providerAvailability(mockGame({version:'15.1'})).native.available,false);
   assert.equal(providerAvailability(mockGame({isGM:false})).native.writable,false);
 });
 
