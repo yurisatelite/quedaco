@@ -16,6 +16,7 @@ import {createNpcModelService} from './npc-models.mjs';
 import {createNpcRequestService} from './npc-requests.mjs';
 import {createNpcPopulationService} from './npc-population.mjs';
 import {openAmbientImporter} from './panels/ambient-import.mjs';
+import {actorChangeAffectsPanel,createRefreshScheduler} from './panel-refresh.mjs';
 let worldCatalog;
 let app;
 let family;
@@ -70,9 +71,13 @@ async function refreshOpenPanel(){
   if(app.area==='monsters'&&game.user?.isGM)await app.library.loadActors(true);
   app.render(false);
 }
-Hooks.on('createActor',()=>{void refreshOpenPanel();});
-Hooks.on('updateActor',()=>{void refreshOpenPanel();});
-Hooks.on('deleteActor',()=>{void refreshOpenPanel();});
+// Etapa 5 do plano de NPCs: só refaz o painel se a mudança é de algo que ele mostra, e
+// junta várias mudanças seguidas (criar 25 monstros, mover pastas) em uma só renderização.
+const panelRefresh=createRefreshScheduler(()=>{void refreshOpenPanel();});
+const onActorChange=(actor,changed)=>{if(app?.rendered&&actorChangeAffectsPanel(actor,changed,{area:app.area}))panelRefresh.schedule();};
+Hooks.on('createActor',actor=>onActorChange(actor));
+Hooks.on('updateActor',(actor,changed)=>onActorChange(actor,changed));
+Hooks.on('deleteActor',actor=>onActorChange(actor));
 Hooks.on('updateUser',(_user,changed)=>{
   const roleChanged=foundry.utils.hasProperty(changed,'flags.quedaco.npcRoles2')||Object.keys(changed).some(key=>key.startsWith('flags.quedaco.npcRoles2'));
   if(app?.rendered&&app.area==='npcs'&&roleChanged)app.render(false);
