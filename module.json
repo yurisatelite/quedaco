@@ -40,11 +40,14 @@
   "esmodules": [
     "src/main.mjs",
     "src/hourglass-bootstrap.mjs",
-    "src/hunt-profiles-bootstrap.mjs"
+    "src/hunt-profiles-bootstrap.mjs",
+    "src/battle-bootstrap.mjs"
   ],
   "styles": [
     "styles/creator.css",
     "styles/library.css",
-    "styles/hourglass.css"
-  , "styles/quedaco-palette.css"]
+    "styles/hourglass.css",
+    "styles/battle.css",
+    "styles/quedaco-palette.css"
+  ]
 }

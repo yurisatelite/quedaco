@@ -1,5 +1,21 @@
 # Mapa do módulo — por funcionalidade
 
+## Calculadora de batalha (dados em `docs/BATALHA-CALCULADORA.md`)
+
+Só da Mestra, módulo `quedaco` (não é módulo à parte). Entra pelo botão nos controles de token e pelo botão "Montar batalha" da aba Atores. Se o módulo antigo `quedaco-batalha` estiver ativo, a nova não registra nada.
+
+| Peça | Onde |
+|---|---|
+| Regras de encontro do livro (Tabelas 8-3, 8-4, 8-5, +1 Complexa a cada 3 criaturas) | [battle-rules.mjs](../src/battle-rules.mjs) |
+| Modelo de combate: estimativa por médias, simulação com dados, texto de explicação | [battle-model.mjs](../src/battle-model.mjs) — `estimate, simulate, explain` |
+| Fichas incompletas (avisar, tapar com mediana do ND ou deixar de fora) | [battle-data.mjs](../src/battle-data.mjs) — `buildStats, buildBaseline, prepareEnemies, assessQuality` |
+| Sugestões de combate, filtros, trocar criatura | [battle-generator.mjs](../src/battle-generator.mjs) |
+| Ler fichas e criar tokens/combate (só no clique, com confirmação) | [battle-foundry.mjs](../src/battle-foundry.mjs) |
+| Tela (ApplicationV2 em HTML puro) | [panels/battle.mjs](../src/panels/battle.mjs); estilo [battle.css](../styles/battle.css) (prefixo `bt-`) |
+| Registro (botões, API `openBattle`, guarda contra o módulo antigo) | [battle-bootstrap.mjs](../src/battle-bootstrap.mjs) |
+| Testes | `tests/battle-*.test.mjs`; validação contra simulação em `battle-validation.test.mjs` (relatório em [BATALHA-VALIDACAO.md](BATALHA-VALIDACAO.md)) |
+| Prévia sem Foundry, com fichas inventadas | `node tools/battle-preview.mjs 4781` ([battle-preview-runtime.mjs](../tools/battle-preview-runtime.mjs)) |
+
 ## Grupos por código/texto e população — 0.20.0
 
 - `src/npc-population.mjs`: planNpcPopulation/stageNpcPopulation sorteiam por seed/pesos, validam escopo/legados/perfis e fixam purposeProfileId. prepareNpcGroup recebe documento JSON ou objeto e integra fila/preparação; createPreparedNpcGroup delega à criação assinada existente. Sem interface obrigatória.
