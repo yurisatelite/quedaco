@@ -190,3 +190,11 @@ provavelmente um bug igual ao #1.
 - [Badges vs. Pills vs. Chips vs. Tags — Smart Interface Design Patterns](https://smart-interface-design-patterns.com/articles/badges-chips-tags-pills/)
 - [How to Make CSS Grid Items Equal Height (Without Hacks)](https://snipshift.dev/blog/css-grid-equal-height-items)
 - [Problem: Multi-Line Clamp in Dynamically Sized Cards](https://www.educative.io/courses/css-design-patterns/multi-line-clamp-in-dynamically-sized-cards)
+
+## Caixa de marcar (checkbox)
+
+Existe um estilo só, no fim de `styles/quedaco-palette.css`. Nenhum outro CSS define tamanho, fundo, borda ou `appearance` de checkbox (há teste). Na marcação, use `<label><input type="checkbox"> Texto</label>`: a caixa fica alinhada com o texto sozinha.
+
+## Filtros
+
+É proibido mostrar uma parede de chips ou botões para filtrar. Tipo, papel, região e semelhantes ficam em menu ou popover, que mostra quantos filtros estão ativos. A lista fica com o espaço da tela.

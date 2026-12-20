@@ -67,7 +67,6 @@
 .bt-filters label{display:flex;align-items:center;gap:5px}
 .bt .bt-filters [type=search]{flex:1 1 150px;width:auto}
 .bt .bt-filters [type=number]{width:48px;text-align:center}
-.bt .bt-check input{width:16px;height:16px;margin:0}
 .bt-count{margin:10px 0 2px}
 .bt-list,.bt-saved,.bt-notes{margin:0;padding:0;list-style:none}
 .bt-list li{display:grid;grid-template-columns:32px minmax(0,1fr) auto auto 28px;align-items:center;gap:8px;margin:0;padding:5px 0;border-bottom:1px solid color-mix(in srgb,var(--qd-line) 55%,transparent);cursor:grab}
