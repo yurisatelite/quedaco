@@ -2,6 +2,7 @@ import { HIERARCHIES, DIFFICULTIES, partyLevel, encounterBudget, encounterCost, 
 import { BATTLES, filterCreatures, suggestEncounters, alternativesFor, pressureScore } from '../battle-generator.mjs';
 import { estimate, judge, simulate, explain, PRESSURE, PRESSURE_ORDER, EFFICIENCY } from '../battle-model.mjs';
 import { buildBaseline, prepareEnemies, assessQuality } from '../battle-data.mjs';
+import { filterPopover, installFilterPopovers, captureFilterFocus, restoreFilterFocus } from '../filter-popover.mjs';
 import { BATTLE_ID, BATTLE_KEY, heroFrom, creatureFrom, loadCreatures, placementPlan, placeEncounter, startCombat } from '../battle-foundry.mjs';
 
 const e = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -11,7 +12,7 @@ const icon = name => `<i class="fa-solid ${name}" aria-hidden="true"></i>`;
 const label = entry => game.i18n.localize(entry?.label ?? entry ?? '');
 const creatureTypes = () => SYSTEM.creatures ?? SYSTEM.creatureTypes ?? {};
 const archetypes = () => SYSTEM.archetypes ?? SYSTEM.archetype ?? {};
-const ACTIONS = ['party', 'tokens', 'drop', 'difficulty', 'battle', 'type', 'role', 'suggest', 'use', 'qty', 'remove', 'clear', 'add', 'swap', 'doswap', 'sheet', 'place', 'fight', 'save', 'load', 'forget', 'more', 'simulate'];
+const ACTIONS = ['party', 'tokens', 'drop', 'difficulty', 'battle', 'suggest', 'use', 'qty', 'remove', 'clear', 'add', 'swap', 'doswap', 'sheet', 'place', 'fight', 'save', 'load', 'forget', 'more', 'clearfilters', 'simulate'];
 
 export class BattleApp extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
@@ -31,6 +32,9 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
 
   get level() { return partyLevel(this.state.party.map(p => p.level)); }
   get budget() { return this.state.party.length ? encounterBudget(this.level, this.state.party.length, this.state.difficulty) : null; }
+  /** Quantos filtros do painel "Filtros" fogem do padrão (padrão: só fichas completas, sem NPCs da campanha). */
+  get activeFilters() { const s = this.state; return s.types.length + s.roles.length + (s.ready ? 0 : 1) + (s.people ? 1 : 0); }
+
   #poolMemo = null;
   get pool() {
     const s = this.state, key = JSON.stringify([s.types, s.roles, s.minND, s.maxND, s.query, s.ready, s.people]);
@@ -90,6 +94,8 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
       const box = root.querySelector('.bt-results');
       if (!box) return this.render();
       box.innerHTML = this.#resultsBlock();
+      const bar = root.querySelector('.bt-fbar');
+      if (bar) { const focus = captureFilterFocus(); bar.innerHTML = this.#filterBar(); restoreFilterFocus(bar, focus); }
     } else if (part === 'result') {
       const col = root.querySelector('.bt-result');
       if (!col) return this.render();
@@ -102,7 +108,9 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
   _replaceHTML(html, content) {
     const scroll = [...content.querySelectorAll('[data-scroll]')].map(x => [x.dataset.scroll, x.scrollTop]);
     const focus = content.querySelector(':focus')?.name;
+    const popoverFocus = captureFilterFocus();
     content.innerHTML = html;
+    restoreFilterFocus(content, popoverFocus);
     for (const [key, top] of scroll) { const el = content.querySelector(`[data-scroll="${key}"]`); if (el) el.scrollTop = top; }
     if (focus) { const el = [...content.querySelectorAll('input')].find(x => x.name === focus); el?.focus(); if (el?.type === 'search') el.setSelectionRange(el.value.length, el.value.length); }
   }
@@ -134,9 +142,19 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
       ${pool.length > shown.length ? `<button type="button" class="bt-more" data-action="more">Mostrar mais ${Math.min(40, pool.length - shown.length)}</button>` : ''}`;
   }
 
-  #setupPanel() {
+  #filterBar() {
     const s = this.state, counts = this.typeCounts;
     const pick = (name, all, entries, current) => `<select name="${name}" aria-label="${all}"><option value="">${all}</option>${entries.map(([k, text]) => `<option value="${e(k)}" ${current === k ? 'selected' : ''}>${e(text)}</option>`).join('')}</select>`;
+    return `${filterPopover({ id: 'battle', count: this.activeFilters, body: `
+          <label class="sy-fpop-field">Tipo de criatura${pick('type', 'Todos os tipos', Object.entries(creatureTypes()).filter(([k]) => counts[k]).map(([k, v]) => [k, `${label(v)} (${counts[k]})`]), s.types[0])}</label>
+          <label class="sy-fpop-field">Papel${pick('role', 'Todos os papéis', Object.entries(archetypes()).map(([k, v]) => [k, label(v)]), s.roles[0])}</label>
+          <label data-tooltip="Esconde fichas sem vida ou sem nenhum ataque com dano. As sugestões só usam fichas completas."><input type="checkbox" name="ready" ${s.ready ? 'checked' : ''}> Só fichas completas</label>
+          <label data-tooltip="Pessoas cadastradas no QUEDAÇO (NPCs da campanha) ficam de fora por padrão."><input type="checkbox" name="people" ${s.people ? 'checked' : ''}> Incluir NPCs da campanha</label>` })}
+      ${this.activeFilters || s.query || s.minND > 1 || s.maxND < MAX_ND ? '<button type="button" class="bt-link" data-action="clearfilters">Limpar filtros</button>' : ''}`;
+  }
+
+  #setupPanel() {
+    const s = this.state;
     const difficulties = Object.values(DIFFICULTIES).map(d => {
       const b = s.party.length ? encounterBudget(this.level, s.party.length, d.id) : null;
       return `<button type="button" class="bt-diff bt-${d.id}" data-action="difficulty" data-id="${d.id}" aria-pressed="${s.difficulty === d.id}" data-tooltip="${e(d.hint)}"><b>${d.label}</b><span>${b ? `ND ${b.nd}, ${n(b.budget)} XP` : 'sem grupo'}</span></button>`;
@@ -146,13 +164,10 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
       <h2>Dificuldade</h2><div class="bt-diffs">${difficulties}</div>
       <h2>Tipo de combate</h2><div class="bt-battles">${battles}</div>
       <h2>Monstros</h2>
-      <div class="bt-pickers">${pick('type', 'Todos os tipos', Object.entries(creatureTypes()).filter(([k]) => counts[k]).map(([k, v]) => [k, `${label(v)} (${counts[k]})`]), s.types[0])}
-        ${pick('role', 'Todos os papéis', Object.entries(archetypes()).map(([k, v]) => [k, label(v)]), s.roles[0])}</div>
       <div class="bt-filters"><input type="search" name="query" placeholder="Buscar criatura" value="${e(s.query)}" aria-label="Buscar criatura">
         <label>ND de <input type="number" name="minND" min="1" max="${MAX_ND}" value="${s.minND}"></label>
         <label>até <input type="number" name="maxND" min="1" max="${MAX_ND}" value="${s.maxND}"></label>
-        <label class="bt-check" data-tooltip="Esconde fichas sem vida ou sem nenhum ataque com dano. As sugestões só usam fichas completas."><input type="checkbox" name="ready" ${s.ready ? 'checked' : ''}> Só fichas completas</label>
-        <label class="bt-check" data-tooltip="Pessoas cadastradas no QUEDAÇO (NPCs da campanha) ficam de fora por padrão."><input type="checkbox" name="people" ${s.people ? 'checked' : ''}> Incluir NPCs da campanha</label></div>
+        <span class="bt-fbar">${this.#filterBar()}</span></div>
       <div class="bt-results">${this.#resultsBlock()}</div></div>
       <footer><button type="button" class="bt-primary" data-action="suggest" ${s.party.length ? '' : 'disabled'}>${icon('fa-wand-magic-sparkles')} ${s.options.length ? 'Sugerir outros' : 'Sugerir combates'}</button></footer></section>`;
   }
@@ -211,6 +226,7 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
 
   _attachFrameListeners() {
     super._attachFrameListeners();
+    installFilterPopovers();
     const root = this.element, zones = () => root.querySelectorAll('[data-dropzone]');
     root.addEventListener('dragstart', event => {
       const row = event.target.closest?.('li[data-uuid]');
@@ -310,6 +326,7 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
       case 'difficulty': s.difficulty = id; s.options = []; break;
       case 'battle': s.battle = id; s.options = []; break;
       case 'more': s.limit += 40; break;
+      case 'clearfilters': Object.assign(s, { types: [], roles: [], query: '', minND: 1, maxND: MAX_ND, ready: true, people: false, limit: 40 }); break;
       case 'suggest':
         s.options = this.suggest();
         if (s.options.length) s.rows = copy(s.options[0]);
