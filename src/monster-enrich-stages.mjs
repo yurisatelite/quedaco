@@ -20,13 +20,20 @@ const keyOf=c=>c.itemId?`${c.itemId}::${c.path}`:c.path;
 /** No Foundry vivo, campos de lista (idiomas, imunidades) são Set: viram lista ordenada para comparar, guardar na marca e restaurar. */
 const plain=v=>v instanceof Set?[...v].sort():v;
 const readField=(actor,c)=>plain(c.itemId?getPath(Array.from(actor.items).find(i=>(i.id??i._id)===c.itemId),c.path):getPath(actor,c.path));
+/** Como apagar uma chave. No Foundry 14 o Skyfall ignora `-=` dentro de `system` (MappingField refaz o valor ao limpar): ali troca-se o objeto pai inteiro, sem a chave. */
+function removal(actor,{itemId,path}){
+  const cut=path.lastIndexOf('.'),parent=path.slice(0,cut),key=path.slice(cut+1),Replace=globalThis.foundry?.data?.operators?.ForcedReplacement;
+  if(!Replace||!path.startsWith('system.'))return [`${parent}.-=${key}`,null];
+  const item=Array.from(actor.items).find(i=>(i.id??i._id)===itemId),rest={...JSON.parse(JSON.stringify(getPath(item,parent)??{}))};
+  delete rest[key];return [parent,new Replace(rest)];
+}
 /** Grava uma lista de {itemId?,path,value}: campos do Ator num update; campos de Item em updateEmbeddedDocuments. */
 async function writeFields(actor,entries){
   const own=entries.filter(e=>!e.itemId),byItem=new Map();
   for(const e of entries.filter(e=>e.itemId)){
     // valor antigo "não existia" (null) → apaga a chave em vez de gravar null
-    const key=e.value===null?e.path.replace(/([^.]+)$/,'-=$1'):e.path;
-    byItem.set(e.itemId,{...(byItem.get(e.itemId)??{_id:e.itemId}),[key]:structuredClone(e.value)});
+    const [key,value]=e.value===null?removal(actor,e):[e.path,structuredClone(e.value)];
+    byItem.set(e.itemId,{...(byItem.get(e.itemId)??{_id:e.itemId}),[key]:value});
   }
   if(own.length)await actor.update(Object.fromEntries(own.map(e=>[e.path,structuredClone(e.value)])));
   if(byItem.size)await actor.updateEmbeddedDocuments('Item',[...byItem.values()]);
