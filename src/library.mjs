@@ -1,4 +1,5 @@
 import {createWorldCatalogService} from './world-catalog.mjs';
+import {filterPopover} from './filter-popover.mjs';
 import {REGIONS,PLACES,BEYOND,COIN_COMMON,coinFaces} from './book-world.mjs';
 import {BASE_ITEMS,MODIFICATION_GUIDES,SIGIL_COSTS,IMBUE_COSTS} from './book-items.mjs';
 import {SIGILS} from './book-sigils.mjs';
@@ -946,6 +947,7 @@ export class CampaignLibrary {
     // Etapa 1 do plano de NPCs: auditoria só de leitura (nada é gravado)
     if(op==='lib-npc-table-card'){const actor=this.actorById(id);if(!actor)throw Error('NPC não encontrado.');await openTableCard(this.npcTableCard(actor));}
     if(op==='lib-npc-audit')this.state.npcAudit=!this.state.npcAudit;
+    if(op==='lib-npc-audit-pick')this.state.npcAuditFilter=String(id||'all');
     if(op==='lib-npc-audit-filter')this.state.npcAuditFilter=this.state.npcAuditFilter===id?'all':String(id);
     if(op==='lib-npc-audit-export')baixarArquivo(JSON.stringify(auditExport(this.npcAuditReport(),{world:this.game.world?.id??''}),null,2),'application/json','quedaco-auditoria-npcs.json');
     if(op==='lib-guild-import')await this.importGuilds(data.text);
@@ -1813,7 +1815,7 @@ export class CampaignLibrary {
       {facet:'tema',label:'Campo de atuação',items:[['comercio','Comércio'],['contrabando','Contrabando'],['informacao','Informação'],['militar','Militar'],['arcano','Arcano'],['maritimo','Marítimo']].map(([k,l])=>[k,`<i class="fa-solid ${TEMA_ICON[k]}"></i> ${l}`])},
       {facet:'relacao',label:'Relação com o grupo',items:Object.entries(GUILD_STANCES).map(([k,v])=>[k,`<span class="sy-stance-dot" style="--sy-role:${v.color}"></span>${v.label}`])},
     ];
-    const facetsHtml=`<div class="sy-guild-facets">${facetGroups.map(group=>{const chosen=sel[group.facet]??[];return `<details class="sy-facet" ${chosen.length?'open':''}><summary>${e(group.label)}${chosen.length?` <span class="sy-facet-count">(${chosen.length})</span>`:''}</summary><div class="sy-guild-facet-grid">${group.items.map(([value,label])=>`<label class="sy-guild-facet-chip"><input type="checkbox" name="guildFacet" data-guild-facet="${e(group.facet)}" value="${e(value)}" ${chosen.includes(value)?'checked':''}><span>${label}</span></label>`).join('')}</div></details>`;}).join('')}</div>`;
+    const facetsHtml=filterPopover({id:'guilds',count:facetGroups.reduce((sum,group)=>sum+(sel[group.facet]??[]).length,0),clear:'<button type="button" class="sy-fpop-clear" data-fpop-clear>Limpar filtros</button>',body:facetGroups.map(group=>{const chosen=sel[group.facet]??[];return `<fieldset><legend>${e(group.label)}</legend><div class="sy-fpop-grid">${group.items.map(([value,label])=>`<label><input type="checkbox" name="guildFacet" data-guild-facet="${e(group.facet)}" value="${e(value)}" ${chosen.includes(value)?'checked':''}><span>${label}</span></label>`).join('')}</div></fieldset>`;}).join('')});
     const sealImg=name=>{
       const compendio=this.findSealImage(name);
       const img=this.image('seal',name,compendio||'','icons/svg/dice-target.svg');
@@ -2205,7 +2207,7 @@ export class CampaignLibrary {
     return `${this.panelHeader({search:this.searchControl(label),filters:select})}<p class="sy-library-no-results" hidden>Nenhuma entrada corresponde aos filtros.</p>`;
   }
   monsterFilters(groups){
-    const facets=`<div class="sy-monster-facets">${groups.map(group=>{const selected=this.state.monsterFacets[group.facet]??[];return `<details class="sy-facet" data-monster-facet-group="${e(group.facet)}" ${selected.length?'open':''}><summary>${e(group.label)}<span class="sy-facet-count">${selected.length?` (${selected.length})`:''}</span></summary><div class="sy-check-grid">${group.items.map(([value,label])=>`<label><input type="checkbox" name="monsterFacet" data-monster-facet="${e(group.facet)}" value="${e(value)}" ${selected.includes(value)?'checked':''}>${e(label)}</label>`).join('')}</div></details>`;}).join('')}</div>`;
+    const facets=filterPopover({id:'monsters',count:groups.reduce((sum,group)=>sum+(this.state.monsterFacets[group.facet]??[]).length,0),clear:'<button type="button" class="sy-fpop-clear" data-fpop-clear>Limpar filtros</button>',body:groups.map(group=>{const selected=this.state.monsterFacets[group.facet]??[];return `<fieldset data-monster-facet-group="${e(group.facet)}"><legend>${e(group.label)}</legend><div class="sy-fpop-grid">${group.items.map(([value,label])=>`<label><input type="checkbox" name="monsterFacet" data-monster-facet="${e(group.facet)}" value="${e(value)}" ${selected.includes(value)?'checked':''}>${e(label)}</label>`).join('')}</div></fieldset>`;}).join('')});
     return `${this.panelHeader({search:this.searchControl('Buscar monstro por nome, tipo ou papel'),filters:facets})}<section class="sy-library-no-results sy-generate-monster" hidden><p>Nenhuma ameaça do livro combina com esses filtros.</p>${button('generate-monster','','Gerar um monstro assim')}<small>Depois de gerar, clique em Conferir Foundry novamente.</small></section>`;
   }
   filter(root){

@@ -26,6 +26,17 @@ const closeAll = (except = null, refocus = false) => {
   }
 };
 
+/** Recalcula o número no botão a partir do que está marcado dentro do painel. */
+export function refreshFilterCount(box) {
+  if (!box) return;
+  const panel = box.querySelector('.sy-fpop-panel'), btn = box.querySelector('.sy-fpop-btn');
+  const count = panel.querySelectorAll('input:checked').length + [...panel.querySelectorAll('select')].filter(s => s.value).length;
+  let badge = btn.querySelector('.sy-fpop-count');
+  if (!count) { badge?.remove(); return; }
+  if (!badge) { badge = document.createElement('b'); badge.className = 'sy-fpop-count'; btn.append(' ', badge); }
+  badge.textContent = String(count); badge.setAttribute('aria-label', `${count} ativos`);
+}
+
 /** Guarda onde estava o foco dentro de um painel, para devolvê-lo depois de redesenhar a tela. */
 export function captureFilterFocus() {
   const el = document.activeElement;
@@ -61,6 +72,11 @@ export function installFilterPopovers() {
       closeAll(box);
       const { panel } = setOpen(box, willOpen);
       if (willOpen) panel.querySelector('input:not([type=hidden]),select,button')?.focus({ preventScroll: true });
+      return;
+    }
+    const clear = event.target.closest?.('[data-fpop-clear]');
+    if (clear) {
+      for (const input of clear.closest('.sy-fpop').querySelectorAll('input:checked')) { input.checked = false; input.dispatchEvent(new Event('change', { bubbles: true })); }
       return;
     }
     if (!event.target.closest?.('.sy-fpop')) closeAll();
