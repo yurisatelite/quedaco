@@ -1,6 +1,7 @@
 // Monstros completos — motor das etapas por campo (docs/plano-monstros.md, etapas 3 em diante).
 // Cada etapa declara os campos que quer preencher; o motor cuida do resto, igual à etapa 1:
 // ensaio sem gravar, piloto em 3, só preenche vazio/padrão, guarda o antes, desfaz, marca a ficha.
+import {shortSentences} from './short-sentences.mjs';
 import {textUnit,encKey,decKey,ENRICH_FLAG,PILOT_SIZE,canWriteField,hashValue,isMonsterActor,tagData,tagOf,indexSources,findSource} from './monster-enrich.mjs';
 import {resolveSources} from './monster-sources.mjs';
 import {adaptToSkyfall} from './skyfall-text.mjs';
@@ -153,15 +154,15 @@ export const STAGES={
   },
   /** Acabamento — sobras do GERADOR: "2d6 de dano piercing" e nome do token em inglês. Roda depois dos nomes e dos textos. */
   finish:{
-    id:'finish',step:'finish',label:'Acabamento (tipo de dano e nome do token)',needsSource:false,onlyConverted:true,
+    id:'finish',step:'finish',label:'Acabamento (dano, frases curtas e nome do token)',needsSource:false,onlyConverted:true,
     desired(actor){
       const out=[],original=actor.flags?.quedaco?.sourceName||actor.name;
       if(actor.name!==original)out.push({path:'prototypeToken.name',to:actor.name,label:`token: ${original} → ${actor.name}`,isDefault:v=>v===original});
       for(const item of Array.from(actor.items??[])){
         if(item.type!=='ability')continue;
-        for(const path of ['system.description.value','system.attack.hit']){
+        for(const path of ['system.description.value','system.effect.descriptive','system.attack.hit']){
           const current=getPath(item,path);if(typeof current!=='string')continue;
-          const next=damageWords(current);
+          const next=shortSentences(damageWords(current));
           if(next!==current)out.push({itemId:item.id??item._id,path,to:next,label:`${item.name}: tipo de dano em português`,additive:true,compact:true});
         }
       }
