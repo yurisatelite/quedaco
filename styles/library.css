@@ -100,7 +100,8 @@
    que as abas de Guildas/Monstros/Itens, separada do bloco "Filtrar por". Botões menores
    e mais próximos entre si (é uma lista de 19), cor plena só no selecionado — ver a regra
    de .sy-npc-role-tabs .sy-npc-role abaixo e docs/DESIGN-SISTEMA-VISUAL.md. */
-.sy-creator .sy-npc-role-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.sy-creator .sy-npc-role-tabs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:0}
+.sy-creator .sy-npc-rolepick{display:grid;gap:4px;min-width:200px;font-size:11px;color:#aab8c4}.sy-creator .sy-npc-rolepick select{width:100%;margin:0}
 .sy-creator .sy-npc-role-tabs button{width:auto;margin:0;padding:5px 9px;font-size:11px}
 /* Sem seleção: só o ícone carrega a cor do papel, o texto fica neutro — 19 cores fortes
    ao mesmo tempo era a "bagunça" apontada; com seleção, a cor volta inteira (padrão de

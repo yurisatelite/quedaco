@@ -59,10 +59,9 @@
 .bt-battles{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:6px}
 .bt .bt-battles button{display:flex;align-items:center;justify-content:flex-start;gap:6px;padding:8px 10px;text-align:left}
 .bt-battles i{flex:none;width:18px;color:var(--qd-copper);text-align:center}
-.bt .bt-battles [aria-pressed=true],.bt .bt-chip[aria-pressed=true]{border-color:var(--qd-accent);background:var(--qd-selected)}
-.bt-chips{display:flex;flex-wrap:wrap;gap:5px}
-.bt-roles{margin-top:8px}
-.bt .bt-chip{min-height:28px;padding:3px 10px;border-radius:14px;font-size:12px;font-weight:400}
+.bt .bt-battles [aria-pressed=true]{border-color:var(--qd-accent);background:var(--qd-selected)}
+.bt-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bt .bt-pickers select{width:100%;min-width:0}
 .bt-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;color:var(--qd-muted);font-size:12px}
 .bt-filters label{display:flex;align-items:center;gap:5px}
 .bt .bt-filters [type=search]{flex:1 1 150px;width:auto}

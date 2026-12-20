@@ -83,7 +83,7 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
   #setupPanel() {
     const s = this.state, counts = {}, pool = this.pool, shown = pool.slice(0, s.limit);
     for (const c of this.creatures ?? []) counts[c.type] = (counts[c.type] ?? 0) + 1;
-    const chip = (action, id, text, on) => `<button type="button" class="bt-chip" data-action="${action}" data-id="${e(id)}" aria-pressed="${on}">${e(text)}</button>`;
+    const pick = (name, all, entries, current) => `<select name="${name}" aria-label="${all}"><option value="">${all}</option>${entries.map(([k, text]) => `<option value="${e(k)}" ${current === k ? 'selected' : ''}>${e(text)}</option>`).join('')}</select>`;
     const difficulties = Object.values(DIFFICULTIES).map(d => {
       const b = s.party.length ? encounterBudget(this.level, s.party.length, d.id) : null;
       return `<button type="button" class="bt-diff bt-${d.id}" data-action="difficulty" data-id="${d.id}" aria-pressed="${s.difficulty === d.id}" data-tooltip="${e(d.hint)}"><b>${d.label}</b><span>${b ? `ND ${b.nd}, ${n(b.budget)} XP` : 'sem grupo'}</span></button>`;
@@ -97,8 +97,8 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
       <h2>Dificuldade</h2><div class="bt-diffs">${difficulties}</div>
       <h2>Tipo de combate</h2><div class="bt-battles">${battles}</div>
       <h2>Monstros</h2>
-      <div class="bt-chips">${Object.entries(creatureTypes()).filter(([k]) => counts[k]).map(([k, v]) => chip('type', k, `${label(v)} ${counts[k]}`, s.types.includes(k))).join('')}</div>
-      <div class="bt-chips bt-roles">${Object.entries(archetypes()).map(([k, v]) => chip('role', k, label(v), s.roles.includes(k))).join('')}</div>
+      <div class="bt-pickers">${pick('type', 'Todos os tipos', Object.entries(creatureTypes()).filter(([k]) => counts[k]).map(([k, v]) => [k, `${label(v)} (${counts[k]})`]), s.types[0])}
+        ${pick('role', 'Todos os papéis', Object.entries(archetypes()).map(([k, v]) => [k, label(v)]), s.roles[0])}</div>
       <div class="bt-filters"><input type="search" name="query" placeholder="Buscar criatura" value="${e(s.query)}" aria-label="Buscar criatura">
         <label>ND de <input type="number" name="minND" min="1" max="${MAX_ND}" value="${s.minND}"></label>
         <label>até <input type="number" name="maxND" min="1" max="${MAX_ND}" value="${s.maxND}"></label>
@@ -198,6 +198,8 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
       if (s.query === input.value) return;
       s.query = input.value; s.limit = 40;
     } else if (input.name === 'minND' || input.name === 'maxND') s[input.name] = bounded(MAX_ND);
+    else if (input.name === 'type') { s.types = input.value ? [input.value] : []; s.limit = 40; }
+    else if (input.name === 'role') { s.roles = input.value ? [input.value] : []; s.limit = 40; }
     else if (input.name === 'ready') s.ready = input.checked;
     else if (input.name === 'people') { s.people = input.checked; s.limit = 40; }
     else if (input.name === 'efficiency') { s.efficiency = EFFICIENCY[input.value] ? input.value : 'standard'; s.options = []; s.sim = null; }
@@ -230,7 +232,6 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
     if (row) row.quantity++; else this.state.rows.push({ ...creature, quantity: 1 });
   }
 
-  #toggle(list, id) { const i = list.indexOf(id); if (i < 0) list.push(id); else list.splice(i, 1); this.state.limit = 40; }
 
   /** Sugere usando o orçamento do livro e reordena pelas fichas. Só fichas completas entram. */
   suggest() {
@@ -261,8 +262,6 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
       case 'drop': s.party = s.party.filter(p => p.uuid !== id); s.options = []; break;
       case 'difficulty': s.difficulty = id; s.options = []; break;
       case 'battle': s.battle = id; s.options = []; break;
-      case 'type': this.#toggle(s.types, id); break;
-      case 'role': this.#toggle(s.roles, id); break;
       case 'more': s.limit += 40; break;
       case 'suggest':
         s.options = this.suggest();

@@ -205,6 +205,7 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
     if(name==='guildStance'){try{await this.library.action('lib-guild-stance',event.target.dataset.id,{stance:value});}catch(error){ui.notifications.warn(error.message);}this.rerender(true);return;}
     if(name==='npcRoleQuick'){try{await this.library.action('lib-npc-role',event.target.dataset.id,{role:value});}catch(error){ui.notifications.warn(error.message);}this.rerender(true);return;}
     // atitude trocada ao vivo na visão do jogador, sem abrir o editor do NPC
+    if(name==='npcRoleFilter'){try{await this.library.action('lib-npc-filter',value);}catch(error){ui.notifications.warn(error.message);}this.rerender(true);return;}
     if(name==='npcAttitudeLive'){try{await this.library.action('lib-npc-attitude',event.target.dataset.id,{attitude:value});}catch(error){ui.notifications.warn(error.message);}this.rerender(true);return;}
     if(name==='npcSceneQuick'){try{await this.library.action('lib-npc-scene',event.target.dataset.id,{scene:value});}catch(error){ui.notifications.warn(error.message);}this.rerender(true);return;}
     if(name==='regionNpcRole'){try{await this.library.action('lib-region-npc-role',value);}catch(error){ui.notifications.warn(error.message);}this.rerender(true);return;}
