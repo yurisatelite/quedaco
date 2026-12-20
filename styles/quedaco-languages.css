@@ -12,7 +12,7 @@
 .qd-lang-mark:disabled{opacity:.55;cursor:default}
 
 /* Anotações por personagem: barra da aba Journal, diálogos e idioma da página. */
-.qd-notes-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;padding:0 0 4px;font-size:var(--qd-letra-texto)}
+.qd-notes-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;padding:6px 8px 4px;box-sizing:border-box;font-size:var(--qd-letra-texto)}
 .qd-notes-as{display:flex;flex:1 1 160px;align-items:center;gap:6px;margin:0;min-width:0}
 .qd-notes-as>span,.qd-notes-text{flex:0 0 auto;font-size:var(--qd-letra-texto);color:var(--qd-muted,inherit)}
 .qd-notes-as select{flex:1 1 auto;min-width:0;min-height:var(--qd-controle-p)}

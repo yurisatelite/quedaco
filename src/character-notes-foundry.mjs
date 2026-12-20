@@ -438,6 +438,29 @@ export function registerCharacterNotes(env={}){
     g().journal.get(id)?.sheet?.render(true);
   }
 
+  // ── Esvaziar na memória o que o usuário não pode ler ──
+  // O Foundry envia criações e alterações de documentos a TODOS os computadores conectados (a permissão só filtra o que carrega ao entrar
+  // no mundo). Por isso, aqui, toda anotação/cópia/arquivo do módulo sem permissão de leitura é esvaziada na memória do jogador assim que chega
+  // (o documento fica como casca, para as próximas mensagens do servidor continuarem funcionando). Quem ganha acesso (troca de personagem)
+  // recarrega a página para receber o conteúdo verdadeiro.
+  const BLANK='—';
+  function blankUnreadable(entry){
+    if(!entry||g().user.isGM)return false;
+    if(!(noteData(entry)||copyData(entry)||archiveOf(entry)))return false;
+    if(entry.testUserPermission(g().user,'OBSERVER'))return false;
+    let changed=false;
+    if(entry.name!==BLANK){entry.updateSource({name:BLANK});changed=true;}
+    for(const page of asList(entry.pages))
+      if(page.name!==BLANK||(page.text?.content??'')!==''){page.updateSource({name:BLANK,'text.content':''});changed=true;}
+    if(changed){
+      try{entry.sheet?.close?.({animate:false});}catch(error){/* janela já fechada */}
+      rerenderJournal();
+    }
+    return changed;
+  }
+  const blankAll=()=>{for(const entry of Array.from(g().journal))blankUnreadable(entry);};
+  const reloadClient=()=>{const reload=env.reload??globalThis.foundry?.utils?.debouncedReload??(()=>globalThis.location?.reload?.());reload();};
+
   // ── Pergunta se este usuário pode compartilhar / acrescentar nesta anotação ──
   const canShare=entry=>{
     if(!entry||!noteData(entry)||copyData(entry))return false;
@@ -509,8 +532,10 @@ export function registerCharacterNotes(env={}){
   async function switchCharacter(id){
     await g().user.update({character:id||null});
     if(!g().users.activeGM){warn('A troca vale quando o Mestre estiver conectado.');rerenderJournal();return;}
-    await ask(QUERY.reapply,{});
+    const done=await ask(QUERY.reapply,{});
     rerenderJournal();
+    // As anotações do personagem anterior saem e as do novo entram: recarrega para receber só o que este personagem pode ler.
+    if(done)reloadClient();
   }
 
   // ── Barra no topo da aba Journal ──
@@ -604,12 +629,14 @@ export function registerCharacterNotes(env={}){
   hooks.on('getJournalEntryContextOptions',safe('menu',addContextOptions));
   hooks.on('preCreateJournalEntryPage',safe('travar criação',preCreatePage));
   hooks.on('preUpdateJournalEntryPage',safe('travar edição',preUpdatePage));
+  for(const name of ['createJournalEntry','updateJournalEntry'])hooks.on(name,safe('esvaziar',entry=>blankUnreadable(entry)));
+  for(const name of ['createJournalEntryPage','updateJournalEntryPage'])hooks.on(name,safe('esvaziar página',page=>blankUnreadable(page?.parent)));
   hooks.on('updateUser',safe('personagem',(user,changed)=>{
     if(hasPath(changed,'character')&&(user.id===g().user.id||g().user.isGM))rerenderJournal();
     executorOnly(master.hooks.updateUser)(user,changed);
   }));
   for(const [name,handler] of Object.entries(master.hooks))if(name!=='updateUser')hooks.on(name,safe(name,executorOnly(handler)));
-  hooks.once('ready',()=>{if(isExecutor())master.start();});
+  hooks.once('ready',()=>{blankAll();if(isExecutor())master.start();});
 
-  return {master,request,shareDialog,appendDialog,newNoteDialog,assignDialog,folderDialog,switchCharacter,renderBar,renderPageSheet,preCreatePage,preUpdatePage,addHeaderControls,addContextOptions,canShare,canAppend};
+  return {master,request,blankUnreadable,blankAll,shareDialog,appendDialog,newNoteDialog,assignDialog,folderDialog,switchCharacter,renderBar,renderPageSheet,preCreatePage,preUpdatePage,addHeaderControls,addContextOptions,canShare,canAppend};
 }

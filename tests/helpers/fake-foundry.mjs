@@ -17,6 +17,7 @@ export function createFakeFoundry({users=[],actors=[],settings={}}={}){
   class Page{
     constructor(data,parent){Object.assign(this,{id:data._id??nextId(),name:data.name,type:data.type??'text',sort:data.sort??0,flags:clone(data.flags)??{},text:{format:1,content:data.text?.content??''},parent});}
     update(changes){for(const [key,value] of Object.entries(changes)){if(key==='_id')continue;if(key.includes('.'))setPath(this,key,value);else this[key]=value;}return this;}
+    updateSource(changes){return this.update(changes);}
     async delete(){this.parent.pages.delete(this.id);log.push(['deletePage',this.id]);}
   }
   class Entry{
@@ -33,6 +34,7 @@ export function createFakeFoundry({users=[],actors=[],settings={}}={}){
       }
       log.push(['updateEntry',this.id,Object.keys(changes)]);return this;
     }
+    updateSource(changes){for(const [key,value] of Object.entries(changes)){if(key.includes('.'))setPath(this,key,clone(value));else this[key]=value;}return this;}
     async delete(){game.journal.delete(this.id);log.push(['deleteEntry',this.id]);}
     async createEmbeddedDocuments(type,list){return list.map(data=>{const p=new Page(data,this);this.pages.set(p.id,p);return p;});}
     async updateEmbeddedDocuments(type,list){for(const data of list)this.pages.get(data._id).update(data);return list;}
