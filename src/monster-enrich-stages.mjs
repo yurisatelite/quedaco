@@ -251,12 +251,15 @@ export async function applyRow(game,stageId,row,{now=()=>new Date().toISOString(
   for(const change of row.changes)if(!same(readField(actor,change),change.from))throw Error('A ficha mudou depois do ensaio; gere o ensaio de novo.');
   if(busy.has(actor.id))throw Error('Já existe uma correção em andamento nesta ficha.');
   busy.add(actor.id);
-  const before=Object.fromEntries(row.changes.map(c=>[encKey(keyOf(c)),c.from])),after=Object.fromEntries(row.changes.map(c=>[encKey(keyOf(c)),c.compact?compact(c.to):c.to])),items=Object.fromEntries(row.changes.filter(c=>c.itemId).map(c=>[encKey(keyOf(c)),{itemId:c.itemId,path:c.path}]));
+  const before=Object.fromEntries(row.changes.map(c=>[encKey(keyOf(c)),c.from])),items=Object.fromEntries(row.changes.filter(c=>c.itemId).map(c=>[encKey(keyOf(c)),{itemId:c.itemId,path:c.path}]));
   const flag=`flags.quedaco.${ENRICH_FLAG}`;
   try{
     await actor.update({[flag]:tagData(actor,{steps:{[stage.step]:{date:now(),status:'em andamento',before}}})});
     await writeFields(actor,row.changes.map(c=>({...c,value:c.to})));
-    await actor.update({[flag]:tagData(actor,{steps:{[stage.step]:{date:now(),status:'feito',before,after,items}},written:Object.fromEntries(row.changes.map(c=>[encKey(keyOf(c)),hashValue(c.to)]))})});
+    // O Foundry normaliza ao gravar (& → &amp;, campos padrão): o desfazer compara com o que ficou gravado, não com o que enviamos.
+    const saved=row.changes.map(c=>({c,value:JSON.parse(JSON.stringify(readField(actor,c)??null))}));
+    const after=Object.fromEntries(saved.map(({c,value})=>[encKey(keyOf(c)),c.compact?compact(value):value]));
+    await actor.update({[flag]:tagData(actor,{steps:{[stage.step]:{date:now(),status:'feito',before,after,items}},written:Object.fromEntries(saved.map(({c,value})=>[encKey(keyOf(c)),hashValue(value)]))})});
     return row.changes.length;
   }catch(error){
     try{
