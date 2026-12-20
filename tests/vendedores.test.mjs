@@ -81,7 +81,7 @@ test('filtro Vendedor lista só vendedores e abre o quadro por local; clicar num
   assert.match(ligado,/3 no total · 2 abertos aos jogadores · 1 fechados/);
   assert.match(ligado,/Alberich <b>2<\/b>/);
   assert.match(ligado,/Casebres <b>1<\/b>/);
-  assert.match(ligado,/sy-vendor-place is-empty/,'local sem vendedor aparece vazio');
+  assert.doesNotMatch(ligado,/sy-vendor-place/,'sem botões de local: o filtro é o menu Local');
   await library.action('lib-npc-place-filter','alberich');
   assert.deepEqual(idsNaTela(library.render('npcs')),['v1','v2'],'clicar em Alberich filtra');
   await library.action('lib-npc-place-filter','alberich');

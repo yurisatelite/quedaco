@@ -100,7 +100,8 @@
    que as abas de Guildas/Monstros/Itens, separada do bloco "Filtrar por". Botões menores
    e mais próximos entre si (é uma lista de 19), cor plena só no selecionado — ver a regra
    de .sy-npc-role-tabs .sy-npc-role abaixo e docs/DESIGN-SISTEMA-VISUAL.md. */
-.sy-creator .sy-npc-role-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.sy-creator .sy-npc-role-tabs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:0}
+.sy-creator .sy-npc-rolepick{display:grid;gap:4px;min-width:200px;font-size:11px;color:#aab8c4}.sy-creator .sy-npc-rolepick select{width:100%;margin:0}
 .sy-creator .sy-npc-role-tabs button{width:auto;margin:0;padding:5px 9px;font-size:11px}
 /* Sem seleção: só o ícone carrega a cor do papel, o texto fica neutro — 19 cores fortes
    ao mesmo tempo era a "bagunça" apontada; com seleção, a cor volta inteira (padrão de
@@ -129,16 +130,6 @@
 .sy-creator .sy-mod-choice,.sy-creator .sy-mod-sigils article{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #3a4a5c;border-radius:7px;background:#111a24;margin:6px 0}
 .sy-creator .sy-mod-choice>span,.sy-creator .sy-mod-sigils article>span{display:flex;flex:1;min-width:0;flex-direction:column}.sy-creator .sy-mod-choice label{width:auto;margin:0}
 .sy-creator .sy-mod-sheet{white-space:pre-wrap;background:#0d151e;border:1px solid #3a4a5c;border-radius:7px;padding:12px;color:#e9f3ff}
-.sy-creator .sy-monster-facets{display:flex;align-items:flex-start;flex-wrap:wrap;gap:7px;margin:12px 0 18px}
-.sy-creator .sy-monster-facets .sy-facet{min-width:0;border:1px solid #3a4a5c;border-radius:16px;background:#121b26;overflow:hidden}
-.sy-creator .sy-monster-facets .sy-facet[open]{flex:1 1 100%;border-radius:8px}
-.sy-creator .sy-monster-facets .sy-facet>summary{display:block;padding:6px 11px;color:#9ae8ff;font-weight:600;cursor:pointer;list-style:none}
-.sy-creator .sy-monster-facets .sy-facet>summary::-webkit-details-marker{display:none}
-.sy-creator .sy-monster-facets .sy-facet[open]>summary{border-bottom:1px solid #3a4a5c}
-.sy-creator .sy-monster-facets .sy-check-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:5px}
-.sy-creator .sy-monster-facets .sy-facet .sy-check-grid{padding:8px}
-.sy-creator .sy-monster-facets .sy-check-grid label{display:flex;align-items:center;gap:6px;margin:0;padding:5px 6px;border:1px solid #344457;border-radius:6px;background:#192432;font-size:12px}
-.sy-creator .sy-monster-facets .sy-check-grid label:has(input:checked){border-color:var(--sy-cyan)!important;background:#143342!important}
 .sy-creator .sy-map-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:14px;align-items:start}
 .sy-creator .sy-map-layout.sy-map-layout-solo{grid-template-columns:minmax(0,1fr)}
 @media(max-width:980px){.sy-creator .sy-map-layout{grid-template-columns:minmax(0,1fr)}}
@@ -229,17 +220,6 @@
 .sy-creator .sy-guild-symbol{font-size:12px;color:#bcd0dd;margin:6px 0}
 .sy-creator .sy-guild-stance-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--sy-role,#5a6b7d);box-shadow:0 0 0 1px #fff3;align-self:center}
 /* compactar facetas de guilda */
-.sy-creator .sy-guild-facets{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
-.sy-creator .sy-guild-facets .sy-facet{border:1px solid #33455a;border-radius:9px;background:#111b25;overflow:hidden}
-.sy-creator .sy-guild-facets .sy-facet>summary{padding:6px 11px;color:#9ae8ff;font-weight:600;font-size:12px;cursor:pointer;list-style:none;white-space:nowrap}
-.sy-creator .sy-guild-facets .sy-facet>summary::-webkit-details-marker{display:none}
-.sy-creator .sy-guild-facets .sy-facet[open]{flex:1 1 100%}
-.sy-creator .sy-guild-facets .sy-facet[open]>summary{border-bottom:1px solid #33455a}
-.sy-creator .sy-guild-facet-grid{display:flex;flex-wrap:wrap;gap:5px;padding:8px}
-.sy-creator .sy-guild-facet-chip{display:inline-flex;align-items:center;gap:6px;margin:0;padding:5px 9px;font-size:11px;border:1px solid #344457;border-radius:999px;background:#192432;cursor:pointer;white-space:nowrap}
-.sy-creator .sy-guild-facet-chip:has(input:checked){border-color:var(--sy-cyan);background:#143342;color:#aeedff}
-.sy-creator .sy-guild-facet-chip input{appearance:none!important;-webkit-appearance:none!important;width:0!important;height:0!important;margin:0!important;padding:0!important;border:0!important;position:absolute;opacity:0}
-.sy-creator .sy-guild-facet-chip i{opacity:.8}
 .sy-creator .sy-stance-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:var(--sy-role,#5a6b7d);display:inline-block}
 /* cartão de guilda — colorido/dinâmico */
 /* O regulador de miniatura não funcionava em Guildas por causa desta linha: ela vinha
@@ -699,15 +679,7 @@
 .sy-creator .sy-vendor-summary{display:flex;flex-direction:column;gap:12px;margin:12px 0;padding:12px;border:1px solid #2c3a49;border-left:3px solid #4fb5c9;border-radius:8px;background:#111b25}
 .sy-creator .sy-vendor-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 16px}
 .sy-creator .sy-vendor-head span{color:#9fc4d8;font-size:12px}
-.sy-creator .sy-vendor-groups{display:flex;flex-wrap:wrap;gap:12px}
-.sy-creator .sy-vendor-group{display:flex;flex-direction:column;gap:8px;padding:8px 12px;border-left:3px solid var(--sy-region,#3a495b);border-radius:6px;background:#0f1620}
-.sy-creator .sy-vendor-group>strong{font-size:12px;color:#dbe6ef}
-.sy-creator .sy-vendor-places{display:flex;flex-wrap:wrap;gap:8px}
-.sy-creator .sy-vendor-place{display:inline-flex;align-items:center;gap:8px;width:auto;margin:0;padding:4px 12px;font-size:12px}
-.sy-creator .sy-vendor-place b{color:#aeedff}
-.sy-creator .sy-vendor-place.is-empty{opacity:.55}
-.sy-creator .sy-vendor-place.is-empty b{color:#d08048}
-.sy-creator .sy-vendor-place[aria-pressed="true"]{border-color:var(--sy-cyan);background:#173b4b}
+.sy-creator .sy-vendor-groups{display:grid;gap:4px;margin:6px 0 0;padding:0;list-style:none;font-size:12px;color:#c9d7e3}.sy-creator .sy-vendor-groups li{padding-left:8px;border-left:3px solid var(--sy-region,#3a495b)}.sy-creator .sy-vendor-groups b{color:#aeedff}
 /* T30 (13/10/2026) — a regra do cabeçalho do APLICATIVO (`.sy-creator header`: fixo no topo, com
    padding e fundo) vazava para qualquer <header> dentro do conteúdo do painel (Conferência da
    região, ligações e topo do Mapa Imersivo): na rolagem eles ficavam grudados no topo por cima
@@ -776,10 +748,6 @@
 .sy-creator .sy-npc-audit-head span{color:#9fc4d8;font-size:12px}
 .sy-creator .sy-npc-audit-group{display:flex;flex-direction:column;gap:8px}
 .sy-creator .sy-npc-audit-group>span{color:#9fc4d8;font-size:12px}
-.sy-creator .sy-npc-audit-chips{display:flex;flex-wrap:wrap;gap:8px}
-.sy-creator .sy-npc-audit-chip{display:inline-flex;align-items:center;gap:8px;width:auto;margin:0;padding:4px 12px;font-size:12px}
-.sy-creator .sy-npc-audit-chip b{color:#aeedff}
-.sy-creator .sy-npc-audit-chip[aria-pressed="true"]{border-color:#d8ad4c;color:#f2e1b0}
 .sy-creator .sy-npc-audit-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 12px;margin:0;padding:0;list-style:none}
 .sy-creator .sy-npc-audit-list li{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .sy-creator .sy-npc-audit-name{width:auto;margin:0;padding:4px 8px;font-size:12px;text-align:left}
@@ -800,3 +768,8 @@
 .sy-conv-box{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid #2c3a49;border-radius:8px;background:#111b25}
 .sy-conv-box p{margin:0;min-height:48px;font-size:14px}
 .sy-conv-actions{display:flex;justify-content:flex-end;gap:8px}
+
+.sy-creator .sy-npc-audit-pick{display:grid;gap:4px;max-width:420px;margin:8px 0;font-size:11px;color:#aab8c4}.sy-creator .sy-npc-audit-pick select{width:100%;margin:0}
+/* Botões da barra da janela: "font:inherit" dos botões do painel tirava a fonte de ícones (apareciam quadradinhos). */
+.sy-creator .window-header button.header-control{width:32px;height:32px;min-width:32px;padding:0;font-family:var(--fa-family,"Font Awesome 7 Pro","Font Awesome 6 Pro");font-weight:var(--fa-style,900)}
+.sy-creator .sy-npc-role-tabs{align-items:flex-end}.sy-creator .sy-npc-role-tabs button{min-height:38px;margin:0}.sy-creator .sy-npc-rolepick{margin:0}

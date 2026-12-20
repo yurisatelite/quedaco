@@ -197,4 +197,13 @@ Existe um estilo só, no fim de `styles/quedaco-palette.css`. Nenhum outro CSS d
 
 ## Filtros
 
-É proibido mostrar uma parede de chips ou botões para filtrar. Tipo, papel, região e semelhantes ficam em menu ou popover, que mostra quantos filtros estão ativos. A lista fica com o espaço da tela.
+É proibido mostrar uma parede de chips ou botões para filtrar (pedido do Yuri em 19/12/2026: "a PIOR arrumação possível"). A regra:
+
+- **Muitas opções** (tipo, papel, região, facetas): um botão **Filtros** com o número de filtros ativos, que abre um painel com as opções. O componente é um só: `src/filter-popover.mjs` + `styles/filter-popover.css`. Use `filterPopover({id, count, body, clear})` e, se a tela marcar opções sem redesenhar, `refreshFilterCount(caixa)`.
+- **Uma escolha entre várias**: um `<select>` (com `<optgroup>` se houver grupos), não uma fileira de botões.
+- **Poucas opções que mudam a lista inteira** (até uns 5, como as abas "Em jogo / Guardadas"): botões lado a lado continuam valendo.
+- O painel não fecha nem perde foco quando a lista se atualiza (o estado aberto fica no componente), fecha com Esc e com clique fora, e funciona só com o teclado (botão com `aria-expanded`, painel com `role="dialog"`).
+- Selos informativos curtos dentro de um cartão podem ficar. Selo que o usuário clica para filtrar não pode.
+- A lista fica com o espaço ganho. "Limpar filtros" aparece quando há filtro ativo.
+
+Onde já está aplicado: calculadora de batalha (Tipo, Papel, fichas completas, NPCs da campanha), aba Monstros e aba Guildas (facetas), aba NPCs (Tipo de pessoa em menu; os locais com vendedor viraram texto, o filtro é o menu Local), auditoria de NPCs (menu "Ver NPCs com").

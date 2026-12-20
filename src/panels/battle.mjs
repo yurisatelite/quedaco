@@ -2,6 +2,7 @@ import { HIERARCHIES, DIFFICULTIES, partyLevel, encounterBudget, encounterCost, 
 import { BATTLES, filterCreatures, suggestEncounters, alternativesFor, pressureScore } from '../battle-generator.mjs';
 import { estimate, judge, simulate, explain, PRESSURE, PRESSURE_ORDER, EFFICIENCY } from '../battle-model.mjs';
 import { buildBaseline, prepareEnemies, assessQuality } from '../battle-data.mjs';
+import { filterPopover, installFilterPopovers, captureFilterFocus, restoreFilterFocus } from '../filter-popover.mjs';
 import { BATTLE_ID, BATTLE_KEY, heroFrom, creatureFrom, loadCreatures, placementPlan, placeEncounter, startCombat } from '../battle-foundry.mjs';
 
 const e = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -11,7 +12,7 @@ const icon = name => `<i class="fa-solid ${name}" aria-hidden="true"></i>`;
 const label = entry => game.i18n.localize(entry?.label ?? entry ?? '');
 const creatureTypes = () => SYSTEM.creatures ?? SYSTEM.creatureTypes ?? {};
 const archetypes = () => SYSTEM.archetypes ?? SYSTEM.archetype ?? {};
-const ACTIONS = ['party', 'tokens', 'drop', 'difficulty', 'battle', 'type', 'role', 'suggest', 'use', 'qty', 'remove', 'clear', 'add', 'swap', 'doswap', 'sheet', 'place', 'fight', 'save', 'load', 'forget', 'more', 'simulate'];
+const ACTIONS = ['party', 'tokens', 'drop', 'difficulty', 'battle', 'suggest', 'use', 'qty', 'remove', 'clear', 'add', 'swap', 'doswap', 'sheet', 'place', 'fight', 'save', 'load', 'forget', 'more', 'clearfilters', 'simulate'];
 
 export class BattleApp extends foundry.applications.api.ApplicationV2 {
   static DEFAULT_OPTIONS = {
@@ -31,35 +32,85 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
 
   get level() { return partyLevel(this.state.party.map(p => p.level)); }
   get budget() { return this.state.party.length ? encounterBudget(this.level, this.state.party.length, this.state.difficulty) : null; }
+  /** Quantos filtros do painel "Filtros" fogem do padrão (padrão: só fichas completas, sem NPCs da campanha). */
+  get activeFilters() { const s = this.state; return s.types.length + s.roles.length + (s.ready ? 0 : 1) + (s.people ? 1 : 0); }
+
+  #poolMemo = null;
   get pool() {
-    const s = this.state;
-    return filterCreatures(this.creatures ?? [], { types: s.types, archetypes: s.roles, minND: s.minND, maxND: s.maxND, query: s.query, onlyReady: s.ready, includePeople: s.people });
+    const s = this.state, key = JSON.stringify([s.types, s.roles, s.minND, s.maxND, s.query, s.ready, s.people]);
+    if (this.#poolMemo?.key === key && this.#poolMemo.from === this.creatures) return this.#poolMemo.value;
+    const value = filterCreatures(this.creatures ?? [], { types: s.types, archetypes: s.roles, minND: s.minND, maxND: s.maxND, query: s.query, onlyReady: s.ready, includePeople: s.people });
+    this.#poolMemo = { key, from: this.creatures, value };
+    return value;
+  }
+  #countsMemo = null;
+  get typeCounts() {
+    if (this.#countsMemo?.from !== this.creatures) {
+      const counts = {};
+      for (const c of this.creatures ?? []) counts[c.type] = (counts[c.type] ?? 0) + 1;
+      this.#countsMemo = { from: this.creatures, value: counts };
+    }
+    return this.#countsMemo.value;
   }
 
   /** Grupo que entra na conta (só quem tem ficha legível) e a estimativa do combate atual. */
+  #analysis = new Map();
   analyze(rows = this.state.rows) {
-    const s = this.state, partyOk = s.party.filter(p => p.complete);
+    const s = this.state, key = [s.efficiency, s.party.map(p => `${p.uuid}:${p.level}:${p.complete}`).join(','), rows.map(r => `${r.uuid}:${r.quantity}`).join(',')].join('|');
+    const hit = this.#analysis.get(key);
+    if (hit && hit.base === this.baseline) return hit.value;
+    const partyOk = s.party.filter(p => p.complete);
     const prepared = prepareEnemies(rows, this.baseline);
     const result = partyOk.length && prepared.enemies.length ? judge(partyOk, prepared.enemies, { efficiency: s.efficiency }) : null;
     const partyIssues = s.party.filter(p => !p.complete).map(p => ({ name: p.name, issues: p.issues }));
-    return { prepared, result, quality: assessQuality({ filled: prepared.filled, excluded: prepared.excluded, partyIssues }), partyOk };
+    const value = { prepared, result, quality: assessQuality({ filled: prepared.filled, excluded: prepared.excluded, partyIssues }), partyOk };
+    if (this.#analysis.size > 60) this.#analysis.clear();
+    this.#analysis.set(key, { base: this.baseline, value });
+    return value;
   }
 
   async _prepareContext() {
-    if (!this.creatures) {
-      const { creatures, failures } = await loadCreatures();
-      this.creatures = creatures; this.baseline = buildBaseline(creatures);
-      if (failures.length) ui.notifications.warn(`${failures.length} fichas não puderam ser lidas e ficaram de fora.`);
+    if (!this.creatures && !this.loading) {
+      // Não segura a abertura da janela: ela aparece na hora e a lista chega quando terminar de ler.
+      this.loading = loadCreatures().then(({ creatures, failures }) => {
+        this.creatures = creatures; this.baseline = buildBaseline(creatures);
+        if (failures.length) ui.notifications.warn(`${failures.length} fichas não puderam ser lidas e ficaram de fora.`);
+      }).catch(error => { console.error(BATTLE_ID, error); ui.notifications.error(error.message); this.creatures = []; this.baseline = buildBaseline([]); })
+        .finally(() => { this.loading = null; this.render(); });
     }
     return {};
   }
 
-  async _renderHTML() { return `<div class="bt">${this.#partyPanel()}${this.#setupPanel()}${this.#resultPanel()}</div>`; }
+  async _renderHTML() {
+    if (!this.creatures) return `<div class="bt"><p class="bt-loading">${icon('fa-spinner fa-spin')} Lendo as fichas das criaturas…</p></div>`;
+    return `<div class="bt">${this.#partyPanel()}${this.#setupPanel()}${this.#resultPanel()}</div>`;
+  }
+
+  /** Troca só o pedaço da tela que mudou, para não refazer imagens e listas à toa. */
+  #refresh(part) {
+    const root = this.element?.querySelector('.bt');
+    if (!root || !this.creatures) return this.render();
+    if (part === 'list') {
+      const box = root.querySelector('.bt-results');
+      if (!box) return this.render();
+      box.innerHTML = this.#resultsBlock();
+      const bar = root.querySelector('.bt-fbar');
+      if (bar) { const focus = captureFilterFocus(); bar.innerHTML = this.#filterBar(); restoreFilterFocus(bar, focus); }
+    } else if (part === 'result') {
+      const col = root.querySelector('.bt-result');
+      if (!col) return this.render();
+      const scroll = [...col.querySelectorAll('[data-scroll]')].map(x => [x.dataset.scroll, x.scrollTop]);
+      col.outerHTML = this.#resultPanel();
+      for (const [key, top] of scroll) { const el = root.querySelector(`.bt-result [data-scroll="${key}"]`); if (el) el.scrollTop = top; }
+    } else return this.render();
+  }
 
   _replaceHTML(html, content) {
     const scroll = [...content.querySelectorAll('[data-scroll]')].map(x => [x.dataset.scroll, x.scrollTop]);
     const focus = content.querySelector(':focus')?.name;
+    const popoverFocus = captureFilterFocus();
     content.innerHTML = html;
+    restoreFilterFocus(content, popoverFocus);
     for (const [key, top] of scroll) { const el = content.querySelector(`[data-scroll="${key}"]`); if (el) el.scrollTop = top; }
     if (focus) { const el = [...content.querySelectorAll('input')].find(x => x.name === focus); el?.focus(); if (el?.type === 'search') el.setSelectionRange(el.value.length, el.value.length); }
   }
@@ -80,33 +131,44 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
         <label class="bt-eff" data-tooltip="${e(EFFICIENCY[this.state.efficiency].hint)}">Estilo do grupo <select name="efficiency">${efficiency}</select></label></footer></section>`;
   }
 
+  #resultsBlock() {
+    const s = this.state, pool = this.pool, shown = pool.slice(0, s.limit);
+    const list = shown.map(c => `<li draggable="true" data-uuid="${e(c.uuid)}"><img src="${e(c.img)}" alt="" loading="lazy" decoding="async" width="32" height="32">
+      <span class="bt-who"><button type="button" class="bt-name" data-action="sheet" data-id="${e(c.uuid)}">${e(c.name)}</button><small>${HIERARCHIES[c.hierarchy] ?? ''}, ND ${c.nd}${c.complete ? '' : ` <span class="bt-warn" data-tooltip="${e(c.issues.map(i => i.label).join('; '))}">${icon('fa-triangle-exclamation')}</span>`}</small></span>
+      <span>${n(creatureXP(c.nd, c.hierarchy))} XP</span>
+      <button type="button" class="bt-add" data-action="add" data-id="${e(c.uuid)}" aria-label="Adicionar ${e(c.name)}">${icon('fa-plus')}</button></li>`).join('');
+    return `<p class="bt-count">${pool.length} de ${this.creatures.length} criaturas</p>
+      <ul class="bt-list">${list}</ul>
+      ${pool.length > shown.length ? `<button type="button" class="bt-more" data-action="more">Mostrar mais ${Math.min(40, pool.length - shown.length)}</button>` : ''}`;
+  }
+
+  #filterBar() {
+    const s = this.state, counts = this.typeCounts;
+    const pick = (name, all, entries, current) => `<select name="${name}" aria-label="${all}"><option value="">${all}</option>${entries.map(([k, text]) => `<option value="${e(k)}" ${current === k ? 'selected' : ''}>${e(text)}</option>`).join('')}</select>`;
+    return `${filterPopover({ id: 'battle', count: this.activeFilters, body: `
+          <label class="sy-fpop-field">Tipo de criatura${pick('type', 'Todos os tipos', Object.entries(creatureTypes()).filter(([k]) => counts[k]).map(([k, v]) => [k, `${label(v)} (${counts[k]})`]), s.types[0])}</label>
+          <label class="sy-fpop-field">Papel${pick('role', 'Todos os papéis', Object.entries(archetypes()).map(([k, v]) => [k, label(v)]), s.roles[0])}</label>
+          <label data-tooltip="Esconde fichas sem vida ou sem nenhum ataque com dano. As sugestões só usam fichas completas."><input type="checkbox" name="ready" ${s.ready ? 'checked' : ''}> Só fichas completas</label>
+          <label data-tooltip="Pessoas cadastradas no QUEDAÇO (NPCs da campanha) ficam de fora por padrão."><input type="checkbox" name="people" ${s.people ? 'checked' : ''}> Incluir NPCs da campanha</label>` })}
+      ${this.activeFilters || s.query || s.minND > 1 || s.maxND < MAX_ND ? '<button type="button" class="bt-link" data-action="clearfilters">Limpar filtros</button>' : ''}`;
+  }
+
   #setupPanel() {
-    const s = this.state, counts = {}, pool = this.pool, shown = pool.slice(0, s.limit);
-    for (const c of this.creatures ?? []) counts[c.type] = (counts[c.type] ?? 0) + 1;
-    const chip = (action, id, text, on) => `<button type="button" class="bt-chip" data-action="${action}" data-id="${e(id)}" aria-pressed="${on}">${e(text)}</button>`;
+    const s = this.state;
     const difficulties = Object.values(DIFFICULTIES).map(d => {
       const b = s.party.length ? encounterBudget(this.level, s.party.length, d.id) : null;
       return `<button type="button" class="bt-diff bt-${d.id}" data-action="difficulty" data-id="${d.id}" aria-pressed="${s.difficulty === d.id}" data-tooltip="${e(d.hint)}"><b>${d.label}</b><span>${b ? `ND ${b.nd}, ${n(b.budget)} XP` : 'sem grupo'}</span></button>`;
     }).join('');
     const battles = Object.values(BATTLES).map(b => `<button type="button" data-action="battle" data-id="${b.id}" aria-pressed="${s.battle === b.id}" data-tooltip="${e(b.hint)}">${icon(b.icon)}<span>${b.label}</span></button>`).join('');
-    const list = shown.map(c => `<li draggable="true" data-uuid="${e(c.uuid)}"><img src="${e(c.img)}" alt="" loading="lazy">
-      <span class="bt-who"><button type="button" class="bt-name" data-action="sheet" data-id="${e(c.uuid)}">${e(c.name)}</button><small>${HIERARCHIES[c.hierarchy] ?? ''}, ND ${c.nd}${c.complete ? '' : ` <span class="bt-warn" data-tooltip="${e(c.issues.map(i => i.label).join('; '))}">${icon('fa-triangle-exclamation')}</span>`}</small></span>
-      <span>${n(creatureXP(c.nd, c.hierarchy))} XP</span>
-      <button type="button" class="bt-add" data-action="add" data-id="${e(c.uuid)}" aria-label="Adicionar ${e(c.name)}">${icon('fa-plus')}</button></li>`).join('');
     return `<section class="bt-col bt-setup"><div class="bt-scroll" data-scroll="setup">
       <h2>Dificuldade</h2><div class="bt-diffs">${difficulties}</div>
       <h2>Tipo de combate</h2><div class="bt-battles">${battles}</div>
       <h2>Monstros</h2>
-      <div class="bt-chips">${Object.entries(creatureTypes()).filter(([k]) => counts[k]).map(([k, v]) => chip('type', k, `${label(v)} ${counts[k]}`, s.types.includes(k))).join('')}</div>
-      <div class="bt-chips bt-roles">${Object.entries(archetypes()).map(([k, v]) => chip('role', k, label(v), s.roles.includes(k))).join('')}</div>
       <div class="bt-filters"><input type="search" name="query" placeholder="Buscar criatura" value="${e(s.query)}" aria-label="Buscar criatura">
         <label>ND de <input type="number" name="minND" min="1" max="${MAX_ND}" value="${s.minND}"></label>
         <label>até <input type="number" name="maxND" min="1" max="${MAX_ND}" value="${s.maxND}"></label>
-        <label class="bt-check" data-tooltip="Esconde fichas sem vida ou sem nenhum ataque com dano. As sugestões só usam fichas completas."><input type="checkbox" name="ready" ${s.ready ? 'checked' : ''}> Só fichas completas</label>
-        <label class="bt-check" data-tooltip="Pessoas cadastradas no QUEDAÇO (NPCs da campanha) ficam de fora por padrão."><input type="checkbox" name="people" ${s.people ? 'checked' : ''}> Incluir NPCs da campanha</label></div>
-      <p class="bt-count">${pool.length} de ${this.creatures.length} criaturas</p>
-      <ul class="bt-list">${list}</ul>
-      ${pool.length > shown.length ? `<button type="button" class="bt-more" data-action="more">Mostrar mais ${Math.min(40, pool.length - shown.length)}</button>` : ''}</div>
+        <span class="bt-fbar">${this.#filterBar()}</span></div>
+      <div class="bt-results">${this.#resultsBlock()}</div></div>
       <footer><button type="button" class="bt-primary" data-action="suggest" ${s.party.length ? '' : 'disabled'}>${icon('fa-wand-magic-sparkles')} ${s.options.length ? 'Sugerir outros' : 'Sugerir combates'}</button></footer></section>`;
   }
 
@@ -164,6 +226,7 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
 
   _attachFrameListeners() {
     super._attachFrameListeners();
+    installFilterPopovers();
     const root = this.element, zones = () => root.querySelectorAll('[data-dropzone]');
     root.addEventListener('dragstart', event => {
       const row = event.target.closest?.('li[data-uuid]');
@@ -198,11 +261,13 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
       if (s.query === input.value) return;
       s.query = input.value; s.limit = 40;
     } else if (input.name === 'minND' || input.name === 'maxND') s[input.name] = bounded(MAX_ND);
+    else if (input.name === 'type') { s.types = input.value ? [input.value] : []; s.limit = 40; }
+    else if (input.name === 'role') { s.roles = input.value ? [input.value] : []; s.limit = 40; }
     else if (input.name === 'ready') s.ready = input.checked;
     else if (input.name === 'people') { s.people = input.checked; s.limit = 40; }
     else if (input.name === 'efficiency') { s.efficiency = EFFICIENCY[input.value] ? input.value : 'standard'; s.options = []; s.sim = null; }
     else return;
-    this.render();
+    this.#refresh(['query', 'minND', 'maxND', 'type', 'role', 'ready', 'people'].includes(input.name) ? 'list' : 'all');
   }
 
   /** Personagem vai para o grupo, criatura vai para o combate, pasta entra inteira. */
@@ -211,7 +276,7 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
     const doc = await fromUuid(data.uuid);
     if (data.type === 'Folder') for (const actor of [...(doc?.contents ?? [])]) this.take(actor);
     else this.take(doc?.actor ?? doc);
-    return this.render();
+    return this.#refresh(data.type === 'Actor' && (doc?.actor ?? doc)?.type === 'npc' ? 'result' : 'all');
   }
 
   take(actor) {
@@ -230,7 +295,6 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
     if (row) row.quantity++; else this.state.rows.push({ ...creature, quantity: 1 });
   }
 
-  #toggle(list, id) { const i = list.indexOf(id); if (i < 0) list.push(id); else list.splice(i, 1); this.state.limit = 40; }
 
   /** Sugere usando o orçamento do livro e reordena pelas fichas. Só fichas completas entram. */
   suggest() {
@@ -261,9 +325,8 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
       case 'drop': s.party = s.party.filter(p => p.uuid !== id); s.options = []; break;
       case 'difficulty': s.difficulty = id; s.options = []; break;
       case 'battle': s.battle = id; s.options = []; break;
-      case 'type': this.#toggle(s.types, id); break;
-      case 'role': this.#toggle(s.roles, id); break;
       case 'more': s.limit += 40; break;
+      case 'clearfilters': Object.assign(s, { types: [], roles: [], query: '', minND: 1, maxND: MAX_ND, ready: true, people: false, limit: 40 }); break;
       case 'suggest':
         s.options = this.suggest();
         if (s.options.length) s.rows = copy(s.options[0]);
@@ -335,6 +398,6 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
         break;
       }
     }
-    return this.render();
+    return this.#refresh(action === 'more' ? 'list' : ['add', 'qty', 'remove', 'swap', 'doswap', 'use', 'clear', 'simulate'].includes(action) ? 'result' : 'all');
   }
 }
