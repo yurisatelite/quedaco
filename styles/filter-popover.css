@@ -14,3 +14,4 @@
 .sy-fpop .sy-fpop-field{display:grid;gap:4px;font-size:11px;color:var(--qd-muted,#9fb2c2)}
 .sy-fpop .sy-fpop-clear{justify-self:start;padding:4px 10px;font-size:12px}
 @media(max-width:560px){.sy-fpop .sy-fpop-panel{position:static;width:auto;max-height:none;margin-top:6px}}
+.sy-fpop .sy-fpop-panel select{height:36px;padding:0 10px;border:1px solid var(--qd-line,#3a4a5c);border-radius:8px;background:var(--qd-bg,#11151c);color:var(--qd-text,#dbe6ef)}
