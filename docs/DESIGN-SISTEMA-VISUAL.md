@@ -207,3 +207,13 @@ Existe um estilo só, no fim de `styles/quedaco-palette.css`. Nenhum outro CSS d
 - A lista fica com o espaço ganho. "Limpar filtros" aparece quando há filtro ativo.
 
 Onde já está aplicado: calculadora de batalha (Tipo, Papel, fichas completas, NPCs da campanha), aba Monstros e aba Guildas (facetas), aba NPCs (Tipo de pessoa em menu; os locais com vendedor viraram texto, o filtro é o menu Local), auditoria de NPCs (menu "Ver NPCs com").
+
+## Painel compacto (20/12/2026)
+
+Menos texto e caixas menores. Regras:
+
+- Uma barra só no topo (logo e abas). O título da aba fica apenas para leitor de tela.
+- Busca, filtros e tamanho dos cartões na mesma linha. Ferramenta rara vai no menu **Ferramentas**, fechado.
+- Cartão não mostra selo que se repete em todos (ex.: "Encontrado"); só o que pede atenção.
+- Explicação longa não entra na tela. Uma frase curta, ou nada.
+- A aba **Início** resume a mesa; número em laranja é o que falta fazer.

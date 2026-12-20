@@ -174,23 +174,31 @@ compêndios falsos e não comprovam o conteúdo real de todas as escolhas.
 | Macro (antes da T4 existir na tela) | `.local/guildas-em-jogo.js` |
 | Testes | [guilds.test.mjs](../tests/guilds.test.mjs) — cobre os casos de proteção da P.I.P.I. |
 
-## Mapa Imersivo (mapa, atlas de cenas, teletransporte, cena ativa)
+## Mapa de Opath
 
-Nome dado pelo Yuri em 17/09/2026. Funcionalidade grande, em andamento — tem doc próprio
-de progresso, não repita aqui: **[PROGRESSO-MAPA-IMERSIVO.md](PROGRESSO-MAPA-IMERSIVO.md)**.
-Atalho pra achar código (22/09/2026):
+O Mapa Imersivo (quebra-cabeça, banco de mapas, passagens automáticas) foi **removido em 20/12/2026** a pedido da Mestra. Ficou o mapa geográfico. O setting `sceneAtlas` continua registrado só para leitura: `world-catalog.mjs: getMapLinks` usa a lista antiga de cena por local (Explorador).
 
 | Peça | Onde |
 |---|---|
-| Dado puro do atlas (hierarquia, arestas, posição das caixas) | [scene-atlas.mjs](../src/scene-atlas.mjs) — `buildSceneAtlasTree`, `resolveSceneLocality`; `atlas.layout[regionId]['place:x'|'scene:y'|'region:z']={x,y}` em pixels, gravado por `setAtlasLayoutPosition` |
-| Quebra-cabeça por região (arranjo inicial, linhas, portais pra fora) | `scene-atlas.mjs: buildRegionPuzzle` (dado) → `panels/mapa-imersivo.mjs` (tela) → `app.mjs: _bindPuzzle` (arrastar caixa = grava posição; arrastar cena da bandeja pra uma caixa = `dropAtlasScene`) |
-| Banco de mapas e seleção visual | [map-bank.mjs](../src/map-bank.mjs) (fontes, 48 recomendações, saídas planejadas); [BANCO-DE-MAPAS.md](BANCO-DE-MAPAS.md) (catálogo); `panels/mapa-imersivo.mjs: renderAtlasPuzzle` (cartões e prévia); `app.mjs` (FilePicker e aplicação). O botão **Registrar fundos das cenas vinculadas** lê somente o `background.src` real de cenas já ligadas à localidade e grava os caminhos marcados no banco, sem criar, editar ou mover Scenes. |
-| Criar cenas com mapas escolhidos | `scene-atlas.mjs: missingPlaceScenePlan` (plano puro); `library.mjs: setMapBankFile, missingMappedScenes, createMappedScenes` (setting, prévia, Scene.create e save único no atlas) |
-| Lista (árvore de `<details>`) | `library.mjs: renderSceneAtlas` com `state.atlasView='list'`; acordeões lembram estado em `state.atlasOpen` via evento `toggle` em `app.mjs` |
-| ~~Aba Cena Atual~~ | **Removida em 13/10/2026 (T29).** Sobraram os auxiliares puros `scene-atlas.mjs: sceneNeighborhood, regionLocalityTree` (testados, sem uso na tela) e o CSS `.sy-active-scene*`, `.sy-npc-tree*` — limpar quando mexer ali. |
-| World Explorer (módulo de terceiros) | [world-explorer.mjs](../src/world-explorer.mjs) — tudo blindado; `library.mjs: explorationButton`. Formato do dado dele: `docs/REFERENCIA-SKYFALL.md`, seção "Módulos de terceiros" |
-| Hooks | `main.mjs`: `canvasReady` (re-render), `deleteScene` (limpa entrada e posição), `updateScene` (pergunta ao ativar) |
-| Testes | [scene-atlas.test.mjs](../tests/scene-atlas.test.mjs), [world-explorer.test.mjs](../tests/world-explorer.test.mjs), `library.test.mjs` ("quebra-cabeça do Mapa Imersivo", "painel da cena ativa") |
+| Tela, pan/zoom, pinos, camadas | `library.mjs: renderMap, renderMapGeographic, renderDynamicMap`; conta em [map-view.mjs](../src/map-view.mjs); `app.mjs: _bindMap` |
+| Vincular cena a local ou região | `library.mjs: scenePicker, regionScenePicker` |
+| Camadas de locais e dossiê da região | [atlas.mjs](../src/atlas.mjs) |
+
+## Missões (registro próprio)
+
+| Peça | Onde |
+|---|---|
+| Regra, permissão, importação do Forien, ponte para o Campanhas | [quests.mjs](../src/quests.mjs): `QuestLog, questBridge`. Cada missão é um Diário em `flags.quedaco.quest`; quem vê é a permissão do Diário |
+| Telas (lista, aberta, editor) | [panels/quests.mjs](../src/panels/quests.mjs) |
+| Janela do jogador e botão de pergaminho | [quests-bootstrap.mjs](../src/quests-bootstrap.mjs); API `openQuestLog(id)` |
+| Testes | [quests.test.mjs](../tests/quests.test.mjs) |
+
+## Início e visual compacto
+
+| Peça | Onde |
+|---|---|
+| Resumo da mesa | [panels/inicio.mjs](../src/panels/inicio.mjs) |
+| Barra única, caixas menores | [compact.css](../styles/compact.css), carregado depois de `library.css` |
 
 ## Monstros (catálogo do livro + importados de outros jogos)
 
@@ -281,11 +289,11 @@ Contrato e roteiro em [CADASTROS-COMPARTILHADOS.md](CADASTROS-COMPARTILHADOS.md)
 | Catálogo público agregado, validação, revisão, aliases, perfis ambientais | src/world-catalog.mjs — baseWorldCatalog, updateCatalogRecord, createWorldCatalogService |
 | Editor da Mestra, salvo apenas por botão | src/panels/world-catalog.mjs — openWorldCatalogEditor, botão na aba Módulos |
 | API de descoberta | main.mjs — family é string; objeto passa a familyRegistry; capability worldCatalog |
-| Integração no painel | library.mjs — catalogRegions/catalogPlaces; panels/mapa-imersivo.mjs |
+| Integração no painel | library.mjs — catalogRegions/catalogPlaces; painel |
 | Sincronização | setting worldCatalog → quedaco:catalog-updated |
 | Testes | tests/world-catalog.test.mjs; DOM falso do editor em .local/verify-catalog-editor.mjs |
 
-Localidades personalizadas entram no Mapa Imersivo e nos seletores. O foco reversível de Thur Thur continua respeitado. O novo cadastro amplia metadados; não cria Actors, Scenes ou dados dos satélites automaticamente.
+Localidades personalizadas entram nos seletores. O foco reversível de Thur Thur continua respeitado. O novo cadastro amplia metadados; não cria Actors, Scenes ou dados dos satélites automaticamente.
 
 ## Revisão visual / teste de layout (15/10/2026)
 

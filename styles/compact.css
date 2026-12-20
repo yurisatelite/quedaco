@@ -1,0 +1,114 @@
+/* Painel compacto (20/12/2026): menos texto e caixas menores. Carrega depois de library.css.
+   Regra: cabeçalho numa linha só, título da aba só para leitor de tela (a aba já diz onde se está),
+   ajuda longa recolhida e cartão sem selo que se repete em todos. */
+.sy-creator .sy-topbar{display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:6px 12px;border-bottom:1px solid var(--sy-line)}
+.sy-creator .sy-topbar>img{height:26px;width:auto;flex:0 0 auto;border:0}
+.sy-creator .sy-topbar .sy-area-nav{position:static;flex:1 1 auto;min-width:0;padding:0;border:0;gap:4px;background:none;overflow-x:auto}
+.sy-creator .sy-topbar .sy-area-nav button{padding:5px 9px;font-size:12px;gap:6px}
+.sy-creator .sy-library{padding:12px 16px}
+.sy-creator .sy-library>h2{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sy-creator .sy-library h3{font-size:15px;margin:4px 0}
+.sy-creator .sy-library h4{font-size:13px;margin:8px 0 4px}
+.sy-creator .sy-library p{margin:4px 0;line-height:1.4}
+.sy-creator .sy-note{padding:2px 0 2px 8px;border-left-width:2px;background:none;color:#a9bccb;font-size:12px}
+.sy-creator .sy-library-deferred{padding:10px 12px;margin-top:8px;font-size:13px}
+.sy-creator .sy-library button{padding:6px 10px;font-size:12px}
+.sy-creator .sy-library input:not([type=checkbox]):not([type=radio]):not([type=range]),.sy-creator .sy-library select,.sy-creator .sy-library textarea{padding:6px 8px;margin-top:3px;font-size:13px}
+.sy-creator .sy-library label{margin-bottom:6px;font-size:12px}
+
+/* busca, filtros e tamanho na mesma linha */
+.sy-creator .sy-panel-header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 10px;margin:0 0 10px}
+.sy-creator .sy-panel-header-top{gap:6px;flex:0 1 auto}
+.sy-creator .sy-panel-search>strong,.sy-creator .sy-panel-filter>strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sy-creator .sy-panel-search{flex:1 1 260px}
+.sy-creator .sy-panel-search>div{align-items:center;flex-wrap:nowrap;flex:1 1 200px;gap:8px}
+.sy-creator .sy-panel-search-input{flex:1 1 160px}
+.sy-creator .sy-panel-search .sy-library-count{min-width:0;white-space:nowrap;font-size:11px}
+.sy-creator .sy-panel-filter{flex:0 1 auto}
+.sy-creator .sy-panel-filter>div{align-items:center;gap:8px;flex:0 1 auto}
+.sy-creator .sy-panel-filter .sy-card-size{margin:0}
+.sy-creator .sy-panel-filter .sy-card-size label{margin:0}
+.sy-creator .sy-card-size-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sy-creator .sy-card-size input[type="range"]{width:84px}
+.sy-creator .sy-npc-role-tabs button{min-height:32px;padding:4px 8px}
+.sy-creator .sy-npc-rolepick{min-width:150px}.sy-creator .sy-npc-rolepick>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sy-creator .sy-npc-place{margin:0}.sy-creator .sy-npc-place select{margin:0;min-width:150px}
+.sy-creator .sy-npc-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sy-creator .sy-npc-more .sy-npc-level-range{grid-column:1/-1;display:flex;gap:8px;align-items:end}
+
+/* ferramentas recolhidas */
+.sy-creator .sy-tools-menu{margin:0 0 8px;border:0;background:none;padding:0}
+.sy-creator .sy-tools-menu>summary{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid #35485c;border-radius:7px;background:#1a222d;color:#cfe0ee;font-size:12px;cursor:pointer;list-style:none}
+.sy-creator .sy-tools-menu>summary::-webkit-details-marker{display:none}
+.sy-creator .sy-tools-menu[open]>summary{border-color:var(--sy-cyan);color:#aeedff}
+.sy-creator .sy-tools-menu>.sy-library-toolbar{padding:8px;border:1px solid #2c3a49;border-radius:8px;background:#111b25}
+
+/* cartões */
+.sy-creator .sy-library-grid{gap:8px}
+.sy-creator .sy-card-heading{padding:7px 9px;gap:6px}
+.sy-creator .sy-card-heading strong{margin:0;font-size:13px;line-height:1.25}
+.sy-creator .sy-card-heading small{font-size:11px}
+.sy-creator .sy-monster-grid .sy-card-figure-full{height:calc(var(--sy-card,200px) * .62)}
+.sy-creator .sy-library-body{padding:8px 10px}
+.sy-creator .sy-library-status{flex:0 0 auto;font-size:10px}
+.sy-creator .sy-library-chips span{padding:2px 7px;font-size:11px}
+/* cartão aberto ocupa a linha inteira, com a imagem ao lado: não deixa buraco na grade */
+.sy-creator .sy-monster-grid>details[open]{grid-column:1/-1;display:block}
+.sy-creator .sy-monster-grid>details[open]>summary{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center}
+.sy-creator .sy-monster-grid>details[open]>summary>.sy-card-figure-full{height:96px}
+.sy-creator .sy-monster-grid>details[open]>.sy-library-body{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.sy-creator .sy-monster-grid>details[open] .sy-monster-locality[open]{flex:1 1 100%}
+
+/* início */
+.sy-creator .sy-home-line{color:#a9bccb;font-size:12px;margin:0 0 8px}
+.sy-creator .sy-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.sy-creator .sy-tiles .sy-tile{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:center;padding:10px 12px;text-align:left;border-color:#2c3a49;background:#151d27}
+.sy-creator .sy-tile i{font-size:16px;color:#7fb9cc}
+.sy-creator .sy-tile strong{margin:0;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.sy-creator .sy-tile span{grid-column:1/-1;font-size:12px;color:#dbe6ef}
+.sy-creator .sy-tile small{grid-column:1/-1;font-size:11px;font-weight:500}
+.sy-creator .sy-tile.is-warn small{color:#f2b98a}
+.sy-creator .sy-tiles .sy-tile:hover{border-color:var(--sy-cyan)}
+.sy-creator .sy-home-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;margin-top:8px}
+.sy-creator .sy-home-cols>section{padding:10px 12px;border:1px solid #2c3a49;border-radius:8px;background:#111b25}
+.sy-creator .sy-home-cols>section>button{width:auto}
+.sy-creator .sy-home-list{list-style:none;margin:6px 0;padding:0;display:grid;gap:4px}
+.sy-creator .sy-home-list button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left}
+.sy-creator .sy-home-list strong{margin:0;font-size:12px}
+.sy-creator .sy-home-empty{color:#a9bccb;font-size:12px}
+.sy-creator .sy-tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.sy-creator .sy-tools button{display:inline-flex;align-items:center;gap:6px;width:auto}
+
+/* missões */
+.sy-creator .sy-quest-bar{align-items:flex-end;margin:0 0 8px}
+.sy-creator .sy-quest-status{display:inline-flex;align-items:center;gap:6px;margin:0}.sy-creator .sy-quest-status select{width:auto;margin:0}
+.sy-creator .sy-quest-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.sy-creator .sy-quest-card>.sy-card-figure-full{height:110px}.sy-creator .sy-quest-card>.sy-card-figure-full img{object-fit:cover;object-position:50% 25%}
+.sy-creator .sy-quest-objectives{margin:6px 0}
+.sy-creator .sy-quest-objectives li{align-items:center;padding:3px 6px}
+.sy-creator .sy-quest-objectives em{font-style:normal;flex:1}
+.sy-creator .sy-quest-objectives .sy-quest-mark{flex:0 0 24px;width:24px;height:24px;padding:0;line-height:1}
+.sy-creator .sy-quest-detail>.sy-card-figure-full{height:180px}
+.sy-creator .sy-quest-rewards{margin:4px 0;padding-left:18px}
+.sy-creator .sy-quest-import{margin:0 0 8px;padding:8px 10px;border:1px solid #a5762f;border-radius:8px;background:#1d1a15}.sy-creator .sy-quest-import button{width:auto}
+.sy-creator .sy-quest-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 10px}
+.sy-creator .sy-quest-image{display:flex;gap:6px;align-items:center}.sy-creator .sy-quest-image input{flex:1}.sy-creator .sy-quest-image button{width:auto;margin:3px 0 0}
+.sy-creator .sy-quest-row{display:flex;gap:8px;align-items:center;margin-bottom:4px}.sy-creator .sy-quest-row>input{flex:1 1 200px}.sy-creator .sy-quest-row>select{flex:0 0 110px}.sy-creator .sy-quest-row>label{flex:0 0 auto;margin:0}
+.sy-creator .sy-quest-editor>button{width:auto}
+.sy-creator .sy-quest-players{display:flex;flex-wrap:wrap;gap:4px 14px;border:1px solid #2c3a49;border-radius:8px;padding:6px 10px;margin:0 0 6px}.sy-creator .sy-quest-players[hidden]{display:none}.sy-creator .sy-quest-players label{margin:0}
+
+/* alinhamento fino */
+.sy-creator .sy-library h4{font-family:inherit;font-weight:600;color:#9fc4d8}
+.sy-creator .sy-panel-header{align-items:center}
+.sy-creator .sy-panel-header :is(select,input:not([type=range]),button),.sy-creator .sy-quest-bar :is(select,button),.sy-creator .sy-quest-detail>.sy-library-share-row :is(select,button){margin:0;min-height:32px}
+.sy-creator .sy-panel-header .sy-npc-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;padding:0;border:0}
+.sy-creator .sy-panel-header .sy-npc-bulk-menu{margin:0}.sy-creator .sy-panel-header .sy-npc-bulk-menu>summary{padding:6px 10px;font-size:12px}
+.sy-creator .sy-npc-role-tabs,.sy-creator .sy-quest-bar,.sy-creator .sy-quest-detail>.sy-library-share-row{align-items:center}
+.sy-creator .sy-npc-more>label{display:block;margin:0;text-align:left;min-width:0}.sy-creator .sy-npc-more>label select{width:100%;margin:3px 0 0;min-width:0}
+.sy-creator .sy-npc-more .sy-npc-level-range{align-items:center;border:0;margin:0;padding:0}.sy-creator .sy-npc-more .sy-npc-level-range input{width:64px}
+.sy-creator .sy-monster-grid>details[open]>.sy-library-body>*{margin:0}.sy-creator .sy-monster-grid>details[open] .sy-origin-badge{align-self:center}
+.sy-creator .sy-monster-grid .sy-monster-locality{padding:6px 10px;margin:0}
+.sy-creator .sy-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px;align-items:start}
+.sy-creator .sy-steps>.sy-library-guide{margin:0;padding:6px 10px}.sy-creator .sy-steps>.sy-library-guide[open]{grid-column:1/-1}
+.sy-creator .sy-steps>.sy-library-guide>summary{font-size:12px}
+.sy-creator .sy-tools-menu .sy-library-guide{padding:6px 10px}

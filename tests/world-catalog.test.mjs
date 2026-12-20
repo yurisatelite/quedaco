@@ -47,14 +47,13 @@ test('cenas são consultadas por chave do atlas e respeitam permissão',()=>{
   assert.deepEqual(createWorldCatalogService(game).getMapLinks('alberich').map(s=>s.id),['one']);
 });
 
-test('clima herda do ancestral/região e o Mapa Imersivo reconhece novos locais',()=>{
+test('clima herda do ancestral/região e o painel reconhece novos locais',()=>{
   let stored=updateCatalogRecord({},'regions',{id:'thurthur',climateId:'temperado'});
   stored=updateCatalogRecord(stored,'places',{id:'adega',name:'Adega',regionId:'thurthur',parentId:'alberich',visibility:'public'});
   const game={user:{isGM:true},actors:[],scenes:[],folders:[],settings:{get:(_m,k)=>k==='worldCatalog'?stored:{}}};
   const api=createWorldCatalogService(game);assert.equal(api.getEnvironment('adega').climate.id,'temperado');
   assert.equal(api.getEnvironment('adega').sourceId,'thurthur');
   const library=new CampaignLibrary(game,{items:[]});
-  assert.match(library.sceneAtlasParentOptions(),/Adega/);
   assert.ok(library.catalogPlaces.some(p=>p.id==='adega'));
   assert.ok(library.catalogRegions.find(r=>r.id==='thurthur').summary);
 });

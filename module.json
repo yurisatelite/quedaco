@@ -25,27 +25,19 @@
           "minimum": "1.0.1"
         }
       }
-    ],
-    "recommends": [
-      {
-        "id": "forien-quest-log",
-        "type": "module",
-        "compatibility": {
-          "minimum": "0.9.0"
-        },
-        "manifest": "https://github.com/Forien/foundryvtt-forien-quest-log/releases/latest/download/module.json"
-      }
     ]
   },
   "esmodules": [
     "src/main.mjs",
     "src/hourglass-bootstrap.mjs",
     "src/hunt-profiles-bootstrap.mjs",
-    "src/battle-bootstrap.mjs"
+    "src/battle-bootstrap.mjs",
+    "src/quests-bootstrap.mjs"
   ],
   "styles": [
     "styles/creator.css",
     "styles/library.css",
+    "styles/compact.css",
     "styles/hourglass.css",
     "styles/battle.css",
     "styles/filter-popover.css",

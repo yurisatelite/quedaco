@@ -29,19 +29,3 @@ test('CampaignLibrary aplica e desliga o foco sem editar Actors',async()=>{
   assert.equal(actors.length,5);
 });
 
-test('Mapa Imersivo focado mostra apenas cenas de Thur Thur e mantém cenas internas',()=>{
-  const sceneRows=[{id:'alberich',name:'Alberich'},{id:'taverna',name:'Taverna de Alberich'},{id:'foice',name:'Foice'}];
-  const scenes=Object.assign(sceneRows,{get:id=>sceneRows.find(scene=>scene.id===id)});
-  const store={
-    campaignFocus:{...DEFAULT_CAMPAIGN_FOCUS},
-    sceneAtlas:{schema:1,providers:{stairways:false,native:false},scenes:{alberich:{parentId:'place:alberich'},taverna:{parentId:'scene:alberich'},foice:{parentId:'place:foice'}},edges:{}},
-    placeScenes:{},regionScenes:{},mapBankFiles:{}
-  };
-  const game={user:{isGM:true},actors:[],scenes,folders:[],modules:{get:()=>null},version:'13.351',settings:{get:(_module,key)=>store[key]??{}}};
-  const html=new CampaignLibrary(game,{items:[]}).renderMap(false);
-  assert.match(html,/Thur Thur/);
-  assert.match(html,/Taverna de Alberich/);
-  assert.doesNotMatch(html,/>Huma</);
-  assert.doesNotMatch(html,/>Foice</);
-  assert.match(html,/<b>2<\/b> cenas/);
-});

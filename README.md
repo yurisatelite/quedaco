@@ -1,6 +1,6 @@
 # QUEDAÇO
 
-Módulo de controle de campanha para Skyfall RPG. Reúne Mapa Imersivo, Cena Atual, NPCs, guildas, monstros, itens, imbuir e quests.
+Módulo de controle de campanha para Skyfall RPG. Reúne um resumo da mesa, NPCs, guildas, mapa, monstros, itens e missões.
 
 ## Estado da versão 0.13.0
 
@@ -10,7 +10,7 @@ Depois da 0.6.0 entraram, sem versão publicada ainda: as correções de miniatu
 
 O criador agora vive no módulo independente [QUEDAÇO - Personagens Skyfall RPG](https://github.com/yurisatelite/quedaco-personagens-skyfall-rpg). Os dois módulos podem ser instalados juntos, sem compartilhar interface ou estado de execução.
 
-Jogadores veem as áreas de campanha que a Mestra liberar. A Mestra vê **NPCs**, **Guildas**, **Mapa**, **Cena Atual**, **Monstros**, **Itens**, **Imbuir** e **Quests**.
+Jogadores veem as áreas de campanha que a Mestra liberar. A Mestra vê **NPCs**, **Guildas**, **Mapa**, **Monstros**, **Itens** e **Missões**.
 
 A interface preserva a rolagem durante escolhas, mantém a navegação inferior fixa, mostra carregamento em operações demoradas e usa cartões compactos com descrições acessíveis pelo botão `?`. A loja só é liberada depois que o equipamento inicial for finalizado, separa os itens por categoria e mantém um carrinho visível.
 
