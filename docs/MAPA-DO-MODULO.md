@@ -1,5 +1,16 @@
 # Mapa do módulo — por funcionalidade
 
+## Filtros (botão único com painel)
+
+Todo conjunto grande de filtros usa este componente; nada de paredão de botões (regra em [DESIGN-SISTEMA-VISUAL.md](DESIGN-SISTEMA-VISUAL.md)).
+
+| Peça | Onde |
+|---|---|
+| Botão "Filtros" com contador e painel | [filter-popover.mjs](../src/filter-popover.mjs) — `filterPopover, refreshFilterCount, captureFilterFocus, restoreFilterFocus, installFilterPopovers` |
+| Visual | [filter-popover.css](../styles/filter-popover.css) |
+| Quem usa | calculadora ([panels/battle.mjs](../src/panels/battle.mjs)), Monstros e Guildas ([library.mjs](../src/library.mjs)) |
+| Testes | [filter-popover.test.mjs](../tests/filter-popover.test.mjs) |
+
 ## Calculadora de batalha (dados em `docs/BATALHA-CALCULADORA.md`)
 
 Só da Mestra, módulo `quedaco` (não é módulo à parte). Entra pelo botão nos controles de token e pelo botão "Montar batalha" da aba Atores. Se o módulo antigo `quedaco-batalha` estiver ativo, a nova não registra nada.
