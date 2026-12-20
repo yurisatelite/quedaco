@@ -136,3 +136,6 @@
 
 .bt-list .bt-who{min-width:0;text-align:left}
 .bt-list .bt-who small{text-align:left}
+
+.bt-loading{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:240px;color:var(--qd-muted)}
+.bt-list>li{content-visibility:auto;contain-intrinsic-size:auto 56px}
