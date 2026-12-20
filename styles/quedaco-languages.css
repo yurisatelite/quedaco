@@ -10,3 +10,21 @@
 .qd-lang-mark:hover:not(:disabled,[aria-checked=true]) .qd-lang-box{border-color:var(--qd-accent,#4fd1c5)}
 .qd-lang-mark:focus-visible{outline:2px solid var(--qd-accent,#4fd1c5);outline-offset:2px}
 .qd-lang-mark:disabled{opacity:.55;cursor:default}
+
+/* Anotações por personagem: barra da aba Journal, diálogos e idioma da página. */
+.qd-notes-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;padding:0 0 4px;font-size:var(--qd-letra-texto)}
+.qd-notes-as{display:flex;flex:1 1 160px;align-items:center;gap:6px;margin:0;min-width:0}
+.qd-notes-as>span,.qd-notes-text{flex:0 0 auto;font-size:var(--qd-letra-texto);color:var(--qd-muted,inherit)}
+.qd-notes-as select{flex:1 1 auto;min-width:0;min-height:var(--qd-controle-p)}
+.qd-notes-bar button{flex:0 0 auto;width:auto;min-height:var(--qd-controle-p);margin:0;padding:0 8px;font-size:var(--qd-letra-texto);line-height:1.3}
+.qd-notes-no-create .create-entry{display:none}
+.qd-notes-dialog{display:flex;flex-direction:column;gap:8px;font-size:var(--qd-letra-leitura)}
+.qd-notes-dialog p{margin:0}
+.qd-notes-field{display:flex;flex-direction:column;gap:4px;margin:0}
+.qd-notes-field input,.qd-notes-field select{min-height:var(--qd-controle)}
+.qd-notes-field textarea{width:100%;box-sizing:border-box;resize:vertical}
+.qd-notes-checks{display:flex;flex-direction:column;gap:4px;max-height:260px;overflow-y:auto}
+.qd-notes-check{display:flex;align-items:center;gap:8px;margin:0;min-height:var(--qd-controle-p)}
+.qd-page-lang{align-items:center;gap:6px}
+.qd-page-lang select{min-height:var(--qd-controle-p)}
+.qd-page-lang-note{margin:0 0 8px;font-size:var(--qd-letra-min);font-style:italic;opacity:.75}

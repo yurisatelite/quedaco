@@ -5,6 +5,7 @@ import {ASK_RELEASE_ON_ACTIVATE_KEY,CampaignLibrary,NPC_LOCALITIES_KEY,REGION_SC
 import {CHANGELOG,entriesSince,isNewer} from './changelog.mjs';
 import {registerArcaneOverload} from './arcane-overload.mjs';
 import {registerSheetV2} from './sheet-v2.mjs';
+import {registerCharacterNotes} from './character-notes-foundry.mjs';
 import {guildLevel} from './guilds.mjs';
 import {PLACES,REGIONS} from './book-world.mjs';
 import {explorerCatalog,publicRegions,registeredNpcs,setNpcExplorerLocation} from './integration.mjs';
@@ -42,7 +43,7 @@ function showChangelog(entries,current){
   dialog.addEventListener('close',()=>{void game.settings.set(MODULE_ID,LAST_SEEN_VERSION,current);},{once:true});
   dialog.render({force:true});
 }
-Hooks.once('init',()=>{registerWorldCatalog(game,Hooks);worldCatalog=createWorldCatalogService(game,Hooks);family=createFamilyRegistry({game,hooks:Hooks,onChange:()=>{if(app?.rendered&&app.area==='modules')app.render(false);}});registerBranding();registerLibrarySettings(game,()=>{if(app?.rendered)app.render(false);});registerArcaneOverload(game);registerSheetV2(MODULE_ID);game.settings.register(MODULE_ID,LAST_SEEN_VERSION,{scope:'client',config:false,type:String,default:''});});
+Hooks.once('init',()=>{registerWorldCatalog(game,Hooks);worldCatalog=createWorldCatalogService(game,Hooks);family=createFamilyRegistry({game,hooks:Hooks,onChange:()=>{if(app?.rendered&&app.area==='modules')app.render(false);}});registerBranding();registerLibrarySettings(game,()=>{if(app?.rendered)app.render(false);});registerArcaneOverload(game);registerSheetV2(MODULE_ID);try{registerCharacterNotes();}catch(error){console.error(MODULE_ID,'anotações por personagem não puderam ser ligadas.',error);}game.settings.register(MODULE_ID,LAST_SEEN_VERSION,{scope:'client',config:false,type:String,default:''});});
 Hooks.once('ready',()=>{
   const module=game.modules.get(MODULE_ID);
   const npcModels=createNpcModelService(game,worldCatalog);
