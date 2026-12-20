@@ -1552,7 +1552,9 @@ export class CampaignLibrary {
     const classBadge=this.npcClassBadge(actor);
     const levelBadge=level!=null?`<span class="sy-npc-level" title="Nível">NV ${e(level)}</span>`:'';
     const locationBadge=`<span class="sy-npc-location-badge" style="--sy-region:${e(color)}">${e(location)}${outline==='itinerant'?' · errante':''}</span>`;
-    return `<article class="sy-library-card sy-npc-card sy-npc-outline-${outline} ${editing?'is-editing':''} ${live?'is-live':''} ${flag.dragon?'sy-npc-is-dragon':''} ${body?'sy-npc-card-full':''}" style="--sy-region:${e(color)}" draggable="true" data-drag-actor="${e(actor.uuid)}" title="Arraste para a cena ou diálogo">${shareIcon}<div class="sy-library-card-content"><div class="sy-npc-card-grid">${this.npcPortrait(actor)}<div class="sy-npc-identity"><div class="sy-npc-identity-top"><strong>${e(actor.name)}</strong>${levelBadge}${locationBadge}</div><div class="sy-npc-tags">${npcRoleChip(flag.role)}${this.vendorBadge(actor)}${classBadge}${legacyBadge}${dragonBadge}${militarBadge}</div>${actions}</div></div>${body}</div></article>`;
+    const {legacy,heritage,melancolia}=this.npcLegacy(actor);
+    const search=nameKey([actor.name,NPC_ROLES[flag.role],location,legacy,melancolia||heritage,flag.guild].filter(Boolean).join(' '));
+    return `<article class="sy-library-card sy-npc-card sy-npc-outline-${outline} ${editing?'is-editing':''} ${live?'is-live':''} ${flag.dragon?'sy-npc-is-dragon':''} ${body?'sy-npc-card-full':''}" style="--sy-region:${e(color)}" data-search="${e(search)}" draggable="true" data-drag-actor="${e(actor.uuid)}" title="Arraste para a cena ou diálogo">${shareIcon}<div class="sy-library-card-content"><div class="sy-npc-card-grid">${this.npcPortrait(actor)}<div class="sy-npc-identity"><div class="sy-npc-identity-top"><strong>${e(actor.name)}</strong>${levelBadge}${locationBadge}</div><div class="sy-npc-tags">${npcRoleChip(flag.role)}${this.vendorBadge(actor)}${classBadge}${legacyBadge}${dragonBadge}${militarBadge}</div>${actions}</div></div>${body}</div></article>`;
   }
   /** Banner da guilda do grupo: logo, nome e atalho pra ficha. */
   playerGuildBanner(){

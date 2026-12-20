@@ -328,7 +328,9 @@ test('papel secundário mais recente dos jogadores aparece ao mestre só no edit
  const game={user:users[0],users,actors:[actor],settings:{get:()=>null}};
  const library=new CampaignLibrary(game,{items:[]});
  assert.equal(library.npcRoleSecondary(actor.uuid),'guard');
- assert.doesNotMatch(library.npcCard(actor),/Guarda/);
+ assert.doesNotMatch(library.npcCard(actor).replace(/data-search="[^"]*"/,''),/Guarda/);
+ // a busca da aba NPCs da Mestra depende de data-search no cartão (sem ele nada era filtrado)
+ assert.match(library.npcCard(actor),/data-search="[^"]+"/);
  const editor=library.renderNpcEditor(actor);
  assert.match(editor,/Papel secundário · jogadores/);
  assert.match(editor,/option value="guard" selected/);
