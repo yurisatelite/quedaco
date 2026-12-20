@@ -207,3 +207,19 @@ test('nome de ataque sem entrada própria traduz o nome-base e mantém o sufixo 
   assert.equal(translateAbility(gl,'Bite (Ataque Corpo a Corpo)'),'Mordida (Ataque Corpo a Corpo)');
   assert.equal(translateAbility(gl,'Slaying Longbow (Ataque à Distância)'),null);
 });
+
+test('acabamento: tipo de dano e nome do token em português, com desfazer; token que você renomeou fica',async()=>{
+  const a=actor('lobo',{name:'Lobo',flags:{sourceName:'Wolf'}}),b=actor('meu',{name:'Lobo',flags:{sourceName:'Wolf'}});
+  a.prototypeToken={name:'Wolf'};b.prototypeToken={name:'Caolho'};
+  const old='<p>2d6+5 de dano piercing.</p><p>1d8 de dano force.</p>';
+  const item={id:'i1',type:'ability',name:'Mordida',flags:{},system:{description:{value:old},attack:{hit:old},rolls:{}}};
+  a.items=[item];a.items.get=id=>a.items.find(i=>i.id===id);
+  a.updateEmbeddedDocuments=async(_type,rows)=>{for(const row of rows)for(const [path,value] of Object.entries(row)){if(path==='_id')continue;const k=path.split('.');let o=item;for(const x of k.slice(0,-1))o=o[x]??={};o[k.at(-1)]=value;}};
+  const g=game([a,b]),rows=planStage(g,'finish');
+  assert.equal(rows.find(r=>r.actorId==='meu').changes.length,0);
+  await applyRow(g,'finish',rows.find(r=>r.actorId==='lobo'));
+  assert.equal(a.prototypeToken.name,'Lobo');
+  assert.equal(item.system.attack.hit,'<p>2d6+5 pontos de dano &Reference[piercing].</p><p>1d8 pontos de dano &Reference[energy].</p>');
+  assert.equal(planStage(g,'finish').find(r=>r.actorId==='lobo').status,'ok','repetir não muda nada');
+  await undoRow(g,'finish',a);assert.equal(item.system.attack.hit,old);assert.equal(a.prototypeToken.name,'Wolf');
+});

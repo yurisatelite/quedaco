@@ -5,6 +5,7 @@ import {lootPilotDone} from '../monster-loot.mjs';
 import {PILOT_SIZE} from '../monster-enrich.mjs';
 
 const HELP={
+  finish:'Troca o tipo de dano que ficou em inglês e o nome do token. Rode por último.',
   story:'Preenche, na ficha de campo da biografia, Comportamento, O que quer, Ganchos e Origem (história curta) com texto próprio por monstro, e as linhas "Comportamento"/"Motivação" do perfil de caçada que estiverem vazias. Só troca os "—" e "Não informado"; o que você escreveu fica. Rode antes a etapa "Ficha de campo". O arquivo de textos só é carregado ao conferir ou aplicar.',
   region:'Mostra uma região sugerida para cada monstro, a partir dos ambientes do SRD e dos lugares do livro. NADA é gravado sozinho: escolha a região no seletor e clique em Aceitar, ficha por ficha. Sem aceitar, a ficha fica como está.',
   texts:'Troca os textos em inglês das habilidades (SRD 5.1) pela tradução em português, já na linguagem do Skyfall: distância em metros, dano como "2d8+7 pontos de dano", Proteção no lugar de CD e teste de resistência, condições como no sistema; o dano e o alcance repetem o que a habilidade rola. O que não tem regra equivalente clara fica com o sentido original e vai para a lista de revisão. Só troca parágrafos idênticos ao original; texto que você editou não é tocado.',

@@ -91,6 +91,10 @@ export function translateAbility(glossary,name){
   return m&&glossary[m[1]]?`${glossary[m[1]]} ${m[2]}`:null;
 }
 
+/** "1d8 de dano acid." → "1d8 pontos de dano &Reference[acid]." (o Foundry mostra o nome em português). */
+const ENGLISH_DAMAGE=/ de dano (acid|bludgeoning|cold|fire|force|lightning|necrotic|piercing|poison|psychic|radiant|slashing|thunder)(?![\w\]])/g;
+export const damageWords=text=>String(text).replace(ENGLISH_DAMAGE,(_all,word)=>` pontos de dano &Reference[${word==='force'?'energy':word}]`);
+
 export const STAGES={
   /** Etapa 4 — nomes em português (monstro e habilidades). O nome original fica em flags (item) e em sourceName (ficha). */
   names:{
@@ -145,6 +149,23 @@ export const STAGES={
         }
       }
       return {desired:out,notes:review.length?[`${review.length} texto(s) para revisar`]:[],meta:{review}};
+    }
+  },
+  /** Acabamento — sobras do GERADOR: "2d6 de dano piercing" e nome do token em inglês. Roda depois dos nomes e dos textos. */
+  finish:{
+    id:'finish',step:'finish',label:'Acabamento (tipo de dano e nome do token)',needsSource:false,onlyConverted:true,
+    desired(actor){
+      const out=[],original=actor.flags?.quedaco?.sourceName||actor.name;
+      if(actor.name!==original)out.push({path:'prototypeToken.name',to:actor.name,label:`token: ${original} → ${actor.name}`,isDefault:v=>v===original});
+      for(const item of Array.from(actor.items??[])){
+        if(item.type!=='ability')continue;
+        for(const path of ['system.description.value','system.attack.hit']){
+          const current=getPath(item,path);if(typeof current!=='string')continue;
+          const next=damageWords(current);
+          if(next!==current)out.push({itemId:item.id??item._id,path,to:next,label:`${item.name}: tipo de dano em português`,additive:true,compact:true});
+        }
+      }
+      return {desired:out,notes:[]};
     }
   },
   /** Etapa 7 (região) — SÓ SUGERE. Nunca em lote: cada ficha só é gravada quando a Mestra aceita (ou troca) a região. */
