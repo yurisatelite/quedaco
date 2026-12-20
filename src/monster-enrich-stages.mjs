@@ -1,7 +1,8 @@
 // Monstros completos — motor das etapas por campo (docs/plano-monstros.md, etapas 3 em diante).
 // Cada etapa declara os campos que quer preencher; o motor cuida do resto, igual à etapa 1:
 // ensaio sem gravar, piloto em 3, só preenche vazio/padrão, guarda o antes, desfaz, marca a ficha.
-import {textUnit,encKey,decKey,ENRICH_FLAG,PILOT_SIZE,canWriteField,hashValue,isMonsterActor,tagData,tagOf,indexSources,findSource,cachedSources,validateSizeSources} from './monster-enrich.mjs';
+import {textUnit,encKey,decKey,ENRICH_FLAG,PILOT_SIZE,canWriteField,hashValue,isMonsterActor,tagData,tagOf,indexSources,findSource} from './monster-enrich.mjs';
+import {resolveSources} from './monster-sources.mjs';
 import {adaptToSkyfall} from './skyfall-text.mjs';
 import {runLoot} from './monster-loot.mjs';
 import {suggestRegions} from './monster-regions.mjs';
@@ -320,8 +321,7 @@ export async function runStage(state,game,id,data={},{baixar=()=>{},notify=()=>{
   if(step==='plan'){
     let sources=null;
     if(stage.needsSource){
-      if(data.text?.trim())sources=validateSizeSources(JSON.parse(data.text));else sources=state.enrichSize?.sources??st.sources??cachedSources(game);
-      if(!sources)throw Error('Escolha o arquivo JSON do SRD (tools/buscar-srd.mjs) ou use o QUEDAÇO - GERADOR, que guarda a fonte no mundo.');
+      sources=data.text?.trim()?await resolveSources(game,data):state.enrichSize?.sources??st.sources??await resolveSources(game);
       st.sources=sources;
     }
     await stage.load?.();

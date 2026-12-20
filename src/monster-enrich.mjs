@@ -211,7 +211,7 @@ import {skyfallSize} from './monster-convert.mjs';
 export const SIZE_SCALE=Object.freeze({tiny:0.5,sm:0.8,med:1,lg:2,huge:3,grg:4});
 /** Largura de token acima disto é bug de importação (nome de arquivo "38x33" do fa-nexus). */
 export const ABSURD_TOKEN=5;
-const srcKey=value=>nameKey(String(value??'').replace(/\s*\(.*?\)\s*$/,''));
+export const sourceKey=value=>nameKey(String(value??'').replace(/\s*\(.*?\)\s*$/,''));
 
 /** Aceita lista Open5e/5e.tools (array, {monsters:[..]} ou {results:[..]}). */
 export function validateSizeSources(json){
@@ -232,13 +232,13 @@ export function planSize(game,sources){
   if(!game.user?.isGM)throw Error('Apenas a Mestra pode auditar monstros.');
   if(!sources?.length)throw Error('Falta a fonte do SRD. Carregue o JSON (tools/buscar-srd.mjs) ou use o cache do QUEDAÇO - GERADOR.');
   const index=new Map();
-  for(const s of sources){const k=srcKey(s.name??s.Name);index.set(k,[...(index.get(k)??[]),s]);}
+  for(const s of sources){const k=sourceKey(s.name??s.Name);index.set(k,[...(index.get(k)??[]),s]);}
   const rows=[];
   for(const actor of Array.from(game.actors??[]).filter(isMonsterActor)){
     if(actor.flags?.quedaco?.convertedFrom!=='dnd5e')continue;
     const current=actor.system.size||'',token=actor.prototypeToken??{},width=Number(token.width)||1,height=Number(token.height)||1;
     const row={actorId:actor.id,name:actor.name,tier:actor.system.hierarchy,currentSize:current,width,height,tagged:Boolean(tagOf(actor)?.tagged)};
-    const found=index.get(srcKey(actor.flags?.quedaco?.sourceName||actor.name))??[];
+    const found=index.get(sourceKey(actor.flags?.quedaco?.sourceName||actor.name))??[];
     if(found.length!==1){rows.push({...row,status:found.length?'ambigua':'sem-fonte',note:found.length?'mais de uma fonte com esse nome':'não achei na fonte do SRD'});continue;}
     const target=skyfallSize(found[0].size);
     if(!target){rows.push({...row,status:'sem-tamanho',note:'a fonte não traz tamanho'});continue;}
@@ -326,8 +326,8 @@ export function sizeRowsToCsv(rows){
 
 /* exportados para as etapas seguintes (monster-enrich-stages.mjs) */
 export {tagOf};
-export const indexSources=sources=>{const index=new Map();for(const s of sources){const k=srcKey(s.name??s.Name);index.set(k,[...(index.get(k)??[]),s]);}return index;};
-export const findSource=(index,actor)=>index.get(srcKey(actor.flags?.quedaco?.sourceName||actor.name))??[];
+export const indexSources=sources=>{const index=new Map();for(const s of sources){const k=sourceKey(s.name??s.Name);index.set(k,[...(index.get(k)??[]),s]);}return index;};
+export const findSource=(index,actor)=>index.get(sourceKey(actor.flags?.quedaco?.sourceName||actor.name))??[];
 
 /** Textura do token de um monstro importado: usa o retrato da própria ficha quando existe (antes sempre saía a silhueta). */
 export const importedTokenTexture=source=>{const img=String(source?.img??'');return {src:img&&!/^icons\/svg\//.test(img)?img:'icons/svg/mystery-man.svg'};};

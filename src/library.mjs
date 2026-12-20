@@ -21,8 +21,9 @@ import {ForienQuestIntegration,QUEST_STATUSES,questCounts} from './forien-quests
 import {generatorScope} from './generator.mjs';
 import {normalizeMonsterInput,normalizeMonsterList,toSkyfallNpc} from './monster-convert.mjs';
 import {runStage} from './monster-enrich-stages.mjs';
+import {resolveSources} from './monster-sources.mjs';
 import {renderStages} from './panels/monster-stages.mjs';
-import {planSize,summarizeSize,applySizeBatch,undoSize,sizePilotDone,sizeRowsToCsv,validateSizeSources,cachedSources,planHierarchy,applyHierarchyBatch,pilotDone,rowsToCsv,PILOT_SIZE,undoHierarchy,tagAllMonsters,exportSnapshots,summarize,isMonsterActor,newActorTag,importedTokenTexture,ENRICH_FLAG} from './monster-enrich.mjs';
+import {planSize,summarizeSize,applySizeBatch,undoSize,sizePilotDone,sizeRowsToCsv,planHierarchy,applyHierarchyBatch,pilotDone,rowsToCsv,PILOT_SIZE,undoHierarchy,tagAllMonsters,exportSnapshots,summarize,isMonsterActor,newActorTag,importedTokenTexture,ENRICH_FLAG} from './monster-enrich.mjs';
 import {normalizeItemList,toSkyfallItemSource} from './item-convert.mjs';
 import {rollLevel} from './npc-level.mjs';
 import * as immersive from './panels/mapa-imersivo.mjs';
@@ -1301,8 +1302,7 @@ export class CampaignLibrary {
   async monsterEnrichSize(step,data={}){
     const say=text=>globalThis.ui?.notifications?.info?.(text),st=this.state.enrichSize??={};
     if(step==='plan'){
-      let sources=null;if(data.text?.trim())sources=validateSizeSources(JSON.parse(data.text));else sources=st.sources??cachedSources(this.game);
-      if(!sources)throw Error('Escolha o arquivo JSON do SRD (tools/buscar-srd.mjs gera .local/srd-monstros.json) ou use o QUEDAÇO - GERADOR, que guarda a fonte no mundo.');
+      const sources=data.text?.trim()?await resolveSources(this.game,data):st.sources??await resolveSources(this.game);
       st.sources=sources;st.rows=planSize(this.game,sources);st.summary=summarizeSize(st.rows);st.message='';say(`Ensaio de tamanho: ${st.summary.faltando} ficha(s) para ajustar. Nada foi alterado.`);return;}
     if(step==='list'){if(!st.rows?.length)throw Error('Faça o ensaio antes.');baixarArquivo(sizeRowsToCsv(st.rows),'text/csv','quedaco-ensaio-tamanho.csv');return;}
     if(step==='pilot'||step==='apply'||step.startsWith('one:')){
@@ -2248,7 +2248,7 @@ export class CampaignLibrary {
   renderEnrichSize(){
     const st=this.state.enrichSize,s=st?.summary;
     const report=s?`<p class="sy-note">Ensaio: ${s.total} ficha(s) de D&amp;D; <strong>${s.ajustar}</strong> com tamanho a ajustar, ${s.token} só com token absurdo, ${s.ok} já certas, ${s.editado} editadas por você (não serão tocadas), ${s.semFonte} sem fonte.</p><ul style="max-height:16rem;overflow:auto">${st.rows.filter(r=>r.status!=='ok').map(r=>`<li>${e(r.name)} — ${e(r.note)} ${['ajustar','token'].includes(r.status)?button('monster-enrich',`size-one:${r.actorId}`,'Aplicar só esta'):''}</li>`).join('')}</ul>`:'';
-    return `<details class="sy-library-guide"><summary>Completar monstros (tamanho e token)</summary><p class="sy-note">Usa o tamanho do SRD 5.1. Só muda ficha de D&amp;D que ainda está em "médio" (ou que o próprio módulo ajustou antes); tamanho que você editou não é tocado. O Skyfall ajusta o token do personagem pelo tamanho; tokens já colocados em cenas não mudam. Faça o snapshot antes e o piloto em 3 fichas.</p><label>Fonte do SRD (JSON, opcional se o QUEDAÇO - GERADOR já guardou)<input type="file" name="monsterSrdFile" accept=".json,application/json"></label><div class="sy-library-tabs">${button('monster-enrich','size-plan','2 · Ensaio de tamanho')}${s?.faltando?button('monster-enrich','size-pilot',`3 · Piloto: ${Math.min(PILOT_SIZE,s.faltando)} ficha(s)`)+(sizePilotDone(this.game)?button('monster-enrich','size-apply',`4 · Aplicar nas ${s.faltando} restantes`):''):''}${s?button('monster-enrich','size-list','Exportar lista (CSV)'):''}${button('monster-enrich','size-undo','Desfazer tamanho')}</div>${st?.message?`<p class="sy-alert" role="status">${e(st.message)}</p>`:''}${report}</details>`;
+    return `<details class="sy-library-guide"><summary>Completar monstros (tamanho e token)</summary><p class="sy-note">Usa o tamanho do SRD 5.1. Só muda ficha de D&amp;D que ainda está em "médio" (ou que o próprio módulo ajustou antes); tamanho que você editou não é tocado. O Skyfall ajusta o token do personagem pelo tamanho; tokens já colocados em cenas não mudam. Faça o snapshot antes e o piloto em 3 fichas.</p><label>Outra fonte (JSON, opcional: o SRD já vem no módulo)<input type="file" name="monsterSrdFile" accept=".json,application/json"></label><div class="sy-library-tabs">${button('monster-enrich','size-plan','2 · Ensaio de tamanho')}${s?.faltando?button('monster-enrich','size-pilot',`3 · Piloto: ${Math.min(PILOT_SIZE,s.faltando)} ficha(s)`)+(sizePilotDone(this.game)?button('monster-enrich','size-apply',`4 · Aplicar nas ${s.faltando} restantes`):''):''}${s?button('monster-enrich','size-list','Exportar lista (CSV)'):''}${button('monster-enrich','size-undo','Desfazer tamanho')}</div>${st?.message?`<p class="sy-alert" role="status">${e(st.message)}</p>`:''}${report}</details>`;
   }
   monsterSizeControl(){return this.sizeControl('monster');}
   monsterLocationChip(entry){
