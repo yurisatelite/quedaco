@@ -1,7 +1,7 @@
 // Modelo das anotações por personagem (etapa 3): só lógica pura, sem `game`. A etapa 4 liga isso ao Foundry.
 // Usa objetos simples que imitam documentos: nota {id,name,flags,pages:[{id,name,flags,text:{content}}]}, usuário {id,isGM,character},
 // ator {id,name,system:{languages},flags}. Vê docs/PLANO-IDIOMAS-E-ANOTACOES.md.
-import {COMMON,canInterpret,canDialogue,languageLabel,normalizeLanguageId,scrambleHTML} from './language-skills.mjs';
+import {COMMON,canInterpret,canDialogue,languageLabel,normalizeLanguageId,scrambleHTML,scrambleText} from './language-skills.mjs';
 
 // ── Constantes dos flags (todos em flags.quedaco) e das pastas ──
 export const SCOPE='quedaco';
@@ -10,11 +10,14 @@ export const FLAG_COPY='sharedCopy';         // na cópia: {source:<uuid da orig
 export const FLAG_LANG='lang';               // na página: idioma (padrão common)
 export const FLAG_PAGE_AUTHOR='pageAuthor';  // na página: actorId de quem escreveu
 export const FLAG_SOURCE_PAGE='sourcePage';  // na página da cópia: id da página de origem
+export const FLAG_FOLDER_ACTOR='notesActor';   // na pasta (Folder): id do ator dono da pasta do personagem
+export const FLAG_FOLDER_SHARED='notesShared'; // na subpasta "Compartilhadas comigo": true
 export const FLAG_ARCHIVE='notesArchive';    // no arquivo do Mestre: id da anotação original (texto verdadeiro das páginas de outros personagens)
 export const ROOT_FOLDER='Anotações dos personagens';
 export const ARCHIVE_FOLDER='_Arquivo do Mestre';
 export const SHARED_FOLDER='Compartilhadas comigo';
-/** Caminho das pastas de um personagem: raiz > nome do ator > "Compartilhadas comigo" (só a segunda para a original). */
+/** Caminho das pastas de um personagem: raiz > nome do ator > "Compartilhadas comigo" (só a segunda para a original).
+ *  As pastas são achadas pelo id do ator (flags FLAG_FOLDER_ACTOR / FLAG_FOLDER_SHARED); o nome serve só para criar e renomear. */
 export const folderPath=(actor,shared=false)=>[ROOT_FOLDER,String(actor?.name??''),...(shared?[SHARED_FOLDER]:[])];
 /** Pastas do arquivo do Mestre: dentro da raiz. */
 export const archivePath=()=>[ROOT_FOLDER,ARCHIVE_FOLDER];
@@ -76,11 +79,20 @@ export function languageVersionHTML(content,lang,actor,label=languageLabel){
   return canInterpret(actor,lang)?text
     :`<p><em>Escrito em ${esc(label(lang))} — ${esc(actor?.name)} não entende</em></p>${scrambleHTML(text,lang)}`;
 }
+/** Título de uma página para quem lê com este ator: o próprio título se interpreta o idioma, senão o título embaralhado. */
+export const languageVersionTitle=(title,lang,actor)=>canInterpret(actor,lang)?String(title??''):scrambleText(title,lang);
+/** Nome da cópia: o da anotação, a menos que seja igual ao título de uma página que o recebedor não entende (aí vai embaralhado). */
+export function copyDisplayName(note,recipientActor,authorActor){
+  let base=String(note?.name??'');
+  const hidden=(note?.pages??[]).find(page=>page.name===note?.name&&!canInterpret(recipientActor,pageLang(page)));
+  if(hidden)base=scrambleText(base,pageLang(hidden));
+  return authorActor?`${base} (de ${authorActor.name})`:base;
+}
 /** Páginas da cópia para o recebedor, a partir de uma anotação com o texto verdadeiro (ver trueNote). */
 export function buildCopyPages(note,recipientActor,{label=languageLabel}={}){
   return (note?.pages??[]).map(page=>{
     const lang=pageLang(page);
-    return {name:page.name,sort:page.sort,type:'text',text:{format:1,content:languageVersionHTML(page?.text?.content,lang,recipientActor,label)},
+    return {name:languageVersionTitle(page.name,lang,recipientActor),sort:page.sort,type:'text',text:{format:1,content:languageVersionHTML(page?.text?.content,lang,recipientActor,label)},
       flags:{[SCOPE]:{[FLAG_LANG]:lang,[FLAG_PAGE_AUTHOR]:pageAuthorOf(page,note),[FLAG_SOURCE_PAGE]:page.id}}};
   });
 }
@@ -95,7 +107,7 @@ const archiveIndex=archivePages=>new Map((archivePages??[]).map(page=>[scoped(pa
 export function trueNote(note,archivePages=[]){
   const index=archiveIndex(archivePages);
   return {...note,pages:(note?.pages??[]).map(page=>isForeignPage(page,note)
-    ?{...page,text:{...(page.text??{}),content:index.get(page.id)?.text?.content??''}}:page)};
+    ?{...page,name:index.get(page.id)?.name??page.name,text:{...(page.text??{}),content:index.get(page.id)?.text?.content??''}}:page)};
 }
 /** Atualizações [{pageId,content}] da versão do autor nas páginas de outros (só o que mudou). */
 export function authorViewUpdates(note,archivePages,authorActor,{label=languageLabel}={}){
@@ -103,8 +115,8 @@ export function authorViewUpdates(note,archivePages,authorActor,{label=languageL
   for(const page of note?.pages??[]){
     const source=isForeignPage(page,note)?index.get(page.id):null;
     if(!source)continue;
-    const content=languageVersionHTML(source.text?.content,pageLang(page),authorActor,label);
-    if((page.text?.content??'')!==content)updates.push({pageId:page.id,content});
+    const lang=pageLang(page),content=languageVersionHTML(source.text?.content,lang,authorActor,label),name=source.name==null?page.name:languageVersionTitle(source.name,lang,authorActor);
+    if((page.text?.content??'')!==content||page.name!==name)updates.push({pageId:page.id,content,name});
   }
   return updates;
 }

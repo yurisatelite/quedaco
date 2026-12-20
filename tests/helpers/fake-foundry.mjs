@@ -38,7 +38,16 @@ export function createFakeFoundry({users=[],actors=[],settings={}}={}){
     async updateEmbeddedDocuments(type,list){for(const data of list)this.pages.get(data._id).update(data);return list;}
     async deleteEmbeddedDocuments(type,ids){for(const id of ids)this.pages.delete(id);return ids;}
   }
-  class FolderDoc{constructor(data){Object.assign(this,{id:nextId(),name:data.name,type:data.type});this.folder=data.folder?game.folders.get(data.folder):null;}}
+  class FolderDoc{
+    constructor(data){Object.assign(this,{id:nextId(),name:data.name,type:data.type,flags:clone(data.flags)??{}});this.folder=data.folder?game.folders.get(data.folder):null;}
+    async update(changes){
+      for(const [key,value] of Object.entries(changes)){
+        if(key==='folder')this.folder=value?game.folders.get(value):null;
+        else if(key.includes('.'))setPath(this,key,clone(value));else this[key]=value;
+      }
+      return this;
+    }
+  }
   const JournalEntry={create:async data=>{const entry=new Entry(data);game.journal.set(entry.id,entry);log.push(['createEntry',entry.id]);return entry;}};
   const Folder={create:async data=>{const f=new FolderDoc(data);game.folders.set(f.id,f);return f;}};
   const fromUuid=async uuid=>{const [,id]=String(uuid).split('.');return game.journal.get(id)??null;};

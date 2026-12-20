@@ -3,8 +3,8 @@
 // dos jogadores por CONFIG.queries; (2) o cliente mostra o seletor de personagem, a ficha com idioma por página e os diálogos.
 // Plano: docs/PLANO-IDIOMAS-E-ANOTACOES.md. Tudo aqui recebe `env` (game, classes do Foundry) para poder ser testado sem o Foundry.
 import {
-  SCOPE,FLAG_NOTE,FLAG_COPY,FLAG_LANG,FLAG_PAGE_AUTHOR,FLAG_SOURCE_PAGE,FLAG_ARCHIVE,NEED_ACTOR,
-  noteData,copyData,archiveOf,pageLang,activeActorId,folderPath,archivePath,noteOwnership,copyOwnership,archiveOwnership,
+  SCOPE,FLAG_NOTE,FLAG_COPY,FLAG_LANG,FLAG_PAGE_AUTHOR,FLAG_SOURCE_PAGE,FLAG_ARCHIVE,FLAG_FOLDER_ACTOR,FLAG_FOLDER_SHARED,NEED_ACTOR,SHARED_FOLDER,ROOT_FOLDER,copyDisplayName,languageVersionTitle,
+  noteData,copyData,archiveOf,pageLang,activeActorId,archivePath,noteOwnership,copyOwnership,archiveOwnership,
   planSharedCopies,buildCopyPages,trueNote,authorViewUpdates,orphanArchivePages,languageVersionHTML,effectiveUsers,actorsInFolderTree,
   planAppendPage,validateNoteCreate,validatePageWrite,validateShare,notesToRefresh
 } from './character-notes.mjs';
@@ -66,15 +66,42 @@ export function createNotesMaster(env={}){
   const actorOf=effectiveUser=>effectiveUser?.character?g().actors.get(effectiveUser.character)??null:null;
 
   // ── Pastas ──
+  const parentIdOf=f=>f.folder?.id??f.folder??null;
+  const journalFolders=()=>Array.from(g().folders??[]).filter(f=>f.type==='JournalEntry');
+  /** Garante uma pasta por caminho de nomes (usado para a raiz e o arquivo do Mestre). */
   async function ensureFolder(names){
     let parent=null;
     for(const name of names){
       const parentId=parent?.id??null;
-      let folder=Array.from(g().folders??[]).find(f=>f.type==='JournalEntry'&&f.name===name&&(f.folder?.id??f.folder??null)===parentId);
+      let folder=journalFolders().find(f=>f.name===name&&parentIdOf(f)===parentId);
       if(!folder)folder=await cls('Folder').create({name,type:'JournalEntry',folder:parentId});
       parent=folder;
     }
     return parent;
+  }
+  /** Pasta do personagem (ou a "Compartilhadas comigo" dele), achada pelo id do ator. Pasta antiga achada por nome ganha a marca;
+   *  se o ator foi renomeado, a pasta é renomeada. */
+  async function ensureActorFolder(actor,shared=false){
+    const root=await ensureFolder([ROOT_FOLDER]);
+    let own=journalFolders().find(f=>f.flags?.[SCOPE]?.[FLAG_FOLDER_ACTOR]===actor.id&&!f.flags?.[SCOPE]?.[FLAG_FOLDER_SHARED]);
+    if(!own)own=journalFolders().find(f=>f.name===actor.name&&parentIdOf(f)===root.id&&!f.flags?.[SCOPE]?.[FLAG_FOLDER_ACTOR]);
+    if(!own)own=await cls('Folder').create({name:actor.name,type:'JournalEntry',folder:root.id,flags:{[SCOPE]:{[FLAG_FOLDER_ACTOR]:actor.id}}});
+    else{
+      const diff={};
+      if(own.flags?.[SCOPE]?.[FLAG_FOLDER_ACTOR]!==actor.id)diff[`flags.${SCOPE}.${FLAG_FOLDER_ACTOR}`]=actor.id;
+      if(own.name!==actor.name)diff.name=actor.name;
+      if(parentIdOf(own)!==root.id)diff.folder=root.id;
+      if(Object.keys(diff).length)await own.update(diff);
+    }
+    if(!shared)return own;
+    let sub=journalFolders().find(f=>f.flags?.[SCOPE]?.[FLAG_FOLDER_ACTOR]===actor.id&&f.flags?.[SCOPE]?.[FLAG_FOLDER_SHARED]);
+    if(!sub)sub=journalFolders().find(f=>f.name===SHARED_FOLDER&&parentIdOf(f)===own.id);
+    if(!sub)return cls('Folder').create({name:SHARED_FOLDER,type:'JournalEntry',folder:own.id,flags:{[SCOPE]:{[FLAG_FOLDER_ACTOR]:actor.id,[FLAG_FOLDER_SHARED]:true}}});
+    const diff={};
+    if(!sub.flags?.[SCOPE]?.[FLAG_FOLDER_SHARED]||sub.flags?.[SCOPE]?.[FLAG_FOLDER_ACTOR]!==actor.id){diff[`flags.${SCOPE}.${FLAG_FOLDER_ACTOR}`]=actor.id;diff[`flags.${SCOPE}.${FLAG_FOLDER_SHARED}`]=true;}
+    if(parentIdOf(sub)!==own.id)diff.folder=own.id;
+    if(Object.keys(diff).length)await sub.update(diff);
+    return sub;
   }
 
   // ── Permissões ──
@@ -98,11 +125,11 @@ export function createNotesMaster(env={}){
     if(orphans.length)await archive.deleteEmbeddedDocuments('JournalEntryPage',orphans);
     if(!author)return;
     const updates=authorViewUpdates(snap,pages.filter(page=>!orphans.includes(page.id)),author,{label});
-    if(updates.length)await note.updateEmbeddedDocuments('JournalEntryPage',updates.map(update=>({_id:update.pageId,'text.content':update.content})));
+    if(updates.length)await note.updateEmbeddedDocuments('JournalEntryPage',updates.map(update=>({_id:update.pageId,name:update.name,'text.content':update.content})));
   }
 
   // ── Cópias compartilhadas ──
-  const copyName=(note,authorActor)=>authorActor?`${note.name} (de ${authorActor.name})`:note.name;
+  const copyName=(note,authorActor,recipient)=>copyDisplayName(noteSnapshot(note),recipient,authorActor);
   async function syncCopyPages(copy,desired){
     const existing=textPages(copy),bySource=new Map(),extra=[];
     for(const page of existing){const source=page.flags?.[SCOPE]?.[FLAG_SOURCE_PAGE];if(source&&!bySource.has(source))bySource.set(source,page);else extra.push(page.id);}
@@ -127,9 +154,9 @@ export function createNotesMaster(env={}){
   async function syncCopy(copy,note,archivePages,recipientId){
     const actor=g().actors.get(recipientId);
     if(!actor){await copy.delete();return;}
-    const folder=await ensureFolder(folderPath(actor,true));
+    const folder=await ensureActorFolder(actor,true);
     const author=g().actors.get(noteData(note)?.author);
-    const updates={},name=copyName(note,author),ownership=copyOwnership(recipientId,users());
+    const updates={},name=copyName(note,author,actor),ownership=copyOwnership(recipientId,users());
     if(copy.name!==name)updates.name=name;
     if((copy.folder?.id??copy.folder??null)!==folder.id)updates.folder=folder.id;
     if(!sameOwnership(copy.ownership,ownership))updates.ownership=ownership;
@@ -139,10 +166,10 @@ export function createNotesMaster(env={}){
   async function createCopy(note,archivePages,recipientId){
     const actor=g().actors.get(recipientId);
     if(!actor)return null;
-    const folder=await ensureFolder(folderPath(actor,true));
+    const folder=await ensureActorFolder(actor,true);
     const author=g().actors.get(noteData(note)?.author);
     return cls('JournalEntry').create({
-      name:copyName(note,author),folder:folder.id,ownership:copyOwnership(recipientId,users()),
+      name:copyName(note,author,actor),folder:folder.id,ownership:copyOwnership(recipientId,users()),
       flags:{[SCOPE]:{[FLAG_COPY]:{source:note.uuid,recipient:recipientId}}},
       pages:buildCopyPages(trueNote(noteSnapshot(note),archivePages),actor,{label})
     });
@@ -192,7 +219,7 @@ export function createNotesMaster(env={}){
     const error=validateNoteCreate({user:eff,activeActor:actor});
     if(error)fail(error);
     if(!actor)fail(NEED_ACTOR);
-    const name=textTitle(title)||'Nova anotação',folder=await ensureFolder(folderPath(actor));
+    const name=textTitle(title)||'Nova anotação',folder=await ensureActorFolder(actor);
     const flags={[SCOPE]:{[FLAG_NOTE]:{author:actor.id,sharedWith:[]}}};
     const entry=await cls('JournalEntry').create({
       name,folder:folder.id,flags,ownership:noteOwnership({flags},users()),
@@ -224,7 +251,7 @@ export function createNotesMaster(env={}){
     if(!pageAuthor||pageAuthor===author?.id){
       await original.createEmbeddedDocuments('JournalEntryPage',[{name,type:'text',sort,text:{format:1,content:html},flags}]);
     }else{
-      const [page]=await original.createEmbeddedDocuments('JournalEntryPage',[{name,type:'text',sort,text:{format:1,content:languageVersionHTML(html,language,author,label)},flags}]);
+      const [page]=await original.createEmbeddedDocuments('JournalEntryPage',[{name:languageVersionTitle(name,language,author),type:'text',sort,text:{format:1,content:languageVersionHTML(html,language,author,label)},flags}]);
       try{
         const archive=await ensureArchive(original);
         await archive.createEmbeddedDocuments('JournalEntryPage',[{name,type:'text',sort,text:{format:1,content:html},flags:{[SCOPE]:{[FLAG_SOURCE_PAGE]:page.id,[FLAG_LANG]:language,[FLAG_PAGE_AUTHOR]:pageAuthor}}}]);
@@ -239,7 +266,7 @@ export function createNotesMaster(env={}){
     const entry=await resolveNote(noteUuid),actor=typeof actorId==='string'?g().actors.get(actorId):null;
     if(copyData(entry)||archiveOf(entry))fail('Esta anotação é uma cópia gerenciada e não pode ser passada.');
     if(!actor||actor.type!=='character')fail('Escolha um personagem.');
-    const folder=await ensureFolder(folderPath(actor));
+    const folder=await ensureActorFolder(actor);
     await entry.update({folder:folder.id,[`flags.${SCOPE}.${FLAG_NOTE}.author`]:actor.id,[`flags.${SCOPE}.${FLAG_NOTE}.sharedWith`]:[]});
     await refreshNote(entry);
     return {ok:true};
@@ -286,6 +313,11 @@ export function createNotesMaster(env={}){
       refreshAuthorView(actor.id);
     }
     if(hasPath(changed,'ownership'))refreshFor({type:'user-joined',actorId:actor.id});
+    if('name' in changed&&actor.type==='character')schedule(`rename:${actor.id}`,async()=>{
+      // Só renomeia pastas que já existem (achadas pelo id do ator); não cria nada.
+      if(journalFolders().some(f=>f.flags?.[SCOPE]?.[FLAG_FOLDER_ACTOR]===actor.id)){await ensureActorFolder(actor);if(journalFolders().some(f=>f.flags?.[SCOPE]?.[FLAG_FOLDER_ACTOR]===actor.id&&f.flags?.[SCOPE]?.[FLAG_FOLDER_SHARED]))await ensureActorFolder(actor,true);}
+      for(const note of originals().filter(entry=>noteData(entry).author===actor.id))await syncCopies(note);
+    });
   }
   const onPageChange=page=>{
     const note=page?.parent;
@@ -314,7 +346,7 @@ export function createNotesMaster(env={}){
   };
 
   return {
-    enqueue,schedule,idle,handle,fullSync,refreshNote,syncCopies,syncOwnership,syncAuthorView,ensureFolder,ensureArchive,allowedActorIds,effective,
+    enqueue,schedule,idle,handle,fullSync,refreshNote,syncCopies,syncOwnership,syncAuthorView,ensureFolder,ensureActorFolder,ensureArchive,allowedActorIds,effective,
     createNote,shareNote,appendPage,assignNote,reapply,
     hooks:{updateUser:onUpdateUser,userConnected:onUserConnected,updateActor:onUpdateActor,createJournalEntry:onCreateEntry,updateJournalEntry:onUpdateEntry,deleteJournalEntry:onDeleteEntry,
       createJournalEntryPage:onPageChange,updateJournalEntryPage:onPageChange,deleteJournalEntryPage:onPageChange},

@@ -319,3 +319,59 @@ test('HTML: seletor, diálogos e rótulos escapam nomes e mostram o motivo do id
   assert.equal(hasPath({a:{}},'a.b'),false);
   assert.equal(hasPath(null,'a'),false);
 });
+
+// ── Correções da etapa 5 ──
+test('título de página em idioma que o recebedor não entende vai embaralhado, e o nome da cópia não o revela',async()=>{
+  const w=world();
+  const {uuid}=await w.ask(QUERY.create,{title:'Mapa do tesouro'},'p1');
+  const note=await w.fromUuid(uuid);
+  note.pages.contents[0].update({'flags.quedaco.lang':'draconic','text.content':`<p>${SECRET}</p>`});
+  await w.ask(QUERY.share,{noteUuid:uuid,targets:['A2','A3']},'p1');
+  const copies=journal(w).filter(copyData);
+  const bia=copies.find(c=>copyData(c).recipient==='A2'),caio=copies.find(c=>copyData(c).recipient==='A3');
+  assert.equal(bia.pages.contents[0].name,'Mapa do tesouro');
+  assert.doesNotMatch(dump(caio),/Mapa do tesouro|tesouro/);
+  assert.doesNotMatch(caio.name,/tesouro/);
+  assert.match(caio.name,/\(de Ana\)$/);
+});
+test('página de outro personagem: o autor que não entende o idioma vê título embaralhado; o arquivo guarda o verdadeiro',async()=>{
+  const w=world({extraActors:[{id:'A5',name:'Eva',system:{languages:[]},perm:{p2:3},folder:{id:'FS',name:'Sessão 3',folder:null}}]});
+  const {uuid}=await w.ask(QUERY.create,{title:'Carta'},'p1');
+  await w.ask(QUERY.share,{noteUuid:uuid,targets:['A2','A3']},'p1');
+  w.user('p2').character=w.game.actors.get('A3');
+  w.game.actors.get('A3').system.languages=['draconic'];
+  await w.ask(QUERY.append,{noteUuid:uuid,title:'Titulo secreto do Caio',lang:'draconic',text:'Texto secreto'},'p2');
+  const note=await w.fromUuid(uuid);
+  w.game.actors.get('A1').system.languages=[];
+  await w.master.syncAuthorView(note);
+  const added=note.pages.contents.at(-1);
+  assert.doesNotMatch(JSON.stringify({n:added.name,t:added.text.content}),/secreto/);
+  const archive=journal(w).find(e=>archiveOf(e));
+  assert.equal(archive.pages.contents[0].name,'Titulo secreto do Caio');
+});
+test('pastas são achadas pelo id do ator: renomear o ator renomeia a pasta, sem criar outra',async()=>{
+  const w=world();
+  const {uuid}=await w.ask(QUERY.create,{title:'x'},'p1');
+  await w.ask(QUERY.share,{noteUuid:uuid,targets:['A2']},'p1');
+  const before=w.game.folders.size;
+  const ana=w.game.actors.get('A1');
+  assert.equal(w.game.folders.contents.find(f=>f.name==='Ana').flags.quedaco.notesActor,'A1');
+  ana.name='Ana Maria';
+  w.master.hooks.updateActor(ana,{name:'Ana Maria'});
+  await w.master.idle();
+  assert.ok(w.game.folders.contents.some(f=>f.name==='Ana Maria'&&f.flags.quedaco.notesActor==='A1'));
+  assert.ok(!w.game.folders.contents.some(f=>f.name==='Ana'));
+  const again=await w.ask(QUERY.create,{title:'y'},'p1');
+  assert.deepEqual(folderPathOf(await w.fromUuid(again.uuid)),['Anotações dos personagens','Ana Maria']);
+  assert.equal(w.game.folders.size,before);
+  const shared=w.game.folders.contents.find(f=>f.flags.quedaco?.notesShared);
+  assert.equal(shared.flags.quedaco.notesActor,'A2');
+});
+test('pasta antiga achada por nome ganha a marca do ator',async()=>{
+  const w=world();
+  const root=await w.Folder.create({name:'Anotações dos personagens',type:'JournalEntry',folder:null});
+  const old=await w.Folder.create({name:'Ana',type:'JournalEntry',folder:root.id});
+  await w.ask(QUERY.create,{title:'x'},'p1');
+  assert.equal(old.flags.quedaco.notesActor,'A1');
+  assert.equal(w.game.folders.contents.filter(f=>f.name==='Ana').length,1);
+});
