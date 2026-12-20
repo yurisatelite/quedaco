@@ -190,3 +190,6 @@ provavelmente um bug igual ao #1.
 - [Badges vs. Pills vs. Chips vs. Tags — Smart Interface Design Patterns](https://smart-interface-design-patterns.com/articles/badges-chips-tags-pills/)
 - [How to Make CSS Grid Items Equal Height (Without Hacks)](https://snipshift.dev/blog/css-grid-equal-height-items)
 - [Problem: Multi-Line Clamp in Dynamically Sized Cards](https://www.educative.io/courses/css-design-patterns/multi-line-clamp-in-dynamically-sized-cards)
+
+## Filtro com muitas opções: seletor, não fileira de chips
+Mais de uns 6 valores de filtro viram um `<select>` (ou `<details>` recolhido), nunca uma fileira de botões. Aplicado em 19/12/2026: calculadora de batalha (Tipo e Papel dos monstros) e aba NPCs (Tipo de pessoa). Facetas de monstros e guildas já eram `<details>` recolhidos.
