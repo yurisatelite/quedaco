@@ -245,7 +245,7 @@ test('parseMonsterLanguages só traz os que existem no Skyfall; o resto fica de 
 });
 
 test('parseConditionList e parseDamageTypeList lêem a lista pelo nome',()=>{
-  assert.deepEqual(parseConditionList('charmed, exhaustion, frightened, paralyzed, petrified, poisoned').sort(),['charmed','exhaustion','frightened','paralyzed','petrified','poisoned']);
+  assert.deepEqual(parseConditionList('charmed, exhaustion, frightened, paralyzed, petrified, poisoned').sort(),['charmed','frightened','paralyzed','petrified','poisoned']); // exhaustion não existe no Skyfall
   assert.deepEqual(parseDamageTypeList('bludgeoning, piercing, and slashing from nonmagical attacks').sort(),['bludgeoning','piercing','slashing']);
 });
 
@@ -259,7 +259,7 @@ test('resistências, imunidades e condição imune viram system.modifiers',()=>{
   assert.equal(src.system.modifiers.damage.taken.psychic,'imunity');
   assert.equal(src.system.modifiers.damage.taken.poison,'imunity');
   assert.equal(src.system.modifiers.damage.taken.bludgeoning,'resistance');
-  assert.deepEqual(src.system.modifiers.condition.imune.sort(),['charmed','exhaustion','frightened','paralyzed','petrified','poisoned']);
+  assert.deepEqual(src.system.modifiers.condition.imune.sort(),['charmed','frightened','paralyzed','petrified','poisoned']);
 });
 
 test('normalize5eTools e parseStatblock também repassam tamanho, perícias, idiomas e testes de resistência',()=>{
@@ -421,4 +421,15 @@ test('ficha de campo: blocos na ordem do T24, táticas dos Itens, "—" sem fich
   assert.match(ficha,/Temperamento:<\/strong> Vaidoso\. Metade/);
   assert.match(ficha,/Ganchos:<\/strong> Um · Dois/);
   assert.equal(tacticsFromItems([]),'');
+});
+
+
+test('imunidade a condição só aceita condições que existem no Skyfall (exhaustion, blinded e deafened derrubavam a criação da ficha)',()=>{
+  const VALID=new Set(['grappled','grappling','frightened','stunned','prone','restrained','concentrating','unprotected','disoriented','burning','charmed','poisoned','incapacitated','unconscious','inspired','invisible','marked','hurt','dead','paralyzed','petrified','protected','provoked','encumbered','arcaneoverload']);
+  const found=parseConditionList('blinded, charmed, deafened, exhaustion, frightened, grappled, incapacitated, invisible, paralyzed, petrified, poisoned, prone, restrained, stunned, unconscious');
+  assert.ok(found.length>=10);
+  assert.ok(found.every(c=>VALID.has(c)),found.join());
+  assert.deepEqual(parseConditionList('exhaustion, poisoned'),['poisoned']);
+  const mob={name:'Esqueleto',cr:'1/4',abilities:{str:10},conditionImmunities:'exhaustion, poisoned'};
+  assert.deepEqual(toSkyfallNpc(mob).system.modifiers.condition.imune,['poisoned']);
 });

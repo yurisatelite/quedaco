@@ -148,6 +148,8 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
         if(op==='lib-region-scene-info'){const ta=this.element.querySelector(`[name="regionSceneInfo"][data-id="${CSS.escape(button.dataset.id)}"]`)||this.element.querySelector('[name="regionSceneInfo"]');data={text:ta?.value??''};}
         if(op==='lib-region-rumor-edit-save'){const ta=this.element.querySelector(`[name="rumorEditText"][data-id="${CSS.escape(button.dataset.id)}"]`)||this.element.querySelector('[name="rumorEditText"]');data={text:ta?.value??''};}
         if(op==='lib-monster-habitat-add'){const wrap=button.closest('.sy-dossier-add');data={monsterId:wrap?.querySelector('[name="habitatMonster"]')?.value??''};}
+        if(op==='lib-monster-stage'&&button.dataset.id.startsWith('region:one:')){const actorId=button.dataset.id.slice(11),pick=Array.from(this.element.querySelectorAll('[name="monsterRegionPick"]')).find(el=>el.dataset.actor===actorId);data={value:pick?.value??''};}
+        if((op==='lib-monster-enrich'&&button.dataset.id==='size-plan')||(op==='lib-monster-stage'&&button.dataset.id.endsWith(':plan'))){const file=this.element.querySelector('[name="monsterSrdFile"]')?.files?.[0];data={text:file?await file.text():''};}
         if(op==='lib-monster-import'){const ta=this.element.querySelector('[name="monsterImport"]');data={text:ta?.value??''};}
         if(op==='lib-item-import'){const ta=this.element.querySelector('[name="itemImport"]');data={text:ta?.value??''};}
         if(op==='lib-generate-npc-bulk'){data={count:this.element.querySelector('[name="npcGenCount"]')?.value};}
@@ -188,7 +190,7 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
     // caixas de colar/texto livre lidas só na hora do clique (Converter e criar, Adicionar
     // rumor...) não podem re-renderizar ao perder o foco — isso troca a caixa por uma vazia
     // antes do botão ler o valor, porque o texto nunca fica guardado em lugar nenhum.
-    if(['monsterImport','itemImport','guildImport','rumorText','regionSceneInfo','rumorEditText'].includes(name)||/^(monster|item|guild|npc)CardSize$/.test(name))return;
+    if(['monsterImport','monsterSrdFile','monsterRegionPick','itemImport','guildImport','rumorText','regionSceneInfo','rumorEditText'].includes(name)||/^(monster|item|guild|npc)CardSize$/.test(name))return;
     // mesma armadilha no editor de NPC: nome, nota, margens e caixas de item só são lidos
     // quando o botão é clicado, então re-renderizar no blur devolvia o valor antigo.
     if(['npcName','npcOrganization','npcNote','npcDialogue','npcDialogueEnabled','npcGuild','npcShopNote','npcMarkup','npcForgeMarkup','npcTokenVisible','npcDragon','npcForgeEnabled','npcStockPrice','npcStockQty','npcItemName','npcItemPrice','npcItemVolume','npcLinkText','npcLinkNote','npcGenCount','npcNoteText','npcNoteShared','npcRole2','shopPrice','shopQty','shopQtyMax','npcAttitudeOverride','atlasSceneName','atlasSceneParent','atlasEdgeFrom','atlasEdgeTo','atlasEdgeLabel','atlasEdgeBidirectional'].includes(name))return;
