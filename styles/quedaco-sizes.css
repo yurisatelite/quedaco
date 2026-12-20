@@ -1,0 +1,38 @@
+/* QUEDAÇO — tamanhos. Única fonte de letra, canto e altura de controle (docs/DESIGN-SISTEMA-VISUAL.md, "Tamanhos").
+   Mudar um número aqui muda o módulo inteiro. Nenhum outro CSS usa tamanho de letra ou canto em px solto (há teste). */
+:root{
+  --qd-letra-min:11px;--qd-letra-texto:12px;--qd-letra-leitura:13px;--qd-letra-titulo:15px;--qd-letra-numero:20px;--qd-letra-destaque:26px;
+  --qd-canto-p:6px;--qd-canto:8px;--qd-canto-g:12px;
+  --qd-controle:32px;--qd-controle-p:26px;
+}
+/* Todo campo e todo botão de uma fileira têm a mesma altura. */
+.sy-creator .sy-library :is(select,input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file])){min-height:var(--qd-controle);box-sizing:border-box}
+.sy-creator .sy-library :is(.sy-library-toolbar,.sy-library-share-row,.sy-library-tabs,.sy-panel-header,.sy-ambient-tools,.sy-tools)>button{min-height:var(--qd-controle);line-height:1.25}
+.sy-creator .sy-tools-menu>summary{min-height:var(--qd-controle);box-sizing:border-box}
+/* Barra de busca: tudo na mesma linha de base. */
+.sy-creator .sy-library .sy-panel-header label:not(.sy-fpop label,.sy-npc-more label){margin:0}
+.sy-creator .sy-library .sy-panel-header.sy-panel-header.sy-panel-header :is(input,select):not([type=checkbox],[type=range],.sy-fpop *){margin:0}
+.sy-creator .sy-library .sy-panel-header summary{min-height:var(--qd-controle);box-sizing:border-box;display:inline-flex;align-items:center}
+.sy-creator .sy-panel-filter>div{flex-wrap:wrap}
+/* Cartões: mesma altura em toda a grade; nome em até 2 linhas, o resto corta (o nome inteiro está no cartão aberto). */
+.sy-creator .sy-library :is(.sy-monster-grid,.sy-item-grid){align-items:stretch}
+.sy-creator :is(.sy-monster-grid,.sy-item-grid)>details:not([open]) .sy-card-heading{min-height:56px;box-sizing:border-box}
+.sy-creator .sy-monster-grid>details:not([open]) .sy-card-heading{min-height:72px;align-items:flex-start}
+.sy-creator :is(.sy-monster-grid,.sy-item-grid)>details:not([open]) .sy-card-heading :is(strong,small){display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.sy-creator :is(.sy-monster-grid,.sy-item-grid)>details:not([open]) .sy-card-heading strong{-webkit-line-clamp:2;line-clamp:2}
+.sy-creator :is(.sy-monster-grid,.sy-item-grid)>details:not([open]) .sy-card-heading small{-webkit-line-clamp:1;line-clamp:1}
+.sy-creator .sy-item-grid>details:not([open]) .sy-card-heading strong{-webkit-line-clamp:1;line-clamp:1}
+/* NPC: nome sempre sozinho na linha; nível e local embaixo. */
+.sy-creator .sy-npc-identity-top>strong{flex:1 0 100%}
+/* Título padrão em qualquer janela: sem isto vale o tamanho do Foundry, que é enorme. */
+.sy-creator .window-content :is(h1,h2,h3){font-size:var(--qd-letra-titulo);line-height:1.25}
+.sy-creator .window-content h4{font-size:var(--qd-letra-leitura)}
+/* Módulos */
+.sy-creator .sy-family{gap:12px;padding:12px 16px}
+.sy-creator .sy-family button{width:auto;align-self:flex-start;min-height:var(--qd-controle);padding:6px 12px;font-size:var(--qd-letra-texto)}
+.sy-creator .sy-family-grid{gap:8px}
+.sy-creator .sy-family-card{padding:12px}
+.sy-creator .sy-family-card :is(p,small),.sy-creator .sy-family-missing li{font-size:var(--qd-letra-texto)}
+/* Mapa: os botões quebram linha em janela estreita em vez de virar coluna. */
+.sy-creator .sy-map-controls{flex-wrap:wrap}
+.sy-creator :is(.sy-map-zoom,.sy-map-layers){display:flex;flex-wrap:wrap;gap:4px}

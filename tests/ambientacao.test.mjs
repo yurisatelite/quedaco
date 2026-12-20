@@ -26,7 +26,7 @@ test('Ambientação cataloga somente Actors nativos vinculados à organização'
     {id:'sem-vinculo',type:'character',name:'Sem vínculo',flags:{quedaco:{npc:{role:'extra'}}}}
   ];
   const html=renderAmbientacao(api,actors);
-  assert.match(html,/1<\/b><span>Actors catalogados/);
+  assert.match(html,/1<\/b><span>NPCs ligados/);
   assert.match(html,/Ribs/);
   assert.match(html,/Abrir ficha/);
   assert.doesNotMatch(html,/Sem vínculo/);

@@ -59,8 +59,8 @@
 .application.quedaco-teatro .qt-top strong{color:var(--qd-copper)}
 .application:is(.qd-ui,.sy-creator,.qt-app,.qe-app,.qd-app,.quedaco-teatro,.opath-calendar,.qm-window,:has(.qnv)) .qd-brand-mark{color:var(--qd-copper);border-color:var(--qd-copper);background:var(--qd-copper-soft)}
 
-.application.qm-window :is(input,select,textarea),.application:has(.qnv) .qnv :is(input,select,textarea){background:var(--qd-panel);color:var(--qd-text);border-color:var(--qd-line);border-radius:8px}
-.application.qm-window .qm details,.application:has(.qnv) .qnv fieldset{background:var(--qd-panel);color:var(--qd-text);border-color:var(--qd-line);border-radius:12px}
+.application.qm-window :is(input,select,textarea),.application:has(.qnv) .qnv :is(input,select,textarea){background:var(--qd-panel);color:var(--qd-text);border-color:var(--qd-line);border-radius:var(--qd-canto)}
+.application.qm-window .qm details,.application:has(.qnv) .qnv fieldset{background:var(--qd-panel);color:var(--qd-text);border-color:var(--qd-line);border-radius:var(--qd-canto-g)}
 
 /* Caixa de marcar única da família. Um só elemento: o ✓ é imagem de fundo e os ::before/::after do Foundry são desligados.
    !important de propósito: o Foundry, o Skyfall e regras gerais de "input" (largura 100%, altura, borda) deformavam a caixa.
@@ -68,7 +68,7 @@
 .application:is(.qd-ui,.sy-creator,.qt-app,.qe-app,.qd-app,.quedaco-teatro,.opath-calendar,.qm-window,:has(.qnv)) input[type=checkbox]:not(.sy-guild-facet-chip>input),.qt-mini input[type=checkbox]{
   appearance:none!important;-webkit-appearance:none!important;box-sizing:border-box!important;display:inline-block!important;flex:0 0 18px!important;
   width:18px!important;min-width:18px!important;max-width:18px!important;height:18px!important;min-height:18px!important;max-height:18px!important;
-  margin:0!important;padding:0!important;border:1px solid #718096!important;border-radius:5px!important;outline:0;
+  margin:0!important;padding:0!important;border:1px solid #718096!important;border-radius:var(--qd-canto-p)!important;outline:0;
   background:var(--qd-bg) center/12px 12px no-repeat!important;box-shadow:none!important;transform:none!important;vertical-align:middle;cursor:pointer;
 }
 .application:is(.qd-ui,.sy-creator,.qt-app,.qe-app,.qd-app,.quedaco-teatro,.opath-calendar,.qm-window,:has(.qnv)) input[type=checkbox]::before,
