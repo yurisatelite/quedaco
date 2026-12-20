@@ -1,4 +1,11 @@
 export const CHANGELOG = [
+  {version:'0.24.0',date:'2026-12-20',title:'Categorias simples de itens e um tamanho só para tudo',notes:[
+    'Itens em 7 categorias: Armas, Equipamentos, Utilitários, Consumíveis, Mágicos, Materiais e Serviços. A busca também entende esses nomes.',
+    'Letras, cantos, espaços e alturas seguem uma medida única. Cartões de monstros e itens têm a mesma altura.',
+    'Ambientação e Módulos sem títulos gigantes nem textos longos.',
+    'Os blocos "Importar" ficam escondidos.',
+    'Completar monstros também traduz frases curtas das habilidades e os tipos de dano.'
+  ]},
   {version:'0.23.0',date:'2026-12-20',title:'Missões próprias, aba Início e painel mais enxuto',notes:[
     'Missões do próprio QUEDAÇO: objetivos, recompensas, notas e quem pode ver. Jogadores consultam pelo botão de pergaminho.',
     'Missões antigas do Forien podem ser trazidas com um botão. As originais não mudam.',
