@@ -1549,7 +1549,7 @@ export class CampaignLibrary {
     const level=actor?.system?.level?.value;
     const remove=readonly||actor.hasPlayerOwner?'':`<button class="sy-danger sy-npc-delete" data-op="lib-npc-delete" data-id="${e(actor.id)}" aria-label="Excluir NPC" title="Excluir NPC"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>`;
     const shareIcon='';
-    const actions=readonly?'':`<div class="sy-npc-actions">${button('npc-edit',actor.id,editing?'Editando':'Editar')}${button('npc-table-card',actor.id,'Cartão de mesa')}${remove}</div>`;
+    const actions=readonly?'':`<div class="sy-npc-actions">${button('npc-edit',actor.id,editing?'Editando':'Editar')}${button('npc-table-card',actor.id,'Cartão')}${remove}</div>`;
     // loja/forja só abrem inteiras na visão do jogador; pro mestre ficam atrás do Editar,
     // senão um punhado de mercadores estica o card na largura toda da grade.
     const body=compact||!readonly?'':(mode==='shop'?this.npcStockCard(actor,flag,true):mode==='forge'?this.renderForge(actor):'');

@@ -391,9 +391,10 @@
 /* Achado 23/09/2026: este bloco (commit 00472be, 12/09) desfazia sem querer o clamp de
    249 (commit 4febd86, 11/09), que existe pra todo card de NPC ter a mesma altura —
    por isso NPCs com mais selos (legado+herança+dragão+militar) ficavam maiores que os
-   outros. Restaurado: no máximo 2 linhas de selos, o resto corta. */
-.sy-creator .sy-npc-tags{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px;max-height:50px;overflow:hidden}
-.sy-creator .sy-npc-card .sy-npc-actions{margin:auto 0 0}
+   outros. Restaurado com limite de altura, o resto corta.
+   19/12/2026: ações em uma linha só; o limite subiu de 2 para 4 linhas de selos (papel, vendedor, legado, herança). */
+.sy-creator .sy-npc-tags{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px;max-height:92px;overflow:hidden}
+.sy-creator .sy-npc-card .sy-npc-actions{margin:auto 0 0;flex-wrap:nowrap}.sy-creator .sy-npc-card .sy-npc-actions button:not(.sy-npc-delete){flex:0 1 auto;padding:6px 8px;white-space:nowrap}.sy-creator .sy-npc-card .sy-npc-actions .sy-npc-delete{flex:0 0 26px}
 .sy-creator .sy-npc-location-badge{margin-right:0;max-width:none;flex:0 0 auto}
 /* o card do jogador esconde a foto do NPC bloqueado sem tirar ele da lista do mestre */
 .sy-creator .sy-npc-card.is-hidden-npc{opacity:.5;border-style:dashed}
