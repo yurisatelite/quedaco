@@ -1,4 +1,11 @@
 export const CHANGELOG = [
+  {version:'0.22.0',date:'2026-12-19',title:'NPCs e monstros completos, filtros novos',notes:[
+    'NPCs: auditoria do que falta em cada ficha, "Completar NPCs" só no que está vazio, cartão de mesa e conversa do jogador ao clicar no token.',
+    'Monstros: "Completar monstros" preenche tamanho, resistências, textos em português, curas, ficha de campo, história e espólio, por etapas.',
+    'Os lotes mostram uma prévia, pedem confirmação e têm desfazer. Nada roda sozinho ao atualizar.',
+    'Filtros viraram um botão com painel ou um menu na calculadora, Monstros, Guildas e NPCs. As caixas de marcar têm um estilo só.',
+    'A calculadora de batalha abre sem travar e os cartões de NPC mostram legado e herança inteiros.'
+  ]},
   {version:'0.21.0',date:'2026-12-19',title:'Calculador de batalha e monstros mais completos',notes:[
     'Calculador de batalha da Mestra: arraste o grupo, escolha dificuldade, tipo de combate e monstros, e receba sugestões equilibradas. O perigo mostrado vem de 200 lutas simuladas.',
     'O calculador fica nos controles de tokens e na aba Atores. Desative o módulo antigo QUEDAÇO - Batalha para usar o novo.',

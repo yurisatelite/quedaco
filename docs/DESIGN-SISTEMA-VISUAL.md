@@ -197,7 +197,7 @@ Existe um estilo só, no fim de `styles/quedaco-palette.css`. Nenhum outro CSS d
 
 ## Filtros
 
-É proibido mostrar uma parede de chips ou botões para filtrar (pedido do Yuri em 19/12/2026: "a PIOR arrumação possível"). A regra:
+É proibido mostrar uma parede de chips ou botões para filtrar (regra de 19/12/2026). A regra:
 
 - **Muitas opções** (tipo, papel, região, facetas): um botão **Filtros** com o número de filtros ativos, que abre um painel com as opções. O componente é um só: `src/filter-popover.mjs` + `styles/filter-popover.css`. Use `filterPopover({id, count, body, clear})` e, se a tela marcar opções sem redesenhar, `refreshFilterCount(caixa)`.
 - **Uma escolha entre várias**: um `<select>` (com `<optgroup>` se houver grupos), não uma fileira de botões.
