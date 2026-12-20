@@ -36,3 +36,6 @@
 /* Mapa: os botões quebram linha em janela estreita em vez de virar coluna. */
 .sy-creator .sy-map-controls{flex-wrap:wrap}
 .sy-creator :is(.sy-map-zoom,.sy-map-layers){display:flex;flex-wrap:wrap;gap:4px}
+/* Ícone e barrinha de tamanho lado a lado, mesmo quando outro CSS empilha os rótulos. */
+.sy-creator .sy-library .sy-card-size{flex:0 0 auto}
+.sy-creator .sy-library .sy-card-size label{flex-flow:row nowrap}
