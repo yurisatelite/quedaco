@@ -85,3 +85,14 @@ test('scrambleHTML trata entidades e enrichers sem rótulo',()=>{
   assert.doesNotMatch(out,/Actor|Reference|1d20|teste|ok/);
   assert.match(out,/&lt;\S+&gt;/u);
 });
+
+import {languageSkillChange} from '../src/language-skills.mjs';
+test('Dialogar marca Interpretar junto; desmarcar Interpretar desmarca Dialogar',()=>{
+  const off={draconic:{interpretar:false,dialogar:false}},on={draconic:{interpretar:true,dialogar:true}};
+  assert.deepEqual(languageSkillChange(off,'draconic','dialogar',true),{'flags.quedaco.languageSkills.draconic.dialogar':true,'flags.quedaco.languageSkills.draconic.interpretar':true});
+  assert.deepEqual(languageSkillChange(on,'draconic','dialogar',true),{'flags.quedaco.languageSkills.draconic.dialogar':true});
+  assert.deepEqual(languageSkillChange(on,'draconic','interpretar',false),{'flags.quedaco.languageSkills.draconic.interpretar':false,'flags.quedaco.languageSkills.draconic.dialogar':false});
+  assert.deepEqual(languageSkillChange(on,'draconic','dialogar',false),{'flags.quedaco.languageSkills.draconic.dialogar':false});
+  assert.deepEqual(languageSkillChange(on,'draconic','interpretar',true),{'flags.quedaco.languageSkills.draconic.interpretar':true});
+  assert.throws(()=>languageSkillChange(on,'common','dialogar',true),RangeError);
+});

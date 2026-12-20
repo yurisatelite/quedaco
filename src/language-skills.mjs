@@ -61,6 +61,17 @@ export function skillsUpdate(actor,lang,key,value){
   return {[`flags.quedaco.languageSkills.${id}.${key}`]:Boolean(value)};
 }
 
+/**
+ * Update de uma marca com coerência: quem dialoga também interpreta (marcar Dialogar marca Interpretar)
+ * e quem não interpreta não dialoga (desmarcar Interpretar desmarca Dialogar). Devolve uma ou duas chaves.
+ */
+export function languageSkillChange(skills,lang,key,value){
+  const id=normalizeLanguageId(lang),on=Boolean(value),update=skillsUpdate(null,id,key,on);
+  if(key==='dialogar'&&on&&skills?.[id]?.interpretar!==true)Object.assign(update,skillsUpdate(null,id,'interpretar',true));
+  if(key==='interpretar'&&!on&&skills?.[id]?.dialogar!==false)Object.assign(update,skillsUpdate(null,id,'dialogar',false));
+  return update;
+}
+
 // ── Embaralhar (escrita ilegível de cada idioma) ──
 // Faixas Unicode usadas como "escrita" de cada idioma. Sem depender de fontes instaladas.
 const SCRIPTS={

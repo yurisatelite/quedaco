@@ -42,6 +42,7 @@
     "styles/battle.css",
     "styles/filter-popover.css",
     "styles/quedaco-sizes.css",
+    "styles/quedaco-languages.css",
     "styles/quedaco-palette.css"
   ]
 }
