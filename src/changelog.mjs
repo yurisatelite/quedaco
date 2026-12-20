@@ -1,4 +1,11 @@
 export const CHANGELOG = [
+  {version:'0.23.0',date:'2026-12-20',title:'Missões próprias, aba Início e painel mais enxuto',notes:[
+    'Missões do próprio QUEDAÇO: objetivos, recompensas, notas e quem pode ver. Jogadores consultam pelo botão de pergaminho.',
+    'Missões antigas do Forien podem ser trazidas com um botão. As originais não mudam.',
+    'Nova aba Início com os números da mesa, o que falta fazer e atalhos.',
+    'Menos texto, filtros e ferramentas recolhidos e mais cartões por tela.',
+    'O Mapa Imersivo saiu. O Mapa de Opath e as cenas continuam.'
+  ]},
   {version:'0.22.0',date:'2026-12-19',title:'NPCs e monstros completos, filtros novos',notes:[
     'NPCs: auditoria do que falta em cada ficha, "Completar NPCs" só no que está vazio, cartão de mesa e conversa do jogador ao clicar no token.',
     'Monstros: "Completar monstros" preenche tamanho, resistências, textos em português, curas, ficha de campo, história e espólio, por etapas.',
