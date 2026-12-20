@@ -147,13 +147,12 @@ test('monstros usam imagem inteira e facetas recolhíveis preservam seleção',(
   const library=new CampaignLibrary({user:{isGM:true},actors:[]},{items:[]});
   let html=library.render('monsters');
   assert.match(html,/sy-card-figure-full/);
-  assert.match(html,/<details class="sy-facet"/);
-  assert.doesNotMatch(html,/<fieldset/);
+  assert.match(html,/data-fpop="monsters"/);
+  assert.doesNotMatch(html,/<details class="sy-facet"/);
   library.state.monsterFacets.papel=['Atirador'];
   html=library.render('monsters');
-  assert.match(html,/data-monster-facet-group="papel" open/);
   assert.match(html,/data-monster-facet="papel" value="Atirador" checked/);
-  assert.match(html,/Papel<span class="sy-facet-count"> \(1\)<\/span>/);
+  assert.match(html,/sy-fpop-count" aria-label="1 ativos">1</);
   library.actors=[{name:'Kraken',type:'npc',uuid:'Actor.kraken',img:'kraken.webp',source:'Mundo'}];
   library.loaded=true;
   assert.match(library.render('monsters'),/draggable="true" data-drag-actor="Actor\.kraken"/);

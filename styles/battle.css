@@ -59,10 +59,8 @@
 .bt-battles{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:6px}
 .bt .bt-battles button{display:flex;align-items:center;justify-content:flex-start;gap:6px;padding:8px 10px;text-align:left}
 .bt-battles i{flex:none;width:18px;color:var(--qd-copper);text-align:center}
-.bt .bt-battles [aria-pressed=true],.bt .bt-chip[aria-pressed=true]{border-color:var(--qd-accent);background:var(--qd-selected)}
-.bt-chips{display:flex;flex-wrap:wrap;gap:5px}
-.bt-roles{margin-top:8px}
-.bt .bt-chip{min-height:28px;padding:3px 10px;border-radius:14px;font-size:12px;font-weight:400}
+.bt .bt-battles [aria-pressed=true]{border-color:var(--qd-accent);background:var(--qd-selected)}
+.bt-fbar{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bt-filters{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;color:var(--qd-muted);font-size:12px}
 .bt-filters label{display:flex;align-items:center;gap:5px}
 .bt .bt-filters [type=search]{flex:1 1 150px;width:auto}
@@ -137,3 +135,10 @@
 
 .bt-list .bt-who{min-width:0;text-align:left}
 .bt-list .bt-who small{text-align:left}
+
+.bt-loading{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:240px;color:var(--qd-muted)}
+.bt-list>li{content-visibility:auto;contain-intrinsic-size:auto 56px}
+.bt .bt-filters{position:relative}
+.bt .bt-filters .sy-fpop{position:static}
+.bt .bt-filters .sy-fpop-panel{left:0;right:0;width:auto}
+.bt .sy-fpop select{height:34px}

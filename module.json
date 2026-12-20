@@ -48,6 +48,7 @@
     "styles/library.css",
     "styles/hourglass.css",
     "styles/battle.css",
+    "styles/filter-popover.css",
     "styles/quedaco-palette.css"
   ]
 }
