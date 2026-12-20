@@ -24,9 +24,15 @@ export function renderLanguageBlocks(root,actor,{editable=false,labelOf}={}){
   if(!blocks?.length)return 0;
   const html=languageListHtml(actor,{editable,labelOf});
   for(const block of blocks){
-    const title=block.querySelector('label,h4');
-    for(const child of [...block.children])if(child!==title)child.remove();
-    block.insertAdjacentHTML('beforeend',`<div class="qd-lang">${html}</div>`);
+    // Ficha do Skyfall v14: título em .form-label e conteúdo em .form-fields > .values (mantidos, só o conteúdo muda).
+    // Ficha antiga: título em label/h4, resto removido.
+    const fields=block.querySelector('.form-fields');
+    if(fields)fields.innerHTML=`<div class="values qd-lang">${html}</div>`;
+    else{
+      const title=block.querySelector('.form-label,label,h4');
+      for(const child of [...block.children])if(child!==title)child.remove();
+      block.insertAdjacentHTML('beforeend',`<div class="qd-lang">${html}</div>`);
+    }
     const box=block.querySelector('.qd-lang');
     if(editable)box.addEventListener('click',event=>{
       const button=event.target?.closest?.('[data-qd-skill]');

@@ -28,3 +28,13 @@ test('sem bloco .languages não faz nada',()=>{
   assert.equal(renderLanguageBlocks({querySelectorAll:()=>[]},actor([]),{}),0);
   assert.equal(renderLanguageBlocks(null,actor([]),{}),0);
 });
+test('ficha v14: mantém o título (.form-label) e troca só o conteúdo de .form-fields',()=>{
+  const state={fields:'<div class="values">Comum, Dracônico</div>',removed:[]};
+  const title={className:'form-label'};
+  const fields={set innerHTML(v){state.fields=v;},get innerHTML(){return state.fields;}};
+  const box={addEventListener(){}};
+  const block={querySelector:sel=>sel==='.form-fields'?fields:sel==='.qd-lang'?box:null,children:[title,fields]};
+  const count=renderLanguageBlocks({querySelectorAll:()=>[block]},actor(['draconic']),{labelOf});
+  assert.equal(count,1);
+  assert.match(state.fields,/class="values qd-lang"/);assert.match(state.fields,/Dracônico/);
+});
