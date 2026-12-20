@@ -72,3 +72,13 @@ test('no painel: piloto grava só 3 fichas, baixa o desfazer antes, e cancelar n
     await assert.rejects(new CampaignLibrary({user:{isGM:false},actors:[]},{items:[]}).runGuardedBatch('complete',{}),/somente para o mestre/);
   }finally{Object.assign(globalThis,prev);for(const k of Object.keys(prev))if(prev[k]===undefined)delete globalThis[k];}
 });
+
+test('sem retrato real, usa a foto da pasta de imagens e copia para o token', () => {
+  const actor={id:'a',name:'Mara',img:'icons/svg/mystery-man.svg',prototypeToken:{texture:{src:'icons/svg/mystery-man.svg'}},system:{biography:'<p>x</p>'},flags:{}};
+  const row=planNpcCompletion(actor,{portraitFor:()=>'m/npcs/mara.webp'});
+  assert.equal(row.update.img,'m/npcs/mara.webp');
+  assert.equal(row.update['prototypeToken.texture.src'],'m/npcs/mara.webp');
+  assert.equal(row.undoBefore.img,'icons/svg/mystery-man.svg');
+  const sem=planNpcCompletion(actor,{portraitFor:()=>''});
+  assert.equal(sem?.update?.img,undefined);
+});

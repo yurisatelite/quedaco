@@ -16,7 +16,7 @@ export function basicBiography({name,roleLabel='',placeName=''}){
 }
 
 /** Plano para um NPC. Devolve `null` se não há nada vazio para preencher. */
-export function planNpcCompletion(actor,{placeName=()=>'',regionOf=()=>''}={}){
+export function planNpcCompletion(actor,{placeName=()=>'',regionOf=()=>'',portraitFor=()=>''}={}){
   const raw=npcFlag(actor),flag=raw??adoptNpcFlag(actor);
   const before={},after={},undoBefore={},update={_id:actor.id};
   const next={...flag};let flagChanged=false;
@@ -37,8 +37,11 @@ export function planNpcCompletion(actor,{placeName=()=>'',regionOf=()=>''}={}){
   }
   if(flagChanged)update['flags.quedaco.npc']=next;
   // retrato no token: copia o retrato real para o token quando o token ainda é o padrão
+  // foto: sem retrato real, procura na pasta de imagens da mesa (npcs/ e tokens/, pelo nome). Só usa arquivo que existe no índice.
+  let portrait=actor.img;
+  if(!realImage(portrait)){const found=portraitFor(actor);if(found&&realImage(found)){portrait=found;update.img=found;before.foto='sem foto';after.foto='foto da pasta de imagens';undoBefore.img=actor.img??'';}}
   const tokenSrc=actor.prototypeToken?.texture?.src;
-  if(realImage(actor.img)&&!realImage(tokenSrc)){update['prototypeToken.texture.src']=actor.img;before.token='imagem padrão';after.token='retrato da ficha';undoBefore['prototypeToken.texture.src']=tokenSrc??'';}
+  if(realImage(portrait)&&!realImage(tokenSrc)){update['prototypeToken.texture.src']=portrait;before.token='imagem padrão';after.token='retrato da ficha';undoBefore['prototypeToken.texture.src']=tokenSrc??'';}
   // biografia: só se estiver vazia, com texto neutro
   const bio=stripTags(actor.system?.biography??'');
   if(!bio){
