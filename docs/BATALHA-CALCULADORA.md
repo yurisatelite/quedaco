@@ -47,3 +47,6 @@ A estimativa **não é uma previsão**. Não conta posição, alcance, controle,
 Foundry 14.370 local, mundo descartável, Skyfall 1.1.2: botões, arrastar para o grupo, sugestões nos 7 tipos de combate, trocar e simular, salvar e carregar, colocar na cena, iniciar combate, ausência para jogador e convivência com o módulo antigo. Nenhuma ficha existente mudou. Também com uma cópia local de fichas reais (425 criaturas): lista em meio segundo, sugestões em menos de 50 ms.
 
 Falta: usar no servidor com os outros módulos ativos e comparar com lutas de verdade da mesa.
+
+## Desempenho (19/12/2026)
+A janela abre na hora e lê as fichas em segundo plano (cede a tela a cada 40 fichas); as fichas dos compêndios ficam em cache na sessão. Filtros só refazem a lista, e mudanças no combate só refazem a coluna do combate, sem recriar as outras imagens. A conta do combate (200 lutas simuladas) é guardada por grupo, criaturas e estilo, então não repete a cada clique. Medido na prévia com dados inventados; no Foundry real, com milhares de fichas, falta conferir.
