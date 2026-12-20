@@ -10,7 +10,7 @@ import {clampPan,focusRegion,resolveHotspot,zoomToPoint} from './map-view.mjs';
 import {equipmentKind,forgeFragments,forgeQuote,magicNamePreview,purchaseForgedItem,sigilCompatible} from './forge.mjs';
 import {precoFormatado,walletTotal} from './rules.mjs';
 import {localityStock} from './locality.mjs';
-import {ImageResolver} from './images.mjs';
+import {ImageResolver,imageCandidates,imageIndexMatchesRoot,indexedImageCandidates} from './images.mjs';
 import {MAP_BANK_SELECTION,mapBuildProgress} from './map-bank.mjs';
 import {sealStyle} from './seal-style.mjs';
 import {placeLayer,defaultHiddenPlaces,regionDossier} from './atlas.mjs';
@@ -733,7 +733,12 @@ export class CampaignLibrary {
   completionPlan({limit=Infinity}={}){
     this.assertGM();
     const places=this.catalogPlaces;
-    return planCompletion(this.npcActors().filter(actor=>!actor.hasPlayerOwner),{placeName:id=>places.find(place=>place.id===id)?.name??'',regionOf:id=>places.find(place=>place.id===id)?.regionId??''},{limit});
+    return planCompletion(this.npcActors().filter(actor=>!actor.hasPlayerOwner),{placeName:id=>places.find(place=>place.id===id)?.name??'',regionOf:id=>places.find(place=>place.id===id)?.regionId??'',portraitFor:actor=>this.portraitFromFolder(actor)},{limit});
+  }
+  /** Foto do NPC na pasta de imagens da mesa (npcs/ e tokens/, pelo nome). Só devolve arquivo que existe no índice. */
+  portraitFromFolder(actor){
+    const root=this.images.root,index=this.images.index;if(!imageIndexMatchesRoot(index,root))return '';
+    return indexedImageCandidates([...imageCandidates(root,'npc',actor.name),...imageCandidates(root,'token',actor.name)],index,root)[0]??'';
   }
   /** Vínculos cujo NPC não existe mais. Não grava nada. */
   orphanLinkRows(){this.assertGM();return orphanRows(this.npcLinks,uuid=>Boolean(this.actorById(uuid)),uuid=>String(uuid).startsWith('txt:')?String(uuid).slice(4):(this.actorById(uuid)?.name??'(NPC apagado)'));}
