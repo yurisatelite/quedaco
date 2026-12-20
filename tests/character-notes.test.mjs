@@ -112,3 +112,81 @@ test('notesToRefresh: troca de personagem, marcas, compartilhamento e página',(
   assert.deepEqual(notesToRefresh({type:'page-changed',noteId:'NX'},notes).copies,[]);
   assert.deepEqual(notesToRefresh({type:'?'},notes),{ownership:[],copies:[]});
 });
+
+// ── Páginas de outros personagens, arquivo do Mestre e servidor ──
+import {isForeignPage,trueNote,authorViewUpdates,orphanArchivePages,archiveOwnership,effectiveUsers,actorsInFolderTree,planAppendPage,plainTextToHTML,languageVersionHTML,archivePath,archiveOf,ARCHIVE_FOLDER,FLAG_ARCHIVE} from '../src/character-notes.mjs';
+const PAGE_BIA={id:'P2',name:'Resposta',flags:{quedaco:{lang:'draconic',pageAuthor:'A2'}},text:{content:'<p>(aviso para o autor)</p>'}};
+const archiveOf1=(id,source,content)=>({id,flags:{quedaco:{sourcePage:source,lang:'draconic',pageAuthor:'A2'}},text:{content}});
+test('isForeignPage: página do autor, sem marca e de outro personagem',()=>{
+  const n=note('A1',['A2'],[pageDrac,PAGE_BIA]);
+  assert.equal(isForeignPage(pageDrac,n),false);
+  assert.equal(isForeignPage(PAGE_BIA,n),true);
+  assert.equal(isForeignPage(PAGE_BIA,{flags:{}}),false);
+});
+test('trueNote: páginas de outros vêm do arquivo; sem arquivo ficam vazias e o original do Mestre não vaza',()=>{
+  const n=note('A1',['A2'],[pageDrac,PAGE_BIA]);
+  const t=trueNote(n,[archiveOf1('Q1','P2','<p>texto verdadeiro da Bia</p>')]);
+  assert.equal(t.pages[0].text.content,pageDrac.text.content);
+  assert.equal(t.pages[1].text.content,'<p>texto verdadeiro da Bia</p>');
+  assert.equal(trueNote(n,[]).pages[1].text.content,'');
+  assert.equal(PAGE_BIA.text.content,'<p>(aviso para o autor)</p>');
+});
+test('cópia a partir do texto verdadeiro: recebedor que entende lê; quem não entende só vê embaralhado',()=>{
+  const n=note('A2',['A3'],[{id:'P2',name:'Resposta',flags:{quedaco:{lang:'draconic',pageAuthor:'A1'}},text:{content:'(versão do autor)'}}]);
+  const t=trueNote(n,[archiveOf1('Q1','P2','<p>Segredo do dragao</p>')]);
+  const pagesAna=buildCopyPages(t,ana),pagesBia=buildCopyPages(t,bia);
+  assert.match(pagesAna[0].text.content,/Segredo do dragao/);
+  assert.doesNotMatch(pagesBia[0].text.content,/Segredo/);
+  assert.match(pagesBia[0].text.content,/Bia não entende/);
+  assert.equal(pagesAna[0].flags.quedaco.pageAuthor,'A1');
+});
+test('authorViewUpdates: autor que interpreta lê; que não interpreta vê só aviso + embaralhado; só devolve o que mudou',()=>{
+  const n=note('A2',['A1'],[{id:'P2',name:'Carta',flags:{quedaco:{lang:'draconic',pageAuthor:'A1'}},text:{content:'antigo'}}]);
+  const arch=[archiveOf1('Q1','P2',`<p>${SECRET}</p>`)];
+  const bia2=actor('A2','Bia');
+  const nao=authorViewUpdates(n,arch,bia2);
+  assert.equal(nao.length,1);
+  assert.doesNotMatch(nao[0].content,/Segredo/);
+  assert.match(nao[0].content,/Bia não entende/);
+  const sim=authorViewUpdates(n,arch,actor('A2','Bia',['draconic']));
+  assert.equal(sim[0].content,`<p>${SECRET}</p>`);
+  const igual={...n,pages:[{...n.pages[0],text:{content:sim[0].content}}]};
+  assert.deepEqual(authorViewUpdates(igual,arch,actor('A2','Bia',['draconic'])),[]);
+  assert.deepEqual(authorViewUpdates(n,[],bia2),[]);
+});
+test('orphanArchivePages e archiveOwnership',()=>{
+  const n=note('A1',[],[pageDrac]);
+  assert.deepEqual(orphanArchivePages(n,[archiveOf1('Q1','P1','x'),archiveOf1('Q2','PX','y')]),['Q2']);
+  assert.deepEqual(archiveOwnership([gm,p1,p2]),{default:0,gm:3,p1:0,p2:0});
+  assert.deepEqual(archivePath(),[ROOT_FOLDER,ARCHIVE_FOLDER]);
+  assert.equal(archiveOf({flags:{quedaco:{[FLAG_ARCHIVE]:'N1'}}}),'N1');
+  assert.equal(archiveOf({flags:{}}),'');
+});
+test('effectiveUsers: personagem que o usuário não possui vira vazio; Mestre mantém',()=>{
+  const owns=(user,actorId)=>({p1:['A1','A2'],p2:['A3']})[user.id]?.includes(actorId)??false;
+  const users=effectiveUsers([gm,p1,{...p2,character:'A1'},{id:'p4',isGM:false,character:ana}],owns);
+  assert.deepEqual(users.map(u=>u.character),['','A1','','']);
+  assert.equal(effectiveUsers([{id:'g',isGM:true,character:'A1'}],()=>false)[0].character,'A1');
+  assert.equal(noteOwnership(note('A1'),users).p2,0);
+});
+test('actorsInFolderTree: pasta escolhida e subpastas',()=>{
+  const raiz={id:'F1',folder:null},sub={id:'F2',folder:raiz},outra={id:'F9',folder:null};
+  const actors=[{id:'A',folder:raiz},{id:'B',folder:sub},{id:'C',folder:outra},{id:'D',folder:null}];
+  assert.deepEqual(actorsInFolderTree(actors,'F1').map(a=>a.id),['A','B']);
+  assert.deepEqual(actorsInFolderTree(actors,''),[]);
+});
+test('planAppendPage: valida idioma, texto e acesso; texto vira HTML seguro',()=>{
+  const n=note('A1',['A3']);
+  const base={user:p2,activeActor:caio,note:n,lang:'common',title:'  Resposta ',text:'Oi <b>x</b>\n\nlinha 2'};
+  const ok=planAppendPage(base);
+  assert.equal(ok.page.name,'Resposta');
+  assert.equal(ok.page.html,'<p>Oi &lt;b&gt;x&lt;/b&gt;</p><p>linha 2</p>');
+  assert.equal(ok.page.pageAuthor,'A3');
+  assert.match(planAppendPage({...base,lang:'draconic'}).error,/não sabe dialogar/);
+  assert.match(planAppendPage({...base,user:p3,activeActor:bia}).error,/não tem acesso/);
+  assert.match(planAppendPage({...base,text:'   '}).error,/Escreva o texto/);
+  assert.match(planAppendPage({...base,text:'a'.repeat(20001)}).error,/grande demais/);
+  assert.equal(planAppendPage({...base,title:''}).page.name,'Nova página');
+  assert.equal(plainTextToHTML('<script>'),'<p>&lt;script&gt;</p>');
+  assert.equal(languageVersionHTML('x','common',bia),'x');
+});

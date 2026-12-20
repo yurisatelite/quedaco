@@ -10,16 +10,22 @@ export const FLAG_COPY='sharedCopy';         // na cópia: {source:<uuid da orig
 export const FLAG_LANG='lang';               // na página: idioma (padrão common)
 export const FLAG_PAGE_AUTHOR='pageAuthor';  // na página: actorId de quem escreveu
 export const FLAG_SOURCE_PAGE='sourcePage';  // na página da cópia: id da página de origem
+export const FLAG_ARCHIVE='notesArchive';    // no arquivo do Mestre: id da anotação original (texto verdadeiro das páginas de outros personagens)
 export const ROOT_FOLDER='Anotações dos personagens';
+export const ARCHIVE_FOLDER='_Arquivo do Mestre';
 export const SHARED_FOLDER='Compartilhadas comigo';
 /** Caminho das pastas de um personagem: raiz > nome do ator > "Compartilhadas comigo" (só a segunda para a original). */
 export const folderPath=(actor,shared=false)=>[ROOT_FOLDER,String(actor?.name??''),...(shared?[SHARED_FOLDER]:[])];
+/** Pastas do arquivo do Mestre: dentro da raiz. */
+export const archivePath=()=>[ROOT_FOLDER,ARCHIVE_FOLDER];
 export const OWNERSHIP={NONE:0,OBSERVER:2,OWNER:3};
 
 // ── Leitura dos flags ──
 const scoped=doc=>doc?.flags?.[SCOPE]??{};
 export const noteData=note=>{const n=scoped(note)[FLAG_NOTE];return n?{author:n.author??'',sharedWith:[...new Set(n.sharedWith??[])]}:null;};
 export const copyData=note=>scoped(note)[FLAG_COPY]??null;
+/** Id da anotação original a que este arquivo do Mestre pertence ('' se não for um arquivo). */
+export const archiveOf=entry=>String(scoped(entry)[FLAG_ARCHIVE]??'');
 export const pageLang=page=>normalizeLanguageId(scoped(page)[FLAG_LANG]||COMMON);
 /** Quem escreveu a página: pageAuthor, ou o autor da anotação quando não consta (páginas sem marca). */
 export const pageAuthorOf=(page,note)=>scoped(page)[FLAG_PAGE_AUTHOR]||noteData(note)?.author||'';
@@ -63,17 +69,87 @@ export function planSharedCopies(note,existingCopies=[]){
   return {create:wanted.filter(id=>!seen.has(id)),keep,remove};
 }
 const esc=text=>String(text??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-/** Páginas da cópia para o recebedor. Idioma interpretado: texto original. Senão: aviso + só a versão embaralhada
- *  (o original não entra na cópia). {label}: função id→nome do idioma (padrão languageLabel). */
+/** HTML de uma página para quem lê com este ator. Idioma interpretado: texto original. Senão: aviso + só a versão embaralhada
+ *  (o original não entra). {label}: função id→nome do idioma (padrão languageLabel). */
+export function languageVersionHTML(content,lang,actor,label=languageLabel){
+  const text=content??'';
+  return canInterpret(actor,lang)?text
+    :`<p><em>Escrito em ${esc(label(lang))} — ${esc(actor?.name)} não entende</em></p>${scrambleHTML(text,lang)}`;
+}
+/** Páginas da cópia para o recebedor, a partir de uma anotação com o texto verdadeiro (ver trueNote). */
 export function buildCopyPages(note,recipientActor,{label=languageLabel}={}){
   return (note?.pages??[]).map(page=>{
-    const lang=pageLang(page),content=page?.text?.content??'';
-    const readable=canInterpret(recipientActor,lang);
-    const html=readable?content
-      :`<p><em>Escrito em ${esc(label(lang))} — ${esc(recipientActor?.name)} não entende</em></p>${scrambleHTML(content,lang)}`;
-    return {name:page.name,sort:page.sort,type:'text',text:{format:1,content:html},
+    const lang=pageLang(page);
+    return {name:page.name,sort:page.sort,type:'text',text:{format:1,content:languageVersionHTML(page?.text?.content,lang,recipientActor,label)},
       flags:{[SCOPE]:{[FLAG_LANG]:lang,[FLAG_PAGE_AUTHOR]:pageAuthorOf(page,note),[FLAG_SOURCE_PAGE]:page.id}}};
   });
+}
+
+// ── Páginas de outros personagens (regra 7) e arquivo do Mestre ──
+// O texto verdadeiro de páginas escritas por OUTRO personagem fica num JournalEntry só do Mestre (arquivo);
+// na anotação original o autor recebe só a versão dele (texto, ou aviso + embaralhado se não interpreta o idioma).
+/** Página escrita por outro personagem que não o autor da anotação? */
+export const isForeignPage=(page,note)=>{const author=noteData(note)?.author;return Boolean(author)&&pageAuthorOf(page,note)!==author;};
+const archiveIndex=archivePages=>new Map((archivePages??[]).map(page=>[scoped(page)[FLAG_SOURCE_PAGE],page]));
+/** Anotação com o texto verdadeiro em todas as páginas (páginas de outros vêm do arquivo; sem arquivo ficam vazias). */
+export function trueNote(note,archivePages=[]){
+  const index=archiveIndex(archivePages);
+  return {...note,pages:(note?.pages??[]).map(page=>isForeignPage(page,note)
+    ?{...page,text:{...(page.text??{}),content:index.get(page.id)?.text?.content??''}}:page)};
+}
+/** Atualizações [{pageId,content}] da versão do autor nas páginas de outros (só o que mudou). */
+export function authorViewUpdates(note,archivePages,authorActor,{label=languageLabel}={}){
+  const index=archiveIndex(archivePages),updates=[];
+  for(const page of note?.pages??[]){
+    const source=isForeignPage(page,note)?index.get(page.id):null;
+    if(!source)continue;
+    const content=languageVersionHTML(source.text?.content,pageLang(page),authorActor,label);
+    if((page.text?.content??'')!==content)updates.push({pageId:page.id,content});
+  }
+  return updates;
+}
+/** Ids de páginas do arquivo que não têm mais página na original (página apagada). */
+export function orphanArchivePages(note,archivePages=[]){
+  const ids=new Set((note?.pages??[]).map(page=>page.id));
+  return archivePages.filter(page=>!ids.has(scoped(page)[FLAG_SOURCE_PAGE])).map(page=>page.id);
+}
+/** ownership do arquivo do Mestre: só Mestres (3); todos os outros 0, explícito. */
+export function archiveOwnership(users){
+  const result={default:OWNERSHIP.NONE};
+  for(const user of users??[])result[user.id]=user.isGM?OWNERSHIP.OWNER:OWNERSHIP.NONE;
+  return result;
+}
+
+// ── Servidor (Mestre): quem é de quem ──
+/** Usuários "efetivos": o personagem ativo só vale se o usuário é DONO do ator (`owns(user,actorId)`); senão fica sem personagem.
+ *  Mestre mantém o que tem. Impede que um jogador escolha pelo console o personagem de outro e leia as anotações dele. */
+export function effectiveUsers(users,owns){
+  return (users??[]).map(user=>{
+    const id=activeActorId(user);
+    return {id:user.id,isGM:Boolean(user.isGM),character:user.isGM?id:(id&&owns(user,id)?id:'')};
+  });
+}
+/** Atores (de `actors`) que estão na pasta `rootFolderId` ou em qualquer subpasta dela. Atores: {id,folder:{id,folder:{...}}|null}. */
+export function actorsInFolderTree(actors,rootFolderId){
+  if(!rootFolderId)return [];
+  const inside=actor=>{for(let folder=actor?.folder,guard=0;folder&&guard<32;folder=folder.folder,guard++)if(folder.id===rootFolderId)return true;return false;};
+  return (actors??[]).filter(inside);
+}
+
+// ── Escrever em anotação compartilhada (pedido ao Mestre) ──
+export const MAX_PAGE_TEXT=20000,MAX_PAGE_TITLE=120;
+/** Texto simples → HTML seguro (um <p> por linha não vazia). */
+export const plainTextToHTML=text=>String(text??'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>`<p>${esc(line)}</p>`).join('');
+/** Valida e prepara a página que um recebedor acrescenta. `note` = a ORIGINAL. Devolve {error} ou {page:{name,lang,pageAuthor,html}}. */
+export function planAppendPage({user,activeActor,note,lang,title,text}){
+  const language=normalizeLanguageId(lang)||COMMON;
+  const error=validatePageWrite({user,activeActor,note,lang:language,isNewPage:true});
+  if(error)return {error};
+  const body=String(text??'');
+  if(!body.trim())return {error:'Escreva o texto da página.'};
+  if(body.length>MAX_PAGE_TEXT)return {error:`O texto é grande demais (máximo de ${MAX_PAGE_TEXT} letras).`};
+  const name=String(title??'').trim().slice(0,MAX_PAGE_TITLE)||'Nova página';
+  return {page:{name,lang:language,pageAuthor:activeActor?.id??noteData(note)?.author??'',html:plainTextToHTML(body)}};
 }
 
 // ── Validações: texto de erro em português simples, ou '' se estiver ok. Mestre sempre ok. ──
