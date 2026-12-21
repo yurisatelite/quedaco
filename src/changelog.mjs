@@ -1,4 +1,11 @@
 export const CHANGELOG = [
+  {version:'0.25.0',date:'2026-12-20',title:'Idiomas na ficha e anotações por personagem',notes:[
+    'Cada idioma da ficha tem as marcas Interpretar (ler e entender) e Dialogar (falar e escrever).',
+    'Anotações passam a ser de cada personagem. Trocar de personagem em "Escrevendo como" esconde as anotações dos outros.',
+    'Cada página tem um idioma. Só dá para escrever em idiomas que o personagem dialoga.',
+    'Compartilhar uma anotação com personagens da pasta da sessão. Quem não entende o idioma vê o texto embaralhado.',
+    'O Mestre escolhe a pasta da sessão e pode passar anotações antigas para um personagem. Também corrige o ícone e o regulador de tamanho na mesma linha.'
+  ]},
   {version:'0.24.0',date:'2026-12-20',title:'Categorias simples de itens e um tamanho só para tudo',notes:[
     'Itens em 7 categorias: Armas, Equipamentos, Utilitários, Consumíveis, Mágicos, Materiais e Serviços. A busca também entende esses nomes.',
     'Letras, cantos, espaços e alturas seguem uma medida única. Cartões de monstros e itens têm a mesma altura.',
