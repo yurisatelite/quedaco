@@ -22,3 +22,8 @@ test('recusa arquivo estranho', () => {
   assert.throws(()=>parseBios('{}'),/biografias/);
   assert.throws(()=>parseBios('x'),/JSON/);
 });
+
+test('o menu de ações em lote tem o botão de importar biografias',async()=>{
+  const source=await (await import('node:fs/promises')).readFile(new URL('../src/library.mjs',import.meta.url),'utf8');
+  assert.match(source,/button\('npc-bios',/);
+});
