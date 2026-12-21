@@ -1,4 +1,8 @@
 export const CHANGELOG = [
+  {version:'0.26.0',date:'2026-12-21',title:'Importar biografias de NPCs',notes:[
+    'Novo botão em Ações em lote, na aba NPCs: "Importar biografias (arquivo)", com prévia, piloto de 3 fichas e arquivo de desfazer.',
+    'Só preenche ficha sem biografia; o que já está escrito não muda.'
+  ]},
   {version:'0.25.2',date:'2026-12-21',title:'Monstros sem foto na calculadora',notes:[
     'A calculadora de batalha mostra, para quem está sem foto, uma arte que já está no servidor, e a criatura do compêndio entra na mesa com ela.',
     'Nova etapa "Imagens (fichas sem foto)" no painel de monstros: grava retrato e token, com ensaio, piloto e desfazer. Só troca o ícone padrão.'
