@@ -1,4 +1,8 @@
 export const CHANGELOG = [
+  {version:'0.27.0',date:'2026-12-21',title:'Quadro de relações',notes:[
+    'Novo botão "Relações" na aba NPCs: um quadro onde você arrasta os atores e liga quem é aliado, inimigo ou família.',
+    'Quem ainda não tem ficha entra pelo nome. As ligações são as mesmas dos cartões de NPC.'
+  ]},
   {version:'0.26.0',date:'2026-12-21',title:'Importar biografias de NPCs',notes:[
     'Novo botão em Ações em lote, na aba NPCs: "Importar biografias (arquivo)", com prévia, piloto de 3 fichas e arquivo de desfazer.',
     'Só preenche ficha sem biografia; o que já está escrito não muda.'

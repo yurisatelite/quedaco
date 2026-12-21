@@ -1,3 +1,4 @@
+import {openRelationsBoard} from './relations.mjs';
 import {createWorldCatalogService} from './world-catalog.mjs';
 import {filterPopover} from './filter-popover.mjs';
 import {registerShowImport,showImport} from './show-import.mjs';
@@ -760,6 +761,7 @@ export class CampaignLibrary {
     if(op==='lib-npc-roll-levels')await this.runGuardedBatch('levels',{min:data.min,max:data.max,force:id==='force'});
     if(op==='lib-npc-autotag')await this.runGuardedBatch('autotag');
     if(op==='lib-npc-folders')await this.runGuardedBatch('folders');
+    if(op==='lib-npc-relations')openRelationsBoard(this.game);
     if(op==='lib-npc-links-clean')await this.runGuardedBatch('links');
     if(op==='lib-npc-complete')await this.runGuardedBatch('complete',{pilot:id!=='all'});
     if(op==='lib-npc-bios')await this.importBios();
@@ -1547,7 +1549,7 @@ export class CampaignLibrary {
     const filters=`<div class="sy-npc-filters"><label class="sy-npc-place" title="Local"><select aria-label="Local" name="npcPlaceFilter"><option value="all">Todos os locais</option>${sortByName(this.catalogPlaces.filter(place=>availablePlaceIds.has(place.id))).map(place=>`<option value="${e(place.id)}" ${placeFilter===place.id?'selected':''}>${e(place.name)}</option>`).join('')}</select></label>${more}<details class="sy-npc-bulk-menu"><summary><i class="fa-solid fa-ellipsis" aria-hidden="true"></i> Ações em lote</summary><div class="sy-npc-bulk-menu-body">${button('npc-audit','','Auditar NPCs (só leitura)')}${button('npc-folders','','Organizar em pastas')}${button('npc-links-clean','','Limpar vínculos órfãos')}${button('npc-undo','','Desfazer um lote (arquivo)')}<button data-op="lib-npc-roll-levels">Sortear níveis ausentes</button>${button('npc-roll-levels','force','Sortear todos')}${button('npc-autotag','','Taguear tudo (papel/região/local)')}<label>Gerar avulsos<input type="number" name="npcGenCount" min="1" max="20" value="5"></label><button data-op="lib-generate-npc-bulk">Gerar NPCs</button></div></details></div>`;
     // se o NPC em edição caiu fora do filtro atual, o editor ainda aparece no fim pra não sumir
     const editorSolto=editorHtml&&!visible.some(actor=>actor.id===this.state.npcActor)?editorHtml:'';
-    const header=this.panelHeader({tabs:roleTabs,search:this.searchControl('Buscar NPC por nome, papel ou local'),filters:filters+this.sizeControl('npc')});
+    const header=this.panelHeader({tabs:roleTabs,search:this.searchControl('Buscar NPC por nome, papel ou local'),filters:filters+this.sizeControl('npc')+button('npc-relations','','Relações')});
     const vendorSummaryHtml=this.state.npcVendorOnly?vendorPanel.vendorSummary(this,vendorDistribution(all.map(actor=>({shop:vendorShop(actor),placeId:actorPlace(actor)})).filter(row=>row.shop).map(row=>({placeId:row.placeId,open:row.shop.public})),{regions:this.campaignRegions(),places:this.campaignPlaces()}),placeFilter):'';
     const auditHtml=this.state.npcAudit?npcAuditPanel.renderNpcAudit(this.npcAuditReport(),{filter:this.state.npcAuditFilter}):'';
     return `${header}${auditHtml}${vendorSummaryHtml}<div class="sy-library-grid sy-npc-grid" ${this.gridStyle('npc')}>${cards||'<p class="sy-library-deferred">Nenhum NPC encontrado nesta seção.</p>'}</div>${editorSolto}`;

@@ -22,8 +22,8 @@ export const NPC_ROLE_STYLE={
   informant:{label:'Informante',icon:'fa-comment-dots',color:'#8fa4b5'}
 };
 export const NPC_ROLES=Object.fromEntries(Object.entries(NPC_ROLE_STYLE).map(([id,value])=>[id,value.label]));
-export const NPC_LINK_TYPES={pai:'Pai de',mãe:'Mãe de',filho:'Filho de',irmão:'Irmão de',aliado:'Aliado de',conhecido:'Conhecido de',inimigo:'Inimigo de'};
-const SYMMETRIC=new Set(['aliado','conhecido','inimigo']);
+export const NPC_LINK_TYPES={pai:'Pai de',mãe:'Mãe de',filho:'Filho de',irmão:'Irmão de',aliado:'Aliado de','família':'Família de',conhecido:'Conhecido de',inimigo:'Inimigo de'};
+const SYMMETRIC=new Set(['aliado','família','conhecido','inimigo']);
 
 export function folderPath(actor){
   const result=[];let folder=actor?.folder;const seen=new Set();
@@ -167,7 +167,7 @@ export function linksFromBio(actor,allNpcs=[]){
 }
 
 export function npcLinkSummary(key,links,nameFor=value=>value.replace(/^txt:/,'')){
-  const inverse={pai:'Filho de',mãe:'Filho de',filho:'Responsável por',irmão:'Irmão de',aliado:'Aliado de',conhecido:'Conhecido de',inimigo:'Inimigo de'};
+  const inverse={pai:'Filho de',mãe:'Filho de',filho:'Responsável por',irmão:'Irmão de',aliado:'Aliado de','família':'Família de',conhecido:'Conhecido de',inimigo:'Inimigo de'};
   return normalizeNpcLinks(links).filter(link=>link.from===key||link.to===key).map(link=>{
     const outward=link.from===key,target=outward?link.to:link.from,label=outward?NPC_LINK_TYPES[link.type]:inverse[link.type];
     return `${label} ${nameFor(target)}`;

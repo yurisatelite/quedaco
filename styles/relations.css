@@ -1,0 +1,27 @@
+/* Mapa de relações. Escala de 4/8px; chip neutro e cor cheia só no tipo ativo. */
+.quedaco-relations .window-content { padding: 0; overflow: hidden; }
+.qr-root { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.qr-root .qr-ally { --qr-color: #50b878; }
+.qr-root .qr-enemy { --qr-color: #e0554d; }
+.qr-root .qr-family { --qr-color: #d9a93e; }
+.qr-root .qr-known { --qr-color: #8fa4b5; }
+.qr-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+.qr-bar button { width: auto; flex: 0 0 auto; }
+.qr-bar .qr-type { border: 2px solid var(--qr-color); background: transparent; }
+.qr-bar .qr-type.is-active { background: var(--qr-color); color: #0d1117; }
+.qr-hint { flex: 1; opacity: 0.8; }
+.qr-add { display: flex; gap: 8px; }
+.qr-add input { width: 176px; }
+.qr-scroll { flex: 1; min-height: 0; overflow: auto; background: #10151d; }
+.qr-board { position: relative; }
+.qr-board svg { position: absolute; inset: 0; }
+.qr-edge { cursor: pointer; }
+.qr-edge line { stroke: var(--qr-color); stroke-width: 4; }
+.qr-edge text { fill: #fff; stroke: #10151d; stroke-width: 4; paint-order: stroke; text-anchor: middle; font-size: var(--qd-letra-leitura); }
+.qr-card { position: absolute; box-sizing: border-box; width: 112px; height: 128px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border: 2px solid #3a4658; border-radius: var(--qd-canto); background: #1b2331; color: #fff; text-align: center; cursor: grab; user-select: none; touch-action: none; }
+.qr-card.is-picked { border-color: #38d5f0; box-shadow: 0 0 0 4px rgb(56 213 240 / 35%); }
+.qr-card img { width: 72px; height: 72px; object-fit: cover; object-position: top; border: 0; border-radius: 50%; pointer-events: none; }
+.qr-card i { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; flex: 0 0 72px; font-size: var(--qd-letra-destaque); opacity: 0.6; }
+.qr-card span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--qd-letra-texto); line-height: 1.25; }
+.qr-card button { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; min-height: 0; padding: 0; line-height: 1; opacity: 0; }
+.qr-card:hover button, .qr-card button:focus-visible { opacity: 1; }

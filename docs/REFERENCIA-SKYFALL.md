@@ -246,3 +246,10 @@ Conferido em 11/10/2026 no código instalado (`client/canvas/placeables/token.mj
 Roda como Mestre, baixa um JSON com Actors nativos completos (sistema, Itens, efeitos).
 Se algo aqui não bater com o JSON novo, corrija este arquivo — ele é o que evita reabrir
 o `skyfall.mjs` na próxima vez.
+
+## Cenas de Desafio (Livro p. 47–51) — consultado em 21/12/2026
+
+- CD por ND (fácil/moderada/difícil): 1–4 → 11/13/15; 5–8 → 13/15/17; 9–12 → 15/17/19; 13–16 → 17/19/21; 17–20 → 19/21/23.
+- Complexidade (sucessos acumulados / máximo de falhas / sucessos por rodada): Baixa 3/4/1; Moderada 6/3/2; Alta 9/2/3.
+- Perigo (Contratempo/Perigoso/Mortal), ND 1–2: 1d6/2d6/3d6. Aplica quando a rodada termina sem os sucessos mínimos. O livro cita fuga de desmoronamento como exemplo de cena.
+- Gigantes de gelo jogáveis são os jotuns (p. 425): médios, 1,90–2,20 m, alma presa num cristal no peito ao morrer. Sobre os gigantes verdadeiros, o livro registra a morte do último em 102 A.F. e também cita "os últimos gigantes" na Espinha de Vorax.

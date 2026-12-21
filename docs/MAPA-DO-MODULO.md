@@ -328,3 +328,7 @@ longo precisa de `minmax(0,1fr)`/`min-width:0` — é a causa nº 1 de estouro n
 O painel principal e seu botão são exclusivos da Mestra (`src/main.mjs`, `openCampaign` e `getSceneControlButtons`). Jogadores abrem lojas pelo token, no módulo independente `quedaco-npcs-de-venda`: `src/token-shop.mjs`, registrado pelos hooks de canvas em `src/main.mjs`. O Cadastro apenas reconhece a flag do vendedor e não administra essa janela. Testes de clique usam dados falsos; a interação real com usuário jogador precisa ser conferida no Foundry 13.
 
 Em src/npc-models.mjs, batchSelection verifica a capability opcional npcTemplateResolution do Criador 0.3.3 antes de preparar/criar lotes. Falta da capability informa a atualização necessária, sem dependência obrigatória. Regressão em tests/npc-batch.test.mjs. A prévia privada dos 37 modelos de Thur Thur passou com estrutura dos compêndios reais; criação completa ainda precisa ser conferida depois da instalação.
+
+## Mapa de relações (21/12/2026)
+
+[relations.mjs](../src/relations.mjs): janela só da Mestra, aberta pelo botão **Relações** da aba NPCs (op `lib-npc-relations`). Arrasta fichas para o quadro, liga com Aliado, Inimigo ou Família. As linhas são os mesmos vínculos do setting `npcLinks` (aparecem no cartão do NPC); `npcGraph` guarda só a posição dos cartões; `txt:Nome` para quem não tem ficha. CSS em `styles/relations.css`; testes em [relations.test.mjs](../tests/relations.test.mjs). Sem zoom e sem um quadro por jogador. Não verificado no Foundry.
