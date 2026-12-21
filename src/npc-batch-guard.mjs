@@ -9,7 +9,8 @@ const KINDS=Object.freeze({
   levels:'Sortear níveis',
   folders:'Organizar NPCs em pastas',
   links:'Limpar vínculos órfãos',
-  complete:'Completar NPCs (só o que está vazio)'
+  complete:'Completar NPCs (só o que está vazio)',
+  bios:'Importar biografias (só fichas sem biografia)'
 });
 export const batchTitle=kind=>KINDS[kind]??'Operação em lote';
 
@@ -48,7 +49,7 @@ export function undoUpdates(undo,exists=()=>true){
     if(undo.operation==='autotag'){
       if(entry.marked===false)update['flags.quedaco.-=npc']=null;
       else for(const key of ['role','regionId','placeId'])if(key in entry.before)update[`flags.quedaco.npc.${key}`]=entry.before[key];
-    }else if(undo.operation==='complete'){
+    }else if(undo.operation==='complete'||undo.operation==='bios'){
       // `before` guarda o caminho e o valor antigo de cada campo preenchido; ficha sem marca volta a ficar sem marca
       Object.assign(update,entry.before);
       if(entry.marked===false){for(const key of Object.keys(update))if(key.startsWith('flags.quedaco.npc'))delete update[key];update['flags.quedaco.-=npc']=null;}
