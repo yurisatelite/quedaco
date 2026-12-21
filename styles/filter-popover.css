@@ -1,0 +1,17 @@
+/* Botão "Filtros" com painel flutuante (src/filter-popover.mjs). Serve ao painel da Mestra e à calculadora.
+   Regra: docs/DESIGN-SISTEMA-VISUAL.md, seção "Filtros". Nada de caixa de marcar estilizada aqui. */
+.sy-fpop{position:relative;display:inline-block}
+.sy-fpop .sy-fpop-btn{display:inline-flex;align-items:center;gap:8px;width:auto;min-height:var(--qd-controle);margin:0;padding:6px 12px;border:1px solid var(--qd-line,#3a4a5c);border-radius:var(--qd-canto);background:var(--qd-raised,#192432);color:var(--qd-text,#dbe6ef);font-weight:600;font-size:var(--qd-letra-leitura);line-height:1.25;font-family:inherit;cursor:pointer}
+.sy-fpop .sy-fpop-btn[aria-expanded="true"]{border-color:var(--qd-accent,#35cee9)}
+.sy-fpop .sy-fpop-count{min-width:20px;padding:1px 6px;border-radius:var(--qd-canto);background:var(--qd-accent,#35cee9);color:#07131e;font-size:var(--qd-letra-min);text-align:center}
+.sy-fpop .sy-fpop-panel{position:absolute;z-index:30;top:calc(100% + 6px);left:0;display:grid;gap:12px;width:min(420px,calc(100vw - 32px));max-height:min(60vh,520px);overflow:auto;padding:12px;border:1px solid var(--qd-line,#3a4a5c);border-radius:var(--qd-canto);background:var(--qd-panel,#111b25);box-shadow:0 10px 28px #000a}
+.sy-fpop .sy-fpop-panel[hidden]{display:none}
+.sy-fpop fieldset{display:grid;gap:6px;min-width:0;margin:0;padding:0;border:0}
+.sy-fpop legend{padding:0;margin:0 0 4px;color:var(--qd-muted,#9ae8ff);font-size:var(--qd-letra-min);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.sy-fpop .sy-fpop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px 8px}
+.sy-fpop label{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--qd-letra-texto);color:var(--qd-text,#dbe6ef)}
+.sy-fpop select{width:100%;min-width:0}
+.sy-fpop .sy-fpop-field{display:grid;gap:4px;font-size:var(--qd-letra-min);color:var(--qd-muted,#9fb2c2)}
+.sy-fpop .sy-fpop-clear{justify-self:start;padding:4px 8px;font-size:var(--qd-letra-texto)}
+@media(max-width:560px){.sy-fpop .sy-fpop-panel{position:static;width:auto;max-height:none;margin-top:6px}}
+.sy-fpop .sy-fpop-panel select{height:var(--qd-controle);padding:0 8px;border:1px solid var(--qd-line,#3a4a5c);border-radius:var(--qd-canto);background:var(--qd-bg,#11151c);color:var(--qd-text,#dbe6ef)}

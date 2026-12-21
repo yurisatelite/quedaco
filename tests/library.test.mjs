@@ -64,7 +64,6 @@ test('GM sharing exposes only the chosen entries to players',async()=>{
 });
 test('region and city navigation produces working breadcrumbs; no image or scene import',async()=>{
   const library=new CampaignLibrary({user:{isGM:true}},{items:[]});
-  library.state.mapDisplay='geographic';
   assert.doesNotMatch(library.render('map'),/data-map-viewport/);
   assert.match(library.render('map'),/Configure “Imagem do mapa de Opath”/);
   await library.action('lib-region','mirmir');assert.match(library.render('map'),/Ir à capital: Kravokia/);
@@ -83,7 +82,6 @@ test('imagens de região e local ficam em settings separados e aparecem nos cart
   const store={regionImages:{},placeImages:{}};
   const settings={get:(_m,key)=>store[key]??{},set:async(_m,key,value)=>{store[key]=value;}};
   const library=new CampaignLibrary({user:{isGM:true},settings},{items:[]});
-  library.state.mapDisplay='geographic';
   await library.setRegionImage('mirmir','worlds/teste/mirmir.webp');
   await library.setPlaceImage('kravokia','worlds/teste/kravokia.webp');
   assert.equal(store.regionImages.mirmir,'worlds/teste/mirmir.webp');
@@ -92,21 +90,10 @@ test('imagens de região e local ficam em settings separados e aparecem nos cart
   await library.action('lib-place','kravokia');
   assert.match(library.render('map'),/kravokia\.webp/);
 });
-test('aba Quests é pública e segue os documentos observáveis do Forien',async()=>{
-  const API={DB:{getAllQuests:()=>[{id:'q1',name:'Salvar Kravokia',status:'available',location:'Kravokia',giverData:{name:'Guia Rubra'},tasks:[],rewards:[],subquests:[]}],hooks:{}},open({questId}){this.opened=questId;}};
-  const game={user:{isGM:false},actors:[{id:'guia',uuid:'Actor.guia',name:'Guia Rubra'}],modules:new Map([['forien-quest-log',{active:true,public:{QuestAPI:API}}]]),settings:{get:(_module,key)=>key==='sharedContent'?{areas:[],map:[],monsters:[],items:[],npcs:[]}:false}};
-  const player=new CampaignLibrary(game,{items:[]});
-  const html=player.render('quests',true);
-  assert.match(html,/Salvar Kravokia/);assert.match(html,/Abrir quest/);assert.doesNotMatch(html,/Nova quest/);
-  assert.match(html,/sy-card-figure-full/);assert.match(html,/src="icons\/svg\/book\.svg"/);
-  assert.match(html,/draggable="true" data-drag-actor="Actor\.guia"/);
-  await player.action('lib-quest-open','q1');assert.equal(API.opened,'q1');
-});
 test('mapa configurado usa visor único, foca região e abre detalhe de cidade',async()=>{
   const store={opathMapImage:'worlds/teste/opath.webp',regionImages:{mirmir:'worlds/teste/mirmir.webp'},placeImages:{},sharedContent:{areas:['map'],map:['mirmir'],monsters:[],items:[],npcs:[]}};
   const settings={get:(_module,key)=>store[key],set:async(_module,key,value)=>{store[key]=value;}};
   const gm=new CampaignLibrary({user:{isGM:true},settings,actors:[],scenes:[]},{items:[]});
-  gm.state.mapDisplay='geographic';
   assert.match(gm.render('map'),/data-map-viewport/);
   assert.doesNotMatch(gm.render('map'),/Onde colocar as imagens/);
   assert.match(gm.render('map'),/data-op="lib-map-focus" data-id="mirmir"/);
@@ -147,13 +134,12 @@ test('monstros usam imagem inteira e facetas recolhíveis preservam seleção',(
   const library=new CampaignLibrary({user:{isGM:true},actors:[]},{items:[]});
   let html=library.render('monsters');
   assert.match(html,/sy-card-figure-full/);
-  assert.match(html,/<details class="sy-facet"/);
-  assert.doesNotMatch(html,/<fieldset/);
+  assert.match(html,/data-fpop="monsters"/);
+  assert.doesNotMatch(html,/<details class="sy-facet"/);
   library.state.monsterFacets.papel=['Atirador'];
   html=library.render('monsters');
-  assert.match(html,/data-monster-facet-group="papel" open/);
   assert.match(html,/data-monster-facet="papel" value="Atirador" checked/);
-  assert.match(html,/Papel<span class="sy-facet-count"> \(1\)<\/span>/);
+  assert.match(html,/sy-fpop-count" aria-label="1 ativos">1</);
   library.actors=[{name:'Kraken',type:'npc',uuid:'Actor.kraken',img:'kraken.webp',source:'Mundo'}];
   library.loaded=true;
   assert.match(library.render('monsters'),/draggable="true" data-drag-actor="Actor\.kraken"/);
@@ -248,7 +234,6 @@ test('camadas do mapa revelam cidades no zoom e compartilhamento em massa',async
  const store={opathMapImage:'opath.webp',mapHotspots:{regions:{},places:{}},sharedContent:{areas:[],map:[],monsters:[],items:[],npcs:[]}};
  const game={user:{isGM:true},actors:[],folders:[],settings:{get:(_m,key)=>store[key],set:async(_m,key,value)=>store[key]=value}};
  const library=new CampaignLibrary(game,{items:[]});library.state.map.scale=2;
- library.state.mapDisplay='geographic';
  assert.match(library.render('map'),/data-pin-kind="places"/);
  await library.action('lib-map-layer','regions');assert.doesNotMatch(library.render('map'),/data-pin-kind="places"/);
  await library.action('lib-map-share-all','all');assert.ok(store.sharedContent.map.includes('kravokia'));assert.ok(store.sharedContent.map.includes('mirmir'));
@@ -328,7 +313,9 @@ test('papel secundário mais recente dos jogadores aparece ao mestre só no edit
  const game={user:users[0],users,actors:[actor],settings:{get:()=>null}};
  const library=new CampaignLibrary(game,{items:[]});
  assert.equal(library.npcRoleSecondary(actor.uuid),'guard');
- assert.doesNotMatch(library.npcCard(actor),/Guarda/);
+ assert.doesNotMatch(library.npcCard(actor).replace(/data-search="[^"]*"/,''),/Guarda/);
+ // a busca da aba NPCs da Mestra depende de data-search no cartão (sem ele nada era filtrado)
+ assert.match(library.npcCard(actor),/data-search="[^"]+"/);
  const editor=library.renderNpcEditor(actor);
  assert.match(editor,/Papel secundário · jogadores/);
  assert.match(editor,/option value="guard" selected/);
@@ -479,7 +466,7 @@ test('Monstros saem em ordem alfabética única, com selo de origem no cartão',
   const library=new CampaignLibrary(game,{items:[],entry:()=>null});
   library.loaded=true;
   const html=library.renderMonsters(false);
-  const nomes=[...html.matchAll(/<strong>([^<]+)<\/strong><span class="sy-origin-badge/g)].map(m=>m[1]);
+  const nomes=[...html.matchAll(/<strong>([^<]+)<\/strong><\/span>/g)].map(m=>m[1]);
 
   assert.ok(nomes.length>MONSTERS.length,'o convertido entra na mesma lista dos do livro');
   assert.deepEqual(nomes,[...nomes].sort((a,b)=>a.localeCompare(b,'pt-BR')),'uma ordem alfabética só');
@@ -569,37 +556,6 @@ test('Guildas em abas: em jogo e guardadas, e a guilda da mesa não tem botão d
   assert.ok(guardadas.includes('↩ Pôr em jogo'));
 });
 
-test('atlas de cenas: aba no Mapa, cada botão com ação, e as ações da ligação gravam no atlas',async()=>{
-  const scenes=[{id:'s1',name:'Alberich — Praça',img:''},{id:'s2',name:'Taverna do Porto',img:''}];
-  const store={sceneAtlas:{schema:1,providers:{stairways:false,native:false},scenes:{},edges:{}}};
-  const criadas=[];
-  globalThis.Scene={create:async data=>{const scene={id:`novo${criadas.length}`,name:data.name,img:''};criadas.push(scene);scenes.push(scene);return scene;}};
-  const game={user:{isGM:true},actors:[],users:[],packs:[],folders:[],version:'13.351',
-    scenes:Object.assign(scenes,{get:id=>scenes.find(s=>s.id===id)}),modules:{get:()=>null},
-    settings:{get:(_m,k)=>(k==='sharedContent'?{}:(store[k]??(k==='placeScenes'||k==='regionScenes'?{}:[]))),set:async(_m,k,v)=>{store[k]=v;}}};
-  const library=new CampaignLibrary(game,{items:[],entry:()=>null});
-  try{
-    // o mestre já abre na visão imersiva; o jogador nunca vê o atlas
-    assert.ok(library.renderMap(false).includes('Mapa Imersivo'));
-    assert.ok(library.renderMap(false).includes('aria-current="page"'));
-    assert.ok(!library.renderMap(true).includes('sy-scene-atlas'));
-    await library.action('lib-map-display','atlas');
-    assert.ok(library.renderMap(false).includes('sy-scene-atlas'));
-
-    // criar cena já pendurada num local
-    await library.action('lib-atlas-scene-create','place:alberich',{name:'Porão da Guilda'});
-    assert.equal(criadas.length,1);
-    assert.equal(store.sceneAtlas.scenes[criadas[0].id]?.parentId,'place:alberich');
-    await assert.rejects(library.action('lib-atlas-scene-create','place:alberich',{name:'  '}),/nome/);
-
-    // ligação: nasce, e construir exige um mecanismo ligado
-    await library.action('lib-atlas-edge-add','',{fromSceneId:'s1',toSceneId:'s2',label:'Porta',bidirectional:true});
-    const edgeId=Object.keys(store.sceneAtlas.edges)[0];
-    assert.ok(edgeId,'a ligação foi gravada');
-    await assert.rejects(library.action('lib-atlas-build',edgeId),/Ligue o Stairways ou as Regiões/);
-    await assert.rejects(library.action('lib-atlas-build-all'),/posicionadas/);
-  }finally{delete globalThis.Scene;}
-});
 /** Mundo pequeno, mas com conteúdo suficiente para abrir os controles condicionais das
  * abas: loja com estoque, guilda da personagem, duas cenas ligadas e uma quest. */
 function mundoDasAcoes(isGM){
@@ -625,15 +581,13 @@ function mundoDasAcoes(isGM){
     regionRumors:{thurthur:[{id:'rumor-1',text:'Navios somem ao anoitecer.',shared:true}]},regionMainScene:{thurthur:'praca'},regionSceneInfo:{},guildArchived:[],generatedArchetypes:{},
     sceneAtlas:{schema:1,providers:{stairways:true,native:true},scenes:{praca:{parentId:'place:alberich'},taverna:{parentId:'scene:praca'}},edges:{porta:{id:'porta',label:'Porta da taverna',bidirectional:true,from:{sceneId:'praca',x:100,y:120},to:{sceneId:'taverna',x:80,y:90},runtimeProvider:'stairways',implementations:{stairways:{status:'ready'},native:{status:'ready'}}}}}
   };
-  const questAPI={DB:{getAllQuests:()=>[{id:'q1',name:'Entrega no porto',status:'active',location:'Alberich',giverData:{name:'Brida'},tasks:[{uuidv4:'t1',name:'Levar o pacote'}],rewards:[],subquests:[]}],hooks:{}},open(){}};
   const modules=new Map([
-    ['forien-quest-log',{active:true,public:{QuestAPI:questAPI}}],
     ['stairways',{active:true,version:'0.11.1'}]
   ]);
   const user={id:isGM?'gm':'jogador',name:isGM?'Mestra':'Jogadora',isGM,character:personagem,flags:{quedaco:{}},setFlag:async()=>{}};
   return {
     user,users:[user],actors:[personagem,mercador,guilda],folders:[],packs:[],scenes,modules,version:'13.351',canvas:{tokens:{controlled:[]}},
-    settings:{get:(module,key)=>module==='forien-quest-log'?false:store[key],set:async(_module,key,value)=>{store[key]=value;}}
+    settings:{get:(module,key)=>store[key],set:async(_module,key,value)=>{store[key]=value;}}
   };
 }
 
@@ -645,8 +599,6 @@ test('todo data-op das abas do mestre e da visão do jogador tem ação',async()
   jogador.state.npcPlayerRegion='thurthur';
   const areas=['npcs','guilds','map','monsters','items','imbue','quests'];
   const telas=areas.map(area=>[`mestre/${area}`,mestre.render(area)]);
-  mestre.state.mapDisplay='atlas';
-  telas.push(['mestre/map-atlas',mestre.render('map')]);
   for(const area of areas)telas.push([`jogador/${area}`,jogador.render(area,true)]);
 
   const aparicoes=new Map();
@@ -749,115 +701,9 @@ test('redistribuição confirma resumo, grava NPCs e guildas em lotes de 50 e se
   }finally{globalThis.foundry=previousFoundry;globalThis.Actor=previousActor;globalThis.ui=previousUi;}
 });
 
-test('quebra-cabeça do Mapa Imersivo (T13 §2): quadro por região, soltar cena, posição, Lista e World Explorer',async()=>{
-  const cenas=[{id:'praca',name:'Alberich — Praça',flags:{'world-explorer':{gridData:{a:{offset:{i:0,j:0},reveal:true},b:{offset:{i:0,j:1},reveal:'partial'}}}}},{id:'solta',name:'Cena Solta',flags:{}}];
-  const scenes=Object.assign(cenas,{get:id=>cenas.find(s=>s.id===id)});
-  const store={sceneAtlas:{schema:1,providers:{stairways:false,native:false},scenes:{praca:{parentId:'place:alberich'}},edges:{}},placeScenes:{},regionScenes:{},regionMainScene:{}};
-  let weActive=false;
-  const game={user:{isGM:true},actors:[],users:[],packs:[],folders:[],version:'13.351',scenes,modules:{get:id=>id==='world-explorer'?{active:weActive}:null},
-    settings:{get:(_m,k)=>(k==='sharedContent'?{}:(store[k]??{})),set:async(_m,k,v)=>{store[k]=v;}}};
-  const library=new CampaignLibrary(game,{items:[]});
-  // abre no quebra-cabeça da primeira região com cena
-  const quadro=library.renderMap(false);
-  assert.match(quadro,/data-puzzle-region="thurthur"/);
-  assert.match(quadro,/data-puzzle-node="place:alberich"/);
-  assert.match(quadro,/data-puzzle-node="scene:praca"/);
-  assert.match(quadro,/data-puzzle-loose="solta"/,'cena sem local vai pra bandeja');
-  assert.doesNotMatch(quadro,/Mapa de exploração/);
-  // soltar a cena numa caixa: entra nela e guarda onde caiu
-  await library.dropAtlasScene('thurthur','solta','place:alberich',{x:300,y:200});
-  assert.equal(store.sceneAtlas.scenes.solta.parentId,'place:alberich');
-  assert.deepEqual(store.sceneAtlas.layout.thurthur['scene:solta'],{x:300,y:200});
-  assert.match(library.renderMap(false),/data-puzzle-node="scene:solta" style="left:300px;top:200px"/);
-  // arrastar grava posição; Reorganizar esquece
-  await library.setAtlasLayout('thurthur','place:alberich',{x:40,y:500});
-  assert.deepEqual(store.sceneAtlas.layout.thurthur['place:alberich'],{x:40,y:500});
-  await library.action('lib-atlas-layout-reset','thurthur');
-  assert.equal(store.sceneAtlas.layout.thurthur,undefined);
-  assert.equal(store.sceneAtlas.scenes.solta.parentId,'place:alberich','reorganizar não mexe na hierarquia');
-  // trocar de região e de vista
-  await library.action('lib-atlas-region','deserto-inexistente');
-  assert.equal(library.state.atlasRegion,null);
-  await library.action('lib-atlas-view','list');
-  const lista=library.renderMap(false);
-  assert.match(lista,/sy-scene-atlas-regions/);
-  assert.doesNotMatch(lista,/data-puzzle-region/);
-  // World Explorer ativo: botão aparece, com a contagem blindada
-  weActive=true;
-  const comWe=library.renderMap(false);
-  assert.match(comWe,/data-op="lib-explore-open" data-id="praca"/);
-  assert.match(comWe,/1 revelado · 1 parcial/);
-  // dado em formato estranho: botão fica, contagem some, nada quebra
-  cenas[0].flags['world-explorer'].gridData={x:'lixo'};
-  const estranho=library.renderMap(false);
-  assert.match(estranho,/lib-explore-open/);
-  assert.doesNotMatch(estranho,/revelado/);
-});
 
-test('T26.1: sugestão de local só mostra prévia e aplica as cenas marcadas em um save',async()=>{
-  const cenas=[{id:'praca',name:'Alberich — Praça',flags:{}},{id:'solta',name:'Alberich — Porão',flags:{}}];
-  const scenes=Object.assign(cenas,{get:id=>cenas.find(scene=>scene.id===id)});
-  const store={sceneAtlas:{schema:1,providers:{stairways:false,native:false},scenes:{praca:{parentId:'place:alberich'}},edges:{}},placeScenes:{},regionScenes:{}};
-  let saves=0;
-  const game={user:{isGM:true},actors:[],users:[],packs:[],folders:[],version:'13.351',scenes,modules:{get:()=>null},settings:{get:(_m,key)=>(key==='sharedContent'?{}:(store[key]??{})),set:async(_m,key,value)=>{saves++;store[key]=value;}}};
-  const library=new CampaignLibrary(game,{items:[]});
-  await library.action('lib-atlas-suggest','');
-  const preview=library.renderMap(false);
-  assert.match(preview,/Prévia: sugestões de local/);
-  assert.match(preview,/name="atlasSuggestion" value="solta"/);
-  assert.equal(store.sceneAtlas.scenes.solta,undefined,'prévia não altera o atlas');
-  await library.action('lib-atlas-suggest-apply','',{sceneIds:['solta']});
-  assert.equal(saves,1);
-  assert.equal(store.sceneAtlas.scenes.solta.parentId,'place:alberich');
-});
 
-test('banco de mapas cria somente cenas escolhidas com imagem, vínculo e um save; repetir não duplica',async()=>{
- const cenas=[],scenes=Object.assign(cenas,{get:id=>cenas.find(scene=>scene.id===id)});
- const store={sceneAtlas:{schema:1,providers:{stairways:false,native:false},scenes:{},edges:{}},placeScenes:{},regionScenes:{},mapBankFiles:{}};
- const saves=[];const game={user:{isGM:true},actors:[],users:[],packs:[],folders:[],version:'13.351',scenes,modules:{get:()=>null},settings:{get:(_m,key)=>(key==='sharedContent'?{}:(store[key]??{})),set:async(_m,key,value)=>{saves.push(key);store[key]=value;}}};
- const library=new CampaignLibrary(game,{items:[]});
- const created=[];const oldScene=globalThis.Scene;
- globalThis.Scene={create:async data=>{created.push(data);const scene={id:`nova-${created.length}`,name:data.name,background:data.background,navigation:data.navigation,flags:data.flags};cenas.push(scene);return scene;}};
- try{
-   library.state.atlasRegion='thurthur';
-   await library.setMapBankFile('lado-fora','worlds/teste/mapas/rua.webp');
-   await library.action('lib-map-bank-plan','thurthur');
-   const tela=library.renderMap(false);
-   assert.match(tela,/Banco de mapas · Thur Thur/);
-   assert.match(tela,/MONTAGEM DO MUNDO/);
-   assert.match(tela,/21% pronta/);
-   assert.match(tela,/market-festival/);
-   assert.match(tela,/Saídas planejadas em Mapa Imersivo/);
-   assert.match(tela,/name="mapBankPlace" value="lado-fora" checked/);
-   assert.equal(created.length,0,'prévia não cria cena');
-   await library.action('lib-map-bank-apply','',{placeIds:['lado-fora','casebres']});
-   assert.deepEqual(created,[{name:'Lado de Fora',navigation:false,background:{src:'worlds/teste/mapas/rua.webp'},flags:{quedaco:{mapBankPlaceId:'lado-fora'}}}]);
-   assert.equal(store.sceneAtlas.scenes['nova-1'].parentId,'place:lado-fora');
-   assert.equal(saves.filter(key=>key==='sceneAtlas').length,1);
-   await library.action('lib-map-bank-plan','thurthur');
-   await library.action('lib-map-bank-apply','',{placeIds:['lado-fora']});
-   assert.equal(created.length,1,'segunda execução não duplica');
- }finally{globalThis.Scene=oldScene;}
-});
 
-test('banco de mapas registra somente fundos reais de cenas vinculadas, após prévia',async()=>{
- const cenas=[{id:'alberich-scene',name:'Mapa: Alberich',background:{src:'worlds/skyfall/mapas/alberich.webp'},flags:{}},{id:'solta',name:'Cena solta',background:{src:'worlds/skyfall/mapas/solta.webp'},flags:{}}];
- const scenes=Object.assign(cenas,{get:id=>cenas.find(scene=>scene.id===id)});
- const store={sceneAtlas:{schema:1,providers:{stairways:false,native:false},scenes:{'alberich-scene':{parentId:'place:alberich'}},edges:{}},placeScenes:{},regionScenes:{},mapBankFiles:{'lado-fora':'worlds/manual/rua.webp'}};
- const saves=[];const game={user:{isGM:true},actors:[],users:[],packs:[],folders:[],version:'13.351',scenes,modules:{get:()=>null},settings:{get:(_m,key)=>(key==='sharedContent'?{}:(store[key]??{})),set:async(_m,key,value)=>{saves.push(key);store[key]=value;}}};
- const library=new CampaignLibrary(game,{items:[]});
- await library.action('lib-map-bank-adopt-plan','thurthur');
- const tela=library.renderMap(false);
- assert.match(tela,/Prévia · registrar fundos de cenas em Thur Thur/);
- assert.match(tela,/name="mapBankAdopt" value="alberich" checked/);
- assert.doesNotMatch(tela,/name="mapBankAdopt" value="lado-fora"/,'não sobrescreve escolha manual');
- assert.equal(saves.length,0,'prévia não grava');
- await library.action('lib-map-bank-adopt-apply','',{placeIds:['alberich','lado-fora']});
- assert.equal(store.mapBankFiles.alberich,'worlds/skyfall/mapas/alberich.webp');
- assert.equal(store.mapBankFiles['lado-fora'],'worlds/manual/rua.webp');
- assert.deepEqual(saves,['mapBankFiles'],'aplica o banco em um único save');
- assert.equal(scenes.length,2,'não cria, edita ou move cenas');
-});
 
 test('shouldAskReleaseOnActivate (T7): configuração desligada, sem localidade e localidade já liberada não perguntam',()=>{
   const locality={regionId:'thurthur',placeId:'alberich'};
@@ -963,10 +809,9 @@ test('conferência da região conta cada pendência, abre os documentos certos e
   assert.deepEqual(report.placeholderPortrait.map(actor=>actor.id),['retrato-provisorio']);
   assert.deepEqual(report.merchantEmptyStock.map(actor=>actor.id),['mercador-vazio']);
   assert.equal(report.missingScenePlaces.length,0);
-  assert.deepEqual(report.scenesOutsideAtlas.map(scene=>scene.id),['fora-atlas']);
   assert.ok(report.localitiesWithoutRumor.some(place=>place.id===places[0].id));
   const html=library.renderRegionReadiness(region);
-  assert.match(html,/CONFERÊNCIA DA REGIÃO/);assert.match(html,/data-op="lib-npc-edit" data-id="sem-legado"/);assert.match(html,/data-op="lib-place"/);assert.match(html,/data-op="lib-open-scene" data-id="fora-atlas"/);
+  assert.match(html,/CONFERÊNCIA DA REGIÃO/);assert.match(html,/data-op="lib-npc-edit" data-id="sem-legado"/);assert.match(html,/data-op="lib-place"/);
 
   const readyStore={placeScenes:sceneByPlace,regionScenes:{},regionRumors:{},sceneAtlas:{schema:1,providers:{stairways:false,native:false},scenes:{},edges:{}}};
   const ready=new CampaignLibrary({user:{isGM:true},actors:[],scenes,settings:{get:(_m,key)=>readyStore[key]??{}}},{items:[]});

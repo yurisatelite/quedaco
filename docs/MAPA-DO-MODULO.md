@@ -1,5 +1,16 @@
 # Mapa do módulo — por funcionalidade
 
+## Filtros (botão único com painel)
+
+Todo conjunto grande de filtros usa este componente; nada de paredão de botões (regra em [DESIGN-SISTEMA-VISUAL.md](DESIGN-SISTEMA-VISUAL.md)).
+
+| Peça | Onde |
+|---|---|
+| Botão "Filtros" com contador e painel | [filter-popover.mjs](../src/filter-popover.mjs) — `filterPopover, refreshFilterCount, captureFilterFocus, restoreFilterFocus, installFilterPopovers` |
+| Visual | [filter-popover.css](../styles/filter-popover.css) |
+| Quem usa | calculadora ([panels/battle.mjs](../src/panels/battle.mjs)), Monstros e Guildas ([library.mjs](../src/library.mjs)) |
+| Testes | [filter-popover.test.mjs](../tests/filter-popover.test.mjs) |
+
 ## Calculadora de batalha (dados em `docs/BATALHA-CALCULADORA.md`)
 
 Só da Mestra, módulo `quedaco` (não é módulo à parte). Entra pelo botão nos controles de token e pelo botão "Montar batalha" da aba Atores. Se o módulo antigo `quedaco-batalha` estiver ativo, a nova não registra nada.
@@ -163,23 +174,31 @@ compêndios falsos e não comprovam o conteúdo real de todas as escolhas.
 | Macro (antes da T4 existir na tela) | `.local/guildas-em-jogo.js` |
 | Testes | [guilds.test.mjs](../tests/guilds.test.mjs) — cobre os casos de proteção da P.I.P.I. |
 
-## Mapa Imersivo (mapa, atlas de cenas, teletransporte, cena ativa)
+## Mapa de Opath
 
-Nome dado pelo Yuri em 17/09/2026. Funcionalidade grande, em andamento — tem doc próprio
-de progresso, não repita aqui: **[PROGRESSO-MAPA-IMERSIVO.md](PROGRESSO-MAPA-IMERSIVO.md)**.
-Atalho pra achar código (22/09/2026):
+O Mapa Imersivo (quebra-cabeça, banco de mapas, passagens automáticas) foi **removido em 20/12/2026** a pedido da Mestra. Ficou o mapa geográfico. O setting `sceneAtlas` continua registrado só para leitura: `world-catalog.mjs: getMapLinks` usa a lista antiga de cena por local (Explorador).
 
 | Peça | Onde |
 |---|---|
-| Dado puro do atlas (hierarquia, arestas, posição das caixas) | [scene-atlas.mjs](../src/scene-atlas.mjs) — `buildSceneAtlasTree`, `resolveSceneLocality`; `atlas.layout[regionId]['place:x'|'scene:y'|'region:z']={x,y}` em pixels, gravado por `setAtlasLayoutPosition` |
-| Quebra-cabeça por região (arranjo inicial, linhas, portais pra fora) | `scene-atlas.mjs: buildRegionPuzzle` (dado) → `panels/mapa-imersivo.mjs` (tela) → `app.mjs: _bindPuzzle` (arrastar caixa = grava posição; arrastar cena da bandeja pra uma caixa = `dropAtlasScene`) |
-| Banco de mapas e seleção visual | [map-bank.mjs](../src/map-bank.mjs) (fontes, 48 recomendações, saídas planejadas); [BANCO-DE-MAPAS.md](BANCO-DE-MAPAS.md) (catálogo); `panels/mapa-imersivo.mjs: renderAtlasPuzzle` (cartões e prévia); `app.mjs` (FilePicker e aplicação). O botão **Registrar fundos das cenas vinculadas** lê somente o `background.src` real de cenas já ligadas à localidade e grava os caminhos marcados no banco, sem criar, editar ou mover Scenes. |
-| Criar cenas com mapas escolhidos | `scene-atlas.mjs: missingPlaceScenePlan` (plano puro); `library.mjs: setMapBankFile, missingMappedScenes, createMappedScenes` (setting, prévia, Scene.create e save único no atlas) |
-| Lista (árvore de `<details>`) | `library.mjs: renderSceneAtlas` com `state.atlasView='list'`; acordeões lembram estado em `state.atlasOpen` via evento `toggle` em `app.mjs` |
-| ~~Aba Cena Atual~~ | **Removida em 13/10/2026 (T29).** Sobraram os auxiliares puros `scene-atlas.mjs: sceneNeighborhood, regionLocalityTree` (testados, sem uso na tela) e o CSS `.sy-active-scene*`, `.sy-npc-tree*` — limpar quando mexer ali. |
-| World Explorer (módulo de terceiros) | [world-explorer.mjs](../src/world-explorer.mjs) — tudo blindado; `library.mjs: explorationButton`. Formato do dado dele: `docs/REFERENCIA-SKYFALL.md`, seção "Módulos de terceiros" |
-| Hooks | `main.mjs`: `canvasReady` (re-render), `deleteScene` (limpa entrada e posição), `updateScene` (pergunta ao ativar) |
-| Testes | [scene-atlas.test.mjs](../tests/scene-atlas.test.mjs), [world-explorer.test.mjs](../tests/world-explorer.test.mjs), `library.test.mjs` ("quebra-cabeça do Mapa Imersivo", "painel da cena ativa") |
+| Tela, pan/zoom, pinos, camadas | `library.mjs: renderMap, renderMapGeographic, renderDynamicMap`; conta em [map-view.mjs](../src/map-view.mjs); `app.mjs: _bindMap` |
+| Vincular cena a local ou região | `library.mjs: scenePicker, regionScenePicker` |
+| Camadas de locais e dossiê da região | [atlas.mjs](../src/atlas.mjs) |
+
+## Missões (registro próprio)
+
+| Peça | Onde |
+|---|---|
+| Regra, permissão, importação do Forien, ponte para o Campanhas | [quests.mjs](../src/quests.mjs): `QuestLog, questBridge`. Cada missão é um Diário em `flags.quedaco.quest`; quem vê é a permissão do Diário |
+| Telas (lista, aberta, editor) | [panels/quests.mjs](../src/panels/quests.mjs) |
+| Janela do jogador e botão de pergaminho | [quests-bootstrap.mjs](../src/quests-bootstrap.mjs); API `openQuestLog(id)` |
+| Testes | [quests.test.mjs](../tests/quests.test.mjs) |
+
+## Início e visual compacto
+
+| Peça | Onde |
+|---|---|
+| Resumo da mesa | [panels/inicio.mjs](../src/panels/inicio.mjs) |
+| Barra única, caixas menores | [compact.css](../styles/compact.css), carregado depois de `library.css` |
 
 ## Monstros (catálogo do livro + importados de outros jogos)
 
@@ -191,7 +210,9 @@ Atalho pra achar código (22/09/2026):
 | Região/habitat de cada monstro do mundo | macro `.local/distribuir-monstros-por-regiao.js` → `flags.quedaco.monster`; a flag prevalece sobre o índice do livro |
 | Biografia em ficha de campo (T24 §3) | `monster-convert.mjs: buildFieldSheet, alignmentPhrase, tacticsFromItems`; `toSkyfallNpc(mob,{habitat,fieldSheet})`. Temperamento sai da tendência (`mob.alignment`, lida nos 3 normalizadores), Táticas dos Itens gerados, Habitat passado por quem chama (a macro de reconversão lê `flags.quedaco.monster`). Aparência/Comportamento/O que quer/Ganchos vêm de `fieldSheet` — sem ela, "—" |
 | Auditoria e reparo de ficha convertida | `monster-convert.mjs: originalTextFromBiography, auditMonsterSheet, repairMonsterItems`. Lê a seção Original preservada na biografia, compara ataques/traços/Ataque Múltiplo aos Items atuais e gera somente as peças ausentes; não grava Actor por conta própria. |
-| Monstros completos, etapas 0 e 1 (docs/plano-monstros.md) | [monster-enrich.mjs](../src/monster-enrich.mjs): `planHierarchy` (ensaio, não grava), `applyHierarchyBatch` (lotes de 25, só adiciona Itens marcados), `undoHierarchy`, `tagAllMonsters`, `exportSnapshots`, `canWriteField` (regra só-preenche-vazio). Toda ficha tratada leva `flags.quedaco.monsterEnrich` e todo Item criado leva a mesma marca (`step`). Painel: Monstros → "Completar monstros (hierarquia)" (`library.mjs: monsterEnrich`, op `lib-monster-enrich`). Importador também já marca. Testes: `tests/monster-enrich.test.mjs`. Próximas etapas (2 em diante) reusam `canWriteField` e `tagData`. |
+| Monstros completos, etapas 0 e 1 (docs/plano-monstros.md) | [monster-enrich.mjs](../src/monster-enrich.mjs): `planHierarchy` (ensaio, não grava), `applyHierarchyBatch` (lotes de 25, só adiciona Itens marcados), `undoHierarchy`, `tagAllMonsters`, `exportSnapshots`, `canWriteField` (regra só-preenche-vazio). Toda ficha tratada leva `flags.quedaco.monsterEnrich` e todo Item criado leva a mesma marca (`step`). Painel: Monstros → "Completar monstros (hierarquia)" (`library.mjs: monsterEnrich`, op `lib-monster-enrich`). Importador também já marca. Testes: `tests/monster-enrich.test.mjs`. Etapa 2 (tamanho e token): `planSize`, `applySize`, `applySizeBatch`, `undoSize`, `cachedSources` (fonte SRD do cache do quedaco-monstros ou JSON escolhido no painel); só fichas `convertedFrom=dnd5e` em "médio" ou ajustadas pelo módulo; token absurdo (>5) corrigido; o Skyfall ajusta o token ao mudar `system.size` (Actor._preUpdate). Painel: "Completar monstros (tamanho e token)" (`library.mjs: monsterEnrichSize`). Próximas etapas reusam `canWriteField` e `tagData`. |
+| Monstros completos, motor de etapas por campo | [monster-enrich-stages.mjs](../src/monster-enrich-stages.mjs) (`STAGES`, `planStage`, `applyStageBatch`, `undoRow`, `runStage`) + painel [panels/monster-stages.mjs](../src/panels/monster-stages.mjs); op `lib-monster-stage`. Etapa `resist` (3): resistências/imunidades/vulnerabilidades ("não mágico" → `mundane`), imunidade a condição (só soma), perícias (só 0→1), idiomas (só vazio). Etapa `heal` (5): cura escrita no texto de habilidade ativa sem rolagem vira rolagem `heal` (campos de Item: `itemId`+`path`, `requireEmpty`). O oficial também deixa passivos só em texto (efeitos só vêm de arquétipo/hierarquia), então não há conversão de passivos em efeitos. Etapa `names` (4): nomes de monstro e de habilidade em português a partir de [glossario-monstros.mjs](../src/glossario-monstros.mjs) (só nomes, revisável); original em `flags.quedaco.sourceName` (ficha) e `flags.quedaco.originalName` (habilidade); só troca se o nome ainda for o original. **Textos das habilidades continuam em inglês** (etapa não feita: custo alto, ver plano). Etapa `field` (7): ficha de campo (porte/tipo, temperamento, táticas, ambientes do SRD em português) no início da biografia + preenche placeholders "Não informado" do perfil de caçada; guarda a biografia antiga (`compact`: o depois vira só hash); **não define região** (decisão D7 aberta); aplique antes a etapa de nomes para as táticas saírem em português. Selo de completude (10): [monster-completeness.mjs](../src/monster-completeness.mjs) `assessMonster`/`assessAll` (só lê): Incompleto/Básico/Completo/Extra + o que falta e avisos; painel "Completude dos monstros" (`panels/monster-stages.mjs: renderCompleteness`, `runStage("completeness:plan|list")`). Completo exige região (`flags.quedaco.monster.regionId`), por isso ninguém chega lá até a decisão D7. Etapa `texts`: textos das habilidades em português (parágrafo a parágrafo; chave = hash do original), dado em [dados/textos-habilidades.mjs](../src/dados/textos-habilidades.mjs) carregado por `import()` só ao conferir/aplicar; atribuição em `NOTICE-SRD.md`; teste compara números/dados/CD/tags com `tests/fixtures/srd-textos-en.json`; 33 textos de criaturas fora do SRD ficam só em `.local/textos-nao-srd.json`. Etapas `story` (história/comportamento/ganchos/origem na ficha de campo; dado em [dados/campo-monstros.mjs](../src/dados/campo-monstros.mjs), texto próprio, carregado só ao usar) e espólio em tabelas ([monster-loot.mjs](../src/monster-loot.mjs): RollTables na pasta "QUEDAÇO — Espólio de monstros", piloto de 3, desfaz só as não editadas; a ficha guarda só o vínculo `monsterEnrich.steps.loot`). Região: [monster-regions.mjs](../src/monster-regions.mjs) sugere, nunca grava sozinho. Texto na língua do Skyfall: [skyfall-text.mjs](../src/skyfall-text.mjs) `adaptToSkyfall(pt,ctx)` aplica REGRAS sobre a tradução (metros com quadrados, dano com `&Reference[tipo]` usando a rolagem da habilidade, Proteção no lugar de CD/teste de resistência, condições) e devolve `review` com o que não tem regra clara; a etapa `texts` usa `itemContext(item)` para o texto bater com alcance/proteção/dano já gravados. Nova etapa = nova entrada em `STAGES` com `desired(actor,mob)`. Testes: `tests/monster-enrich-stages.test.mjs`. |
+| Imagem de monstro sem foto | [monster-images.mjs](../src/monster-images.mjs): arte já no servidor (too-many-tokens-dnd / skyfall-core) por nome; a calculadora mostra e importa criatura de compêndio com ela (`battle-foundry.mjs`), e a etapa "Imagens (fichas sem foto)" (`art`) grava retrato e token nas fichas do mundo (ensaio, piloto, desfazer). Sem arte no servidor: Capivara, Caracol Vítreo, Golem de Gelo, Cambalhota. |
 | Fichas de campo escritas | `.local/fichas-de-campo.json` — 44 entradas do bestiário **do livro** (não dos de D&D); nenhum código lê ainda — os do livro são fichas nativas do compêndio, não passam pelo conversor |
 | Falta conhecido | traços/magia/hierarquia/arquétipo já viram Itens (T24, passos 4–5, feito 17/09) — mas **não verificado no Foundry**; reconverter os 326 já importados (perderam dado na 1ª importação) |
 
@@ -269,11 +290,11 @@ Contrato e roteiro em [CADASTROS-COMPARTILHADOS.md](CADASTROS-COMPARTILHADOS.md)
 | Catálogo público agregado, validação, revisão, aliases, perfis ambientais | src/world-catalog.mjs — baseWorldCatalog, updateCatalogRecord, createWorldCatalogService |
 | Editor da Mestra, salvo apenas por botão | src/panels/world-catalog.mjs — openWorldCatalogEditor, botão na aba Módulos |
 | API de descoberta | main.mjs — family é string; objeto passa a familyRegistry; capability worldCatalog |
-| Integração no painel | library.mjs — catalogRegions/catalogPlaces; panels/mapa-imersivo.mjs |
+| Integração no painel | library.mjs — catalogRegions/catalogPlaces; painel |
 | Sincronização | setting worldCatalog → quedaco:catalog-updated |
 | Testes | tests/world-catalog.test.mjs; DOM falso do editor em .local/verify-catalog-editor.mjs |
 
-Localidades personalizadas entram no Mapa Imersivo e nos seletores. O foco reversível de Thur Thur continua respeitado. O novo cadastro amplia metadados; não cria Actors, Scenes ou dados dos satélites automaticamente.
+Localidades personalizadas entram nos seletores. O foco reversível de Thur Thur continua respeitado. O novo cadastro amplia metadados; não cria Actors, Scenes ou dados dos satélites automaticamente.
 
 ## Revisão visual / teste de layout (15/10/2026)
 

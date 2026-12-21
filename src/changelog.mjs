@@ -1,4 +1,39 @@
 export const CHANGELOG = [
+  {version:'0.25.2',date:'2026-12-21',title:'Monstros sem foto na calculadora',notes:[
+    'A calculadora de batalha mostra, para quem está sem foto, uma arte que já está no servidor, e a criatura do compêndio entra na mesa com ela.',
+    'Nova etapa "Imagens (fichas sem foto)" no painel de monstros: grava retrato e token, com ensaio, piloto e desfazer. Só troca o ícone padrão.'
+  ]},
+  {version:'0.25.1',date:'2026-12-20',title:'Nomes dos idiomas em português',notes:[
+    'A ficha e as anotações mostram Dracônico, Élfico, Abissal e os outros idiomas em português.'
+  ]},
+  {version:'0.25.0',date:'2026-12-20',title:'Idiomas na ficha e anotações por personagem',notes:[
+    'Cada idioma da ficha tem as marcas Interpretar (ler e entender) e Dialogar (falar e escrever).',
+    'Anotações passam a ser de cada personagem. Trocar de personagem em "Escrevendo como" esconde as anotações dos outros.',
+    'Cada página tem um idioma. Só dá para escrever em idiomas que o personagem dialoga.',
+    'Compartilhar uma anotação com personagens da pasta da sessão. Quem não entende o idioma vê o texto embaralhado.',
+    'O Mestre escolhe a pasta da sessão e pode passar anotações antigas para um personagem. Também corrige o ícone e o regulador de tamanho na mesma linha.'
+  ]},
+  {version:'0.24.0',date:'2026-12-20',title:'Categorias simples de itens e um tamanho só para tudo',notes:[
+    'Itens em 7 categorias: Armas, Equipamentos, Utilitários, Consumíveis, Mágicos, Materiais e Serviços. A busca também entende esses nomes.',
+    'Letras, cantos, espaços e alturas seguem uma medida única. Cartões de monstros e itens têm a mesma altura.',
+    'Ambientação e Módulos sem títulos gigantes nem textos longos.',
+    'Os blocos "Importar" ficam escondidos.',
+    'Completar monstros também traduz frases curtas das habilidades e os tipos de dano.'
+  ]},
+  {version:'0.23.0',date:'2026-12-20',title:'Missões próprias, aba Início e painel mais enxuto',notes:[
+    'Missões do próprio QUEDAÇO: objetivos, recompensas, notas e quem pode ver. Jogadores consultam pelo botão de pergaminho.',
+    'Missões antigas do Forien podem ser trazidas com um botão. As originais não mudam.',
+    'Nova aba Início com os números da mesa, o que falta fazer e atalhos.',
+    'Menos texto, filtros e ferramentas recolhidos e mais cartões por tela.',
+    'O Mapa Imersivo saiu. O Mapa de Opath e as cenas continuam.'
+  ]},
+  {version:'0.22.0',date:'2026-12-19',title:'NPCs e monstros completos, filtros novos',notes:[
+    'NPCs: auditoria do que falta em cada ficha, "Completar NPCs" só no que está vazio, cartão de mesa e conversa do jogador ao clicar no token.',
+    'Monstros: "Completar monstros" preenche tamanho, resistências, textos em português, curas, ficha de campo, história e espólio, por etapas.',
+    'Os lotes mostram uma prévia, pedem confirmação e têm desfazer. Nada roda sozinho ao atualizar.',
+    'Filtros viraram um botão com painel ou um menu na calculadora, Monstros, Guildas e NPCs. As caixas de marcar têm um estilo só.',
+    'A calculadora de batalha abre sem travar e os cartões de NPC mostram legado e herança inteiros.'
+  ]},
   {version:'0.21.0',date:'2026-12-19',title:'Calculador de batalha e monstros mais completos',notes:[
     'Calculador de batalha da Mestra: arraste o grupo, escolha dificuldade, tipo de combate e monstros, e receba sugestões equilibradas. O perigo mostrado vem de 200 lutas simuladas.',
     'O calculador fica nos controles de tokens e na aba Atores. Desative o módulo antigo QUEDAÇO - Batalha para usar o novo.',

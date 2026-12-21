@@ -3,6 +3,7 @@
  * Única parte da ferramenta que toca o Foundry. Ler é livre; criar (token, ficha importada, combate) só
  * acontece por clique explícito da Mestra, e nenhum ator existente é alterado ou apagado.
  */
+import { displayImage, isDefaultImage } from './monster-images.mjs';
 import { averageFormula, multiattackCount, buildStats } from './battle-data.mjs';
 
 export const BATTLE_ID = 'quedaco';
@@ -39,26 +40,46 @@ export function heroFrom(actor) {
 export function creatureFrom(actor, source) {
   const s = actor.system, raw = rawFromActor(actor), built = buildStats(raw), prepared = list(s.archetype);
   return {
-    uuid: actor.uuid, name: actor.name, img: actor.img, source, person: Boolean(actor.flags?.quedaco?.npc), nd: Math.max(1, Number(s.level?.value) || 1), hierarchy: raw.hierarchy, type: s.creatureType || 'monstrosity',
+    uuid: actor.uuid, name: actor.name, img: displayImage(actor), source, person: Boolean(actor.flags?.quedaco?.npc), nd: Math.max(1, Number(s.level?.value) || 1), hierarchy: raw.hierarchy, type: s.creatureType || 'monstrosity',
     archetypes: prepared.length ? prepared : list(actor._source?.system?.archetype), ...built
   };
 }
 
 /** Criaturas da mesa e dos compêndios, sem comerciantes e sem fichas repetidas. Só leitura. */
+const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+// As fichas dos compêndios quase não mudam; lê uma vez por sessão para a janela abrir rápido depois.
+let packRows = null;
+
+/** Esquece o que foi lido dos compêndios (use se um compêndio mudou). */
+export const forgetCreatureCache = () => { packRows = null; };
+
 export async function loadCreatures() {
-  const rows = [], failures = [];
-  const add = (actor, source) => {
-    try { if (actor.type === 'npc') rows.push(creatureFrom(actor, source)); }
+  const failures = [];
+  let count = 0;
+  const add = async (list, actor, source) => {
+    try { if (actor.type === 'npc') list.push(creatureFrom(actor, source)); }
     catch (error) { failures.push(actor.name); console.warn(BATTLE_ID, 'batalha:', actor.name, error); }
+    // Devolve a tela ao navegador de tempos em tempos: ler milhares de fichas não pode travar o Foundry.
+    if (++count % 40 === 0) await tick();
   };
-  for (const actor of game.actors) if (!actor.hasPlayerOwner && !actor.flags?.['quedaco-npcs-de-venda']) add(actor, 'Mundo');
-  for (const pack of game.packs) {
-    if (pack.documentName !== 'Actor' || !pack.visible) continue;
-    try { for (const actor of await pack.getDocuments({ type: 'npc' })) add(actor, pack.metadata.label); }
-    catch (error) { failures.push(pack.metadata.label); console.warn(BATTLE_ID, 'batalha:', pack.collection, error); }
+  const world = [];
+  for (const actor of game.actors) if (!actor.hasPlayerOwner && !actor.flags?.['quedaco-npcs-de-venda']) await add(world, actor, 'Mundo');
+  if (!packRows) {
+    const list = [];
+    for (const pack of game.packs) {
+      if (pack.documentName !== 'Actor' || !pack.visible) continue;
+      try { for (const actor of await pack.getDocuments({ type: 'npc' })) await add(list, actor, pack.metadata.label); }
+      catch (error) { failures.push(pack.metadata.label); console.warn(BATTLE_ID, 'batalha:', pack.collection, error); }
+    }
+    if (!failures.length) packRows = list; else return merge(world, list, failures);
+    return merge(world, list, failures);
   }
+  return merge(world, packRows, failures);
+}
+
+function merge(world, packed, failures) {
   const unique = new Map();
-  for (const row of rows) {
+  for (const row of [...world, ...packed]) {
     const key = `${row.name.trim().toLowerCase()}|${row.nd}|${row.hierarchy}`, old = unique.get(key);
     if (!old || (!old.complete && row.complete)) unique.set(key, row);
   }
@@ -92,6 +113,14 @@ async function worldActor(uuid) {
     ?? await Folder.create({ name: 'QUEDAÇO - Batalhas', type: 'Actor', flags: { [BATTLE_ID]: { [FOLDER_FLAG]: true } } });
   const data = game.actors.fromCompendium(actor);
   data.folder = folder.id;
+  // criatura do compêndio sem foto entra na mesa já com a arte mapeada (retrato e token)
+  if (isDefaultImage(data.img)) {
+    const art = displayImage(actor);
+    if (!isDefaultImage(art)) {
+      data.img = art;
+      if (isDefaultImage(data.prototypeToken?.texture?.src)) foundry.utils.setProperty(data, 'prototypeToken.texture.src', art);
+    }
+  }
   foundry.utils.setProperty(data, `flags.${BATTLE_ID}.${SOURCE_FLAG}`, uuid);
   return Actor.implementation.create(data);
 }

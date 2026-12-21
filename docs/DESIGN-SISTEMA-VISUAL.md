@@ -190,3 +190,61 @@ provavelmente um bug igual ao #1.
 - [Badges vs. Pills vs. Chips vs. Tags — Smart Interface Design Patterns](https://smart-interface-design-patterns.com/articles/badges-chips-tags-pills/)
 - [How to Make CSS Grid Items Equal Height (Without Hacks)](https://snipshift.dev/blog/css-grid-equal-height-items)
 - [Problem: Multi-Line Clamp in Dynamically Sized Cards](https://www.educative.io/courses/css-design-patterns/multi-line-clamp-in-dynamically-sized-cards)
+
+## Caixa de marcar (checkbox)
+
+Existe um estilo só, no fim de `styles/quedaco-palette.css`. Nenhum outro CSS define tamanho, fundo, borda ou `appearance` de checkbox (há teste). Na marcação, use `<label><input type="checkbox"> Texto</label>`: a caixa fica alinhada com o texto sozinha.
+
+## Filtros
+
+É proibido mostrar uma parede de chips ou botões para filtrar (regra de 19/12/2026). A regra:
+
+- **Muitas opções** (tipo, papel, região, facetas): um botão **Filtros** com o número de filtros ativos, que abre um painel com as opções. O componente é um só: `src/filter-popover.mjs` + `styles/filter-popover.css`. Use `filterPopover({id, count, body, clear})` e, se a tela marcar opções sem redesenhar, `refreshFilterCount(caixa)`.
+- **Uma escolha entre várias**: um `<select>` (com `<optgroup>` se houver grupos), não uma fileira de botões.
+- **Poucas opções que mudam a lista inteira** (até uns 5, como as abas "Em jogo / Guardadas"): botões lado a lado continuam valendo.
+- O painel não fecha nem perde foco quando a lista se atualiza (o estado aberto fica no componente), fecha com Esc e com clique fora, e funciona só com o teclado (botão com `aria-expanded`, painel com `role="dialog"`).
+- Selos informativos curtos dentro de um cartão podem ficar. Selo que o usuário clica para filtrar não pode.
+- A lista fica com o espaço ganho. "Limpar filtros" aparece quando há filtro ativo.
+
+Onde já está aplicado: calculadora de batalha (Tipo, Papel, fichas completas, NPCs da campanha), aba Monstros e aba Guildas (facetas), aba NPCs (Tipo de pessoa em menu; os locais com vendedor viraram texto, o filtro é o menu Local), auditoria de NPCs (menu "Ver NPCs com").
+
+## Painel compacto (20/12/2026)
+
+Menos texto e caixas menores. Regras:
+
+- Uma barra só no topo (logo e abas). O título da aba fica apenas para leitor de tela.
+- Busca, filtros e tamanho dos cartões na mesma linha. Ferramenta rara vai no menu **Ferramentas**, fechado.
+- Cartão não mostra selo que se repete em todos (ex.: "Encontrado"); só o que pede atenção.
+- Explicação longa não entra na tela. Uma frase curta, ou nada.
+- A aba **Início** resume a mesa; número em laranja é o que falta fazer.
+
+## Tamanhos (20/12/2026)
+
+Todos os tamanhos ficam em `styles/quedaco-sizes.css`. Mudar um número lá muda o módulo inteiro. O teste `tests/visual-sizes.test.mjs` recusa tamanho solto em qualquer outro CSS.
+
+| Uso | Variável | Valor |
+|---|---|---|
+| Etiqueta, legenda, contador | `--qd-letra-min` | 11px |
+| Botão, aba, texto de apoio | `--qd-letra-texto` | 12px |
+| Leitura, campo, nome no cartão | `--qd-letra-leitura` | 13px |
+| Título de seção | `--qd-letra-titulo` | 15px |
+| Número em destaque | `--qd-letra-numero` | 20px |
+| Número principal da tela | `--qd-letra-destaque` | 26px |
+| Canto de botão pequeno e selo | `--qd-canto-p` | 6px |
+| Canto de cartão, campo e botão | `--qd-canto` | 8px |
+| Canto de janela e bloco grande | `--qd-canto-g` | 12px |
+| Altura de campo e botão | `--qd-controle` | 32px |
+| Altura de botão dentro de cartão | `--qd-controle-p` | 26px |
+
+- Espaços até 24px: só 2, 4, 6, 8, 12, 16, 20 ou 24. (2 e 6 são para o miolo de selos e cartões.)
+- Campo e botão na mesma fileira têm a mesma altura e nenhuma margem própria; quem separa é o `gap`.
+- Cartão fechado tem a mesma altura em toda a grade: nome em até 2 linhas (1 em Itens), o resto corta e aparece ao abrir ou no `title`.
+- Exceções: número da ampulheta e da forja (40px ou mais) e pílula (999px).
+
+## Categorias de itens (20/12/2026)
+
+A aba Itens mostra 7 categorias, não as 15 do livro: Armas, Equipamentos (armaduras, escudos, roupas), Utilitários, Consumíveis, Mágicos, Materiais, Serviços. Ficam em `src/item-groups.mjs`.
+
+## Importar fica escondido (20/12/2026)
+
+Os blocos "Importar" não aparecem no painel. O código continua; para mostrar: `game.settings.set('quedaco','showImport',true)`.

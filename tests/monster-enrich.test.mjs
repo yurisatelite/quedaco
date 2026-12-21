@@ -186,3 +186,111 @@ test('item de hierarquia (como no pacote real: sem efeitos, sem rolagens) não m
   await undoHierarchy(game,a);
   assert.equal(JSON.stringify({system:a.system,items:a.items.map(i=>i.name)}),antes);
 });
+
+// ── Etapa 2: tamanho e token ──
+import {planSize,summarizeSize,applySize,applySizeBatch,undoSize,sizePilotDone,validateSizeSources,cachedSources,sizeRowsToCsv,SIZE_SCALE} from '../src/monster-enrich.mjs';
+
+function sizedActor(id,{name=id,size='med',width=1,sourceName=name,from='dnd5e',flags={}}={}){
+  const a=fakeActor(id,{name,tier:'complex',flags:{quedaco:{convertedFrom:from,sourceName,...flags}}});
+  a.system.size=size;a.prototypeToken={width,height:width};
+  const base=a.update;
+  // simula o Actor._preUpdate do Skyfall: mudar o tamanho ajusta o token pelo gridScale
+  a.update=async patch=>{
+    await base(patch);
+    if(patch['system.size'])a.prototypeToken={width:SIZE_SCALE[patch['system.size']],height:SIZE_SCALE[patch['system.size']]};
+    if(patch['prototypeToken.width']!=null)a.prototypeToken={width:patch['prototypeToken.width'],height:patch['prototypeToken.height']};
+  };
+  return a;
+}
+const SRD=[{name:'Ancient Red Dragon',size:'Gargantuan dragon'},{name:'Wolf',size:'Medium beast'},{name:'Cloud Giant',size:'Huge giant'},{name:'Giant Rat',size:'Small beast'},{name:'Aboleth',size:'Large aberration'},{name:'Blob'},{name:'Twin',size:'Small'},{name:'Twin',size:'Large'}];
+
+test('ensaio de tamanho: ajusta "médio" pelo SRD; não toca em editado, em fonte ausente ou ambígua',()=>{
+  const dragon=sizedActor('d',{name:'Ancient Red Dragon',width:38});
+  const lobo=sizedActor('l',{name:'Wolf'});
+  const editado=sizedActor('e',{name:'Cloud Giant',size:'lg'});
+  const semFonte=sizedActor('s',{name:'Nada'});
+  const ambigua=sizedActor('a',{name:'Twin'});
+  const semTam=sizedActor('t',{name:'Blob'});
+  const fauna=sizedActor('f',{name:'Wolf',from:'homebrew'});
+  const game=fakeGame([dragon,lobo,editado,semFonte,ambigua,semTam,fauna]);
+  const rows=planSize(game,SRD);
+  const by=Object.fromEntries(rows.map(r=>[r.actorId,r.status]));
+  assert.deepEqual(by,{d:'ajustar',l:'ok',e:'editado',s:'sem-fonte',a:'ambigua',t:'sem-tamanho'}); // homebrew fora do escopo
+  assert.equal(rows.find(r=>r.actorId==='d').targetSize,'grg');
+  assert.equal(summarizeSize(rows).faltando,1);
+  assert.equal(dragon.system.size,'med'); // ensaio não escreve
+  assert.throws(()=>planSize(game,[]),/fonte/i);
+});
+
+test('token absurdo com tamanho já certo vira só correção de token',()=>{
+  const hidra=sizedActor('h',{name:'Aboleth',size:'lg',width:7});
+  const rows=planSize(fakeGame([hidra]),SRD);
+  assert.equal(rows[0].status,'token');
+  assert.equal(rows[0].targetScale,2);
+});
+
+test('aplicar tamanho ajusta tamanho e token, marca a ficha e guarda o antes; desfazer devolve',async()=>{
+  const a=sizedActor('d',{name:'Ancient Red Dragon',width:38});
+  const game=fakeGame([a]);
+  const [row]=planSize(game,SRD);
+  await applySize(game,row);
+  assert.equal(a.system.size,'grg');
+  assert.deepEqual([a.prototypeToken.width,a.prototypeToken.height],[4,4]);
+  const step=a.flags.quedaco[ENRICH_FLAG].steps.size;
+  assert.equal(step.status,'feito');
+  assert.deepEqual(step.before,{size:'med',width:38,height:38});
+  assert.equal(a.flags.quedaco[ENRICH_FLAG].written.size,hashValue('grg'));
+  // HP, RD, nível e itens não mudam
+  assert.equal(a.system.resources.hp.max,5);assert.equal(a.items.length,0);
+  assert.equal(await undoSize(game,a),1);
+  assert.equal(a.system.size,'med');
+  assert.deepEqual([a.prototypeToken.width,a.prototypeToken.height],[38,38]);
+  assert.equal(a.flags.quedaco[ENRICH_FLAG].steps.size.status,'desfeito');
+});
+
+test('depois de aplicar, o valor do próprio módulo continua reajustável; editar depois bloqueia o desfazer',async()=>{
+  const a=sizedActor('d',{name:'Ancient Red Dragon'});
+  const game=fakeGame([a]);
+  await applySize(game,planSize(game,SRD)[0]);
+  a.system.size='huge'; // você editou depois
+  await assert.rejects(()=>undoSize(game,a),/mudou depois/);
+  assert.equal(a.system.size,'huge');
+});
+
+test('ficha mudou entre o ensaio e a aplicação: recusa; tamanho editado: recusa',async()=>{
+  const a=sizedActor('d',{name:'Ancient Red Dragon'});
+  const game=fakeGame([a]);
+  const [row]=planSize(game,SRD);
+  a.system.size='lg';
+  await assert.rejects(()=>applySize(game,row),/mudou depois do ensaio/);
+});
+
+test('piloto de tamanho: 3 fichas; "todas" só depois do piloto; erro numa ficha não para as outras',async()=>{
+  const actors=['a','b','c','d','e'].map(id=>sizedActor(id,{name:'Cloud Giant'}));
+  const game=fakeGame(actors);
+  let rows=planSize(game,SRD);
+  await assert.rejects(()=>applySizeBatch(game,rows),/piloto/i);
+  const pilot=await applySizeBatch(game,rows,{limit:3});
+  assert.equal(pilot.filter(r=>r.status==='aplicado').length,3);
+  assert.equal(sizePilotDone(game),true);
+  rows=planSize(game,SRD);
+  actors.find(a=>a.system.size==='med').update=async()=>{throw Error('falhou de propósito');};
+  const rest=await applySizeBatch(game,rows);
+  assert.deepEqual(rest.map(r=>r.status).sort(),['aplicado','falhou']);
+});
+
+test('fonte: valida JSON, usa cache do QUEDAÇO - GERADOR e a lista sai em CSV',()=>{
+  assert.throws(()=>validateSizeSources({}),/inválido/);
+  assert.equal(validateSizeSources({results:SRD}).length,SRD.length);
+  assert.equal(cachedSources({settings:{get:()=>SRD}}).length,SRD.length);
+  assert.equal(cachedSources({settings:{get:()=>{throw Error('x');}}}),null);
+  const rows=planSize(fakeGame([sizedActor('d',{name:'Ancient Red Dragon'})]),SRD);
+  assert.equal(sizeRowsToCsv(rows).split('\n').length,2);
+});
+
+import {importedTokenTexture} from '../src/monster-enrich.mjs';
+test('token do monstro importado usa o retrato da ficha; sem retrato, a silhueta',()=>{
+  assert.equal(importedTokenTexture({img:'modules/x/lobo.webp'}).src,'modules/x/lobo.webp');
+  assert.equal(importedTokenTexture({img:'icons/svg/mystery-man.svg'}).src,'icons/svg/mystery-man.svg');
+  assert.equal(importedTokenTexture({}).src,'icons/svg/mystery-man.svg');
+});
