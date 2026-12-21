@@ -4,6 +4,7 @@
 import {shortSentences} from './short-sentences.mjs';
 import {textUnit,encKey,decKey,ENRICH_FLAG,PILOT_SIZE,canWriteField,hashValue,isMonsterActor,tagData,tagOf,indexSources,findSource} from './monster-enrich.mjs';
 import {resolveSources} from './monster-sources.mjs';
+import {artFor,isDefaultImage} from './monster-images.mjs';
 import {adaptToSkyfall} from './skyfall-text.mjs';
 import {runLoot} from './monster-loot.mjs';
 import {suggestRegions} from './monster-regions.mjs';
@@ -97,6 +98,18 @@ const ENGLISH_DAMAGE=/ de dano (acid|bludgeoning|cold|fire|force|lightning|necro
 export const damageWords=text=>String(text).replace(ENGLISH_DAMAGE,(_all,word)=>` pontos de dano &Reference[${word==='force'?'energy':word}]`);
 
 export const STAGES={
+  /** Imagens: dá foto às fichas que estão no ícone padrão, só com arte que já está no servidor (monster-images.mjs). */
+  art:{
+    id:'art',step:'art',label:'Imagens (fichas sem foto)',needsSource:false,
+    desired(actor){
+      const out=[],art=artFor(actor.name,globalThis.game);
+      if(!isDefaultImage(actor.img))return {desired:out,notes:[]};
+      if(!art)return {desired:out,notes:['sem arte no servidor para este monstro: precisa de imagem nova']};
+      out.push({path:'img',to:art.path,label:`retrato${art.aprox?' (criatura parecida)':''}`,isDefault:isDefaultImage});
+      if(isDefaultImage(actor.prototypeToken?.texture?.src))out.push({path:'prototypeToken.texture.src',to:art.path,label:'token',isDefault:isDefaultImage});
+      return {desired:out,notes:[]};
+    }
+  },
   /** Etapa 4 — nomes em português (monstro e habilidades). O nome original fica em flags (item) e em sourceName (ficha). */
   names:{
     id:'names',step:'names',label:'Nomes em português',needsSource:false,onlyConverted:true,glossary:{monsters:MONSTER_NAMES,abilities:ABILITY_NAMES},

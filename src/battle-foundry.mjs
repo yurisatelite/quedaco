@@ -3,6 +3,7 @@
  * Única parte da ferramenta que toca o Foundry. Ler é livre; criar (token, ficha importada, combate) só
  * acontece por clique explícito da Mestra, e nenhum ator existente é alterado ou apagado.
  */
+import { displayImage, isDefaultImage } from './monster-images.mjs';
 import { averageFormula, multiattackCount, buildStats } from './battle-data.mjs';
 
 export const BATTLE_ID = 'quedaco';
@@ -39,7 +40,7 @@ export function heroFrom(actor) {
 export function creatureFrom(actor, source) {
   const s = actor.system, raw = rawFromActor(actor), built = buildStats(raw), prepared = list(s.archetype);
   return {
-    uuid: actor.uuid, name: actor.name, img: actor.img, source, person: Boolean(actor.flags?.quedaco?.npc), nd: Math.max(1, Number(s.level?.value) || 1), hierarchy: raw.hierarchy, type: s.creatureType || 'monstrosity',
+    uuid: actor.uuid, name: actor.name, img: displayImage(actor), source, person: Boolean(actor.flags?.quedaco?.npc), nd: Math.max(1, Number(s.level?.value) || 1), hierarchy: raw.hierarchy, type: s.creatureType || 'monstrosity',
     archetypes: prepared.length ? prepared : list(actor._source?.system?.archetype), ...built
   };
 }
@@ -112,6 +113,14 @@ async function worldActor(uuid) {
     ?? await Folder.create({ name: 'QUEDAÇO - Batalhas', type: 'Actor', flags: { [BATTLE_ID]: { [FOLDER_FLAG]: true } } });
   const data = game.actors.fromCompendium(actor);
   data.folder = folder.id;
+  // criatura do compêndio sem foto entra na mesa já com a arte mapeada (retrato e token)
+  if (isDefaultImage(data.img)) {
+    const art = displayImage(actor);
+    if (!isDefaultImage(art)) {
+      data.img = art;
+      if (isDefaultImage(data.prototypeToken?.texture?.src)) foundry.utils.setProperty(data, 'prototypeToken.texture.src', art);
+    }
+  }
   foundry.utils.setProperty(data, `flags.${BATTLE_ID}.${SOURCE_FLAG}`, uuid);
   return Actor.implementation.create(data);
 }

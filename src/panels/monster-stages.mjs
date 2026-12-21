@@ -5,6 +5,7 @@ import {lootPilotDone} from '../monster-loot.mjs';
 import {PILOT_SIZE} from '../monster-enrich.mjs';
 
 const HELP={
+  art:'Dá retrato e token às fichas que estão no ícone padrão, usando só arte que já está no servidor (too-many-tokens-dnd, skyfall-core). Onde não há a mesma criatura, usa a mais parecida e avisa na lista. O que não tiver arte nenhuma fica na lista para você escolher ou gerar depois. Só troca o ícone padrão; foto sua não é tocada. Tokens já colocados em cenas não mudam.',
   finish:'Troca o tipo de dano que ficou em inglês e o nome do token. Rode por último.',
   story:'Preenche, na ficha de campo da biografia, Comportamento, O que quer, Ganchos e Origem (história curta) com texto próprio por monstro, e as linhas "Comportamento"/"Motivação" do perfil de caçada que estiverem vazias. Só troca os "—" e "Não informado"; o que você escreveu fica. Rode antes a etapa "Ficha de campo". O arquivo de textos só é carregado ao conferir ou aplicar.',
   region:'Mostra uma região sugerida para cada monstro, a partir dos ambientes do SRD e dos lugares do livro. NADA é gravado sozinho: escolha a região no seletor e clique em Aceitar, ficha por ficha. Sem aceitar, a ficha fica como está.',
