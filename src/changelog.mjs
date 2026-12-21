@@ -1,4 +1,8 @@
 export const CHANGELOG = [
+  {version:'0.25.2',date:'2026-12-21',title:'Monstros sem foto na calculadora',notes:[
+    'A calculadora de batalha mostra, para quem está sem foto, uma arte que já está no servidor, e a criatura do compêndio entra na mesa com ela.',
+    'Nova etapa "Imagens (fichas sem foto)" no painel de monstros: grava retrato e token, com ensaio, piloto e desfazer. Só troca o ícone padrão.'
+  ]},
   {version:'0.25.1',date:'2026-12-20',title:'Nomes dos idiomas em português',notes:[
     'A ficha e as anotações mostram Dracônico, Élfico, Abissal e os outros idiomas em português.'
   ]},
