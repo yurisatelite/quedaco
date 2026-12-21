@@ -21,7 +21,8 @@ export function languageRegistry(gameRef=globalThis.game,configRef=globalThis.CO
 export function languageLabel(id,gameRef=globalThis.game,configRef=globalThis.CONFIG){
   const key=normalizeLanguageId(id),entry=configRef?.SKYFALL?.languages?.[key];
   const localized=entry?.label&&gameRef?.i18n?.localize?.(entry.label);
-  if(localized&&localized!==entry.label)return localized;
+  // Rótulo que é chave de tradução (A.B) sem tradução cai no id; rótulo já em texto é usado como está.
+  if(localized&&(localized!==entry.label||!/^[\w-]+(\.[\w-]+)+$/.test(entry.label)))return localized;
   return key===COMMON?'Comum':key.charAt(0).toUpperCase()+key.slice(1);
 }
 

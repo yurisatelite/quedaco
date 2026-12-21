@@ -96,3 +96,10 @@ test('Dialogar marca Interpretar junto; desmarcar Interpretar desmarca Dialogar'
   assert.deepEqual(languageSkillChange(on,'draconic','interpretar',true),{'flags.quedaco.languageSkills.draconic.interpretar':true});
   assert.throws(()=>languageSkillChange(on,'common','dialogar',true),RangeError);
 });
+test('rótulo já em português (sem chave de tradução) é usado como está',()=>{
+  const cfg={SKYFALL:{languages:{draconic:{id:'draconic',label:'Dracônico'},elvish:{id:'elvish',label:'Élfico'}}}};
+  const identity={i18n:{localize:k=>k}};
+  assert.equal(languageLabel('draconic',identity,cfg),'Dracônico');
+  assert.equal(languageLabel('Elvish',identity,cfg),'Élfico');
+  assert.equal(languageLabel('kishi',identity,cfg),'Kishi');
+});
