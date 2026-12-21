@@ -1,4 +1,7 @@
 export const CHANGELOG = [
+  {version:'0.25.1',date:'2026-12-20',title:'Nomes dos idiomas em português',notes:[
+    'A ficha e as anotações mostram Dracônico, Élfico, Abissal e os outros idiomas em português.'
+  ]},
   {version:'0.25.0',date:'2026-12-20',title:'Idiomas na ficha e anotações por personagem',notes:[
     'Cada idioma da ficha tem as marcas Interpretar (ler e entender) e Dialogar (falar e escrever).',
     'Anotações passam a ser de cada personagem. Trocar de personagem em "Escrevendo como" esconde as anotações dos outros.',
