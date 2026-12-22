@@ -31,8 +31,8 @@ function statusPick(quest){
 
 function questCard(lib,quest,gm){
   const progress=quest.tasks.length?`${quest.completed} de ${quest.tasks.length} objetivos`:'Sem objetivos';
-  const summary=quest.description.length>220?`${quest.description.slice(0,217).trimEnd()}…`:quest.description;
-  return `<article class="sy-library-card sy-quest-card" data-search="${e(nameKey([quest.name,quest.description,quest.giver,placeName(lib,quest)].join(' ')))}">${figure(lib,quest)}<div class="sy-library-card-content">${badges(lib,quest,gm)}<h3>${e(quest.name)}</h3>${summary?`<p>${e(summary)}</p>`:''}${taskList(quest,{gm,limit:4})}<small>${e(progress)}${quest.rewards.length?` · ${quest.rewards.length} recompensa(s)`:''}</small><div class="sy-library-share-row">${button('quest-open',quest.id,'Abrir')}${gm?button('quest-edit',quest.id,'Editar'):''}</div></div></article>`;
+  const art=figure(lib,quest)||'<div class="sy-card-figure sy-quest-noart"><i class="fa-solid fa-scroll" aria-hidden="true"></i></div>';
+  return `<article class="sy-library-card sy-quest-card" data-search="${e(nameKey([quest.name,quest.description,quest.giver,placeName(lib,quest)].join(' ')))}">${art}<div class="sy-library-card-content">${badges(lib,quest,gm)}<h3>${e(quest.name)}</h3><p>${e(quest.description)}</p><small>${e(progress)}${quest.rewards.length?` · ${quest.rewards.length} recompensa(s)`:''}</small></div><button type="button" class="sy-quest-open" data-op="lib-quest-open" data-id="${e(quest.id)}" aria-label="Abrir ${e(quest.name)}"></button></article>`;
 }
 
 function questDetail(lib,quest,gm){
@@ -91,7 +91,7 @@ export function renderQuests(lib,readonly=false){
   const gm=!readonly&&lib.quests.gm,all=lib.quests.quests(),state=lib.state;
   if(gm&&state.questEditing!==null&&state.questEditing!==undefined){
     const quest=state.questEditing?all.find(row=>row.id===state.questEditing):{};
-    if(quest)return questEditor(lib,quest,state.questEditing?lib.quests.visibility(state.questEditing):{mode:'all',users:[]});
+    if(quest)return questEditor(lib,quest,state.questEditing?lib.quests.visibility(state.questEditing):{mode:'gm',users:[]});
     state.questEditing=null;
   }
   const opened=state.questOpen?all.find(row=>row.id===state.questOpen):null;

@@ -4,6 +4,8 @@ import { estimate, judge, simulate, explain, PRESSURE, PRESSURE_ORDER, EFFICIENC
 import { buildBaseline, prepareEnemies, assessQuality } from '../battle-data.mjs';
 import { filterPopover, installFilterPopovers, captureFilterFocus, restoreFilterFocus } from '../filter-popover.mjs';
 import { BATTLE_ID, BATTLE_KEY, heroFrom, creatureFrom, loadCreatures, placementPlan, placeEncounter, startCombat } from '../battle-foundry.mjs';
+import { bookMonster, monsterRegions } from '../monster-region.mjs';
+import { REGIONS, PLACES } from '../book-world.mjs';
 
 const e = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n = value => Number(value).toLocaleString('pt-BR');
@@ -11,6 +13,16 @@ const pct = value => `${Math.round(value * 100)}%`;
 const icon = name => `<i class="fa-solid ${name}" aria-hidden="true"></i>`;
 const label = entry => game.i18n.localize(entry?.label ?? entry ?? '');
 const creatureTypes = () => SYSTEM.creatures ?? SYSTEM.creatureTypes ?? {};
+const setting = key => { try { return game.settings.get('quedaco', key) ?? {}; } catch { return {}; } };
+/** Carimba em cada criatura as regiões onde ela aparece (livro, ficha e marcas da Mestra). */
+export function locate(creatures) {
+  const marks = { habitats: setting('monsterHabitats'), spots: setting('monsterPlaces') }, anywhere = new Set(Object.values(setting('monsterAnywhere')));
+  for (const c of creatures) {
+    const book = bookMonster(c.name), entry = { ...book, id: book?.id ?? `custom:${c.uuid}`, monster: c.home ?? {} };
+    c.regions = anywhere.has(entry.id) ? REGIONS.map(r => r.id) : monsterRegions(entry, marks, PLACES);
+  }
+  return creatures;
+}
 const archetypes = () => SYSTEM.archetypes ?? SYSTEM.archetype ?? {};
 const ACTIONS = ['party', 'tokens', 'drop', 'difficulty', 'battle', 'suggest', 'use', 'qty', 'remove', 'clear', 'add', 'swap', 'doswap', 'sheet', 'place', 'fight', 'save', 'load', 'forget', 'more', 'clearfilters', 'simulate'];
 
@@ -22,7 +34,7 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
     actions: Object.fromEntries(ACTIONS.map(key => [key, BattleApp.#dispatch]))
   };
 
-  state = { party: [], rows: [], options: [], difficulty: 'medium', battle: 'any', types: [], roles: [], query: '', minND: 1, maxND: MAX_ND, ready: true, people: false, limit: 40, efficiency: 'standard', swapFor: null, sim: null };
+  state = { party: [], rows: [], options: [], difficulty: 'medium', battle: 'any', types: [], roles: [], query: '', region: '', minND: 1, maxND: MAX_ND, ready: true, people: false, limit: 40, efficiency: 'standard', swapFor: null, sim: null };
   creatures = null;
   baseline = null;
 
@@ -33,13 +45,13 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
   get level() { return partyLevel(this.state.party.map(p => p.level)); }
   get budget() { return this.state.party.length ? encounterBudget(this.level, this.state.party.length, this.state.difficulty) : null; }
   /** Quantos filtros do painel "Filtros" fogem do padrão (padrão: só fichas completas, sem NPCs da campanha). */
-  get activeFilters() { const s = this.state; return s.types.length + s.roles.length + (s.ready ? 0 : 1) + (s.people ? 1 : 0); }
+  get activeFilters() { const s = this.state; return s.types.length + s.roles.length + (s.region ? 1 : 0) + (s.ready ? 0 : 1) + (s.people ? 1 : 0); }
 
   #poolMemo = null;
   get pool() {
-    const s = this.state, key = JSON.stringify([s.types, s.roles, s.minND, s.maxND, s.query, s.ready, s.people]);
+    const s = this.state, key = JSON.stringify([s.types, s.roles, s.region, s.minND, s.maxND, s.query, s.ready, s.people]);
     if (this.#poolMemo?.key === key && this.#poolMemo.from === this.creatures) return this.#poolMemo.value;
-    const value = filterCreatures(this.creatures ?? [], { types: s.types, archetypes: s.roles, minND: s.minND, maxND: s.maxND, query: s.query, onlyReady: s.ready, includePeople: s.people });
+    const value = filterCreatures(this.creatures ?? [], { region: s.region, types: s.types, archetypes: s.roles, minND: s.minND, maxND: s.maxND, query: s.query, onlyReady: s.ready, includePeople: s.people });
     this.#poolMemo = { key, from: this.creatures, value };
     return value;
   }
@@ -73,7 +85,7 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
     if (!this.creatures && !this.loading) {
       // Não segura a abertura da janela: ela aparece na hora e a lista chega quando terminar de ler.
       this.loading = loadCreatures().then(({ creatures, failures }) => {
-        this.creatures = creatures; this.baseline = buildBaseline(creatures);
+        this.creatures = locate(creatures); this.baseline = buildBaseline(creatures);
         if (failures.length) ui.notifications.warn(`${failures.length} fichas não puderam ser lidas e ficaram de fora.`);
       }).catch(error => { console.error(BATTLE_ID, error); ui.notifications.error(error.message); this.creatures = []; this.baseline = buildBaseline([]); })
         .finally(() => { this.loading = null; this.render(); });
@@ -146,6 +158,7 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
     const s = this.state, counts = this.typeCounts;
     const pick = (name, all, entries, current) => `<select name="${name}" aria-label="${all}"><option value="">${all}</option>${entries.map(([k, text]) => `<option value="${e(k)}" ${current === k ? 'selected' : ''}>${e(text)}</option>`).join('')}</select>`;
     return `${filterPopover({ id: 'battle', count: this.activeFilters, body: `
+          <label class="sy-fpop-field">Região${pick('region', 'Todas as regiões', [...REGIONS.map(r => [r.id, `${r.name} (${(this.creatures ?? []).filter(c => c.regions?.includes(r.id)).length})`]), ['none', `Sem região (${(this.creatures ?? []).filter(c => !c.regions?.length).length})`]], s.region)}</label>
           <label class="sy-fpop-field">Tipo de criatura${pick('type', 'Todos os tipos', Object.entries(creatureTypes()).filter(([k]) => counts[k]).map(([k, v]) => [k, `${label(v)} (${counts[k]})`]), s.types[0])}</label>
           <label class="sy-fpop-field">Papel${pick('role', 'Todos os papéis', Object.entries(archetypes()).map(([k, v]) => [k, label(v)]), s.roles[0])}</label>
           <label data-tooltip="Esconde fichas sem vida ou sem nenhum ataque com dano. As sugestões só usam fichas completas."><input type="checkbox" name="ready" ${s.ready ? 'checked' : ''}> Só fichas completas</label>
@@ -262,12 +275,13 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
       s.query = input.value; s.limit = 40;
     } else if (input.name === 'minND' || input.name === 'maxND') s[input.name] = bounded(MAX_ND);
     else if (input.name === 'type') { s.types = input.value ? [input.value] : []; s.limit = 40; }
+    else if (input.name === 'region') { s.region = input.value; s.limit = 40; }
     else if (input.name === 'role') { s.roles = input.value ? [input.value] : []; s.limit = 40; }
     else if (input.name === 'ready') s.ready = input.checked;
     else if (input.name === 'people') { s.people = input.checked; s.limit = 40; }
     else if (input.name === 'efficiency') { s.efficiency = EFFICIENCY[input.value] ? input.value : 'standard'; s.options = []; s.sim = null; }
     else return;
-    this.#refresh(['query', 'minND', 'maxND', 'type', 'role', 'ready', 'people'].includes(input.name) ? 'list' : 'all');
+    this.#refresh(['query', 'minND', 'maxND', 'type', 'role', 'region', 'ready', 'people'].includes(input.name) ? 'list' : 'all');
   }
 
   /** Personagem vai para o grupo, criatura vai para o combate, pasta entra inteira. */
@@ -326,7 +340,7 @@ export class BattleApp extends foundry.applications.api.ApplicationV2 {
       case 'difficulty': s.difficulty = id; s.options = []; break;
       case 'battle': s.battle = id; s.options = []; break;
       case 'more': s.limit += 40; break;
-      case 'clearfilters': Object.assign(s, { types: [], roles: [], query: '', minND: 1, maxND: MAX_ND, ready: true, people: false, limit: 40 }); break;
+      case 'clearfilters': Object.assign(s, { types: [], roles: [], region: '', query: '', minND: 1, maxND: MAX_ND, ready: true, people: false, limit: 40 }); break;
       case 'suggest':
         s.options = this.suggest();
         if (s.options.length) s.rows = copy(s.options[0]);

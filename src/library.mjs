@@ -1,4 +1,6 @@
 import {openRelationsBoard} from './relations.mjs';
+import {newBrowseState,renderBrowse,renderResults,pageOf,pager} from './panels/browse.mjs';
+import {monsterRegions} from './monster-region.mjs';
 import {createWorldCatalogService} from './world-catalog.mjs';
 import {filterPopover} from './filter-popover.mjs';
 import {registerShowImport,showImport} from './show-import.mjs';
@@ -92,7 +94,7 @@ export const CAMPAIGN_FOCUS_KEY='campaignFocus';
 export const STORED_TOOLS_KEY='showStoredTools';
 export const ITEM_DETAILS_KEY='itemDetails';
 /** Abas guardadas: saem da barra até a Mestra clicar no ⋯ (ver `navAreaEntries`). */
-export const STORED_AREAS=Object.freeze(['imbue']);
+export const STORED_AREAS=Object.freeze(['imbue','map']);
 export function navAreaEntries(entries,{isGM=false,showStored=false}={}){return isGM&&!showStored?entries.filter(([id])=>!STORED_AREAS.includes(id)):entries;}
 export const DEFAULT_GENERATOR_MACRO='Skyfall — Criador de Conteúdo';
 export const emptyShare=()=>({areas:[],map:[],monsters:[],items:[],npcs:[],guilds:[]});
@@ -288,7 +290,7 @@ export class CampaignLibrary {
   npcFolderPlan(){return planNpcFolderOrganization({actors:Array.from(this.game.actors??[]),folders:Array.from(this.game.folders??[]),regions:this.catalogRegions,places:this.catalogPlaces});}
   async applyNpcFolderOrganization(){this.assertGM();const folders=Array.from(this.game.folders??[]),plan=this.npcFolderPlan();if(!plan.rows.length)return plan;const FolderCls=globalThis.Folder;const created=[];const makeFolder=async data=>{const existing=folders.find(folder=>folder.type==='Actor'&&String(folder.name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()===String(data.name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()&&(folder.folder?.id??folder.parent?.id??null)===(data.folder??null));if(existing)return existing;const row=FolderCls?await FolderCls.create(data):null;if(row){folders.push(row);created.push(row);}return row;};for(const row of plan.rows){let parent=null;for(const name of row.target){const folder=await makeFolder({name,type:'Actor',folder:parent?.id??null});if(!folder)throw Error('O Foundry não disponibilizou a criação de pastas.');parent=folder;}const actor=this.game.actors?.get?.(row.actorId)??Array.from(this.game.actors??[]).find(item=>item.id===row.actorId);if(actor&&parent?.id)await actor.update({folder:parent.id});}return {...plan,created:created.length};}
 
-  constructor(game,catalog){this.game=game;this.catalog=catalog;this.images=new ImageResolver(game,MODULE_ID,ASSET_ROOT_KEY);this.quests=new QuestLog(game);this.actors=[];this.failures=[];this.loaded=false;this.state={mapView:'regions',region:null,place:null,map:{scale:1,tx:0,ty:0,focus:null,layer:'auto',movingPins:false},npcRole:'all',npcLink:'all',npcPlaceFilter:'all',npcLevelMin:0,npcLevelMax:12,npcDragonOnly:false,npcVendorOnly:false,npcAudit:false,npcAuditFilter:'all',npcMilitarOnly:false,npcActor:null,npcSaved:null,npcEditRole:null,npcEditRegion:null,npcEditPlace:null,monsterFacets:{},monsterCardSize:170,itemCardSize:250,guildCardSize:230,npcCardSize:250,npcPlayerRegion:null,npcLegacyFilter:'all',npcHeritageFilter:'all',npcGuildFilter:'all',localNpcRole:'all',localNpcLegacy:'all',guildFacets:{},guildTab:'ativas',questStatus:'all',questOpen:null,questEditing:null,regionTakeover:false,regionScene:null,regionTab:'rumores',regionRumorRoll:null,regionRumorEdit:null,regionNpcRoleFilter:'all',cart:{actorId:'',lines:[]},sellActorId:''};this.modBuilder={baseId:'',materialId:'',sigils:[],tab:'prefixo'};this.forgeBuilder={smithId:'',baseUuid:'',materialId:'',sigils:[],tab:'prefixo'};}
+  constructor(game,catalog){this.game=game;this.catalog=catalog;this.images=new ImageResolver(game,MODULE_ID,ASSET_ROOT_KEY);this.quests=new QuestLog(game);this.actors=[];this.failures=[];this.loaded=false;this.state={mapView:'regions',region:null,place:null,map:{scale:1,tx:0,ty:0,focus:null,layer:'auto',movingPins:false},npcRole:'all',npcLink:'all',npcPlaceFilter:'all',npcLevelMin:0,npcLevelMax:12,npcDragonOnly:false,npcVendorOnly:false,npcAudit:false,npcAuditFilter:'all',npcMilitarOnly:false,npcActor:null,npcSaved:null,npcEditRole:null,npcEditRegion:null,npcEditPlace:null,monsterFacets:{},browse:{monsters:newBrowseState(),items:newBrowseState('group')},npcQuery:'',npcPage:0,monsterCardSize:170,itemCardSize:250,guildCardSize:230,npcCardSize:250,npcPlayerRegion:null,npcLegacyFilter:'all',npcHeritageFilter:'all',npcGuildFilter:'all',localNpcRole:'all',localNpcLegacy:'all',guildFacets:{},guildTab:'ativas',questStatus:'all',questOpen:null,questEditing:null,regionTakeover:false,regionScene:null,regionTab:'rumores',regionRumorRoll:null,regionRumorEdit:null,regionNpcRoleFilter:'all',cart:{actorId:'',lines:[]},sellActorId:''};this.modBuilder={baseId:'',materialId:'',sigils:[],tab:'prefixo'};this.forgeBuilder={smithId:'',baseUuid:'',materialId:'',sigils:[],tab:'prefixo'};}
   image(kind,id,documentImg='',fallback='icons/svg/mystery-man.svg'){return this.images.resolve(kind,id,documentImg,fallback);}
   async reindexImages(){
     this.assertGM();
@@ -712,7 +714,6 @@ export class CampaignLibrary {
     if(op==='lib-campaign-focus'){const current=this.campaignFocus;await this.game.settings.set(MODULE_ID,CAMPAIGN_FOCUS_KEY,{...current,enabled:id!=='off'});this.state.region=null;this.state.place=null;}
     if(op==='lib-images-reindex')await this.reindexImages();
     if(op==='lib-stored-toggle'){this.assertGM();await this.game.settings.set(MODULE_ID,STORED_TOOLS_KEY,!this.showStoredTools);}
-    if(op==='lib-items-details'){this.assertGM();await this.game.settings.set(MODULE_ID,ITEM_DETAILS_KEY,!this.itemDetails);}
     if(op==='lib-map'){this.state.mapView=id;this.state.region=null;this.state.place=null;this.state.regionTakeover=false;if(id==='regions')this.state.map={scale:1,tx:0,ty:0,focus:null};}
     if(op==='lib-region'){if(!this.catalogRegions.some(i=>i.id===id)||(!this.game.user?.isGM&&!this.shared.map.includes(id)))return;this.state.mapView='regions';this.state.region=id;this.state.place=null;}
     if(op==='lib-map-focus'){
@@ -761,6 +762,15 @@ export class CampaignLibrary {
     if(op==='lib-npc-roll-levels')await this.runGuardedBatch('levels',{min:data.min,max:data.max,force:id==='force'});
     if(op==='lib-npc-autotag')await this.runGuardedBatch('autotag');
     if(op==='lib-npc-folders')await this.runGuardedBatch('folders');
+    if(op.startsWith('lib-browse-')){
+      const [key,first,second]=String(id).split('|'),view=this.state.browse[key];if(!view)return;
+      if(op==='lib-browse-open'){const row=String(id).slice(key.length+1);view.open=view.open===row?'':row;}
+      if(op==='lib-browse-page'){view.page=Number(first)||0;view.open='';}
+      if(op==='lib-browse-sort'){view.dir=view.sort===first?-view.dir:1;view.sort=first;view.page=0;}
+      if(op==='lib-browse-chip'){view.filters={[first]:second??''};view.page=0;view.open='';}
+      if(op==='lib-browse-clear'){view.query='';view.filters={};view.page=0;view.open='';}
+    }
+    if(op==='lib-npc-page'){this.state.npcPage=Number(String(id).split('|')[1])||0;}
     if(op==='lib-npc-relations')openRelationsBoard(this.game);
     if(op==='lib-npc-links-clean')await this.runGuardedBatch('links');
     if(op==='lib-npc-complete')await this.runGuardedBatch('complete',{pilot:id!=='all'});
@@ -1246,10 +1256,6 @@ export class CampaignLibrary {
     return `<div class="sy-stored-tools" role="group" aria-label="Ferramentas guardadas"><span>Guardado</span>${button('images-reindex','','Reindexar imagens')}${foco}</div>`;
   }
   /** Liga/desliga que abre todos os cartões de item de uma vez. */
-  itemDetailsSwitch(){
-    const on=this.itemDetails;
-    return `<button class="sy-switch ${on?'is-on':''}" data-op="lib-items-details" role="switch" aria-checked="${on}" title="Mostrar ou esconder os detalhes de todos os itens"><span class="sy-switch-track" aria-hidden="true"><i></i></span>Detalhes dos itens</button>`;
-  }
   render(area,readonly=false){
     if(!readonly)this.assertGM();
     if(area==='home'&&!readonly)return renderInicio(this);
@@ -1537,7 +1543,14 @@ export class CampaignLibrary {
     // o editor entra logo depois do cartão que está sendo editado, ocupando a linha inteira:
     // jogado no fim da página o mestre tinha que rolar por centenas de NPCs pra achá-lo.
     const editorHtml=this.renderNpcEditor(this.actorById(this.state.npcActor));
-    const cards=visible.map(actor=>`${this.npcCard(actor,{readonly})}${this.state.npcActor===actor.id?editorHtml:''}`).join('');
+    const query=nameKey(this.state.npcQuery);
+    const found=query?visible.filter(actor=>{
+      const flag=flagFor(actor),{legacy,heritage,melancolia}=this.npcLegacy(actor),place=this.catalogPlaces.find(item=>item.id===flag.placeId),region=this.catalogRegions.find(item=>item.id===(flag.regionId||place?.regionId));
+      return nameKey([actor.name,NPC_ROLES[flag.role],place?.name??region?.name,legacy,melancolia||heritage,flag.guild].filter(Boolean).join(' ')).includes(query);
+    }):visible;
+    const view={page:this.state.npcPage},{from,to}=pageOf(found.length,view);
+    const shown=found.slice(from,to);
+    const cards=shown.map(actor=>`${this.npcCard(actor,{readonly})}${this.state.npcActor===actor.id?editorHtml:''}`).join('');
     const tagFilterBtn=(op,on,icon,color,label)=>`<button data-op="${op}" aria-current="${on?'page':'false'}">${tagChip(icon,color,label)}</button>`;
     // T27 (revisão de design, 23/09/2026): o papel é um filtro rápido tipo aba — mora no
     // topo do painel (mesmo slot que Guildas/Monstros/Itens já usam pra abas), separado
@@ -1548,11 +1561,11 @@ export class CampaignLibrary {
     const more=filterPopover({id:'npcs',count:moreCount,body:`<div class="sy-npc-more"><label>Vínculo<select name="npcLinkFilter"><option value="all">Todos</option>${Object.entries(NPC_LINK_TYPES).map(([id,label])=>`<option value="${id}" ${this.state.npcLink===id?'selected':''}>${label}</option>`).join('')}</select></label><label>Legado<select name="npcLegacyFilter"><option value="all">Todos os legados</option>${this.campaignLegacies().map(name=>`<option value="${e(name)}" ${legacyFilter===name?'selected':''}>${e(name)}</option>`).join('')}</select></label><label>Herança<select name="npcHeritageFilter"><option value="all">Todas</option>${(legacyFilter==='all'?[...new Set(Object.values(HERITAGES).flat())]:heritagesOf(legacyFilter)).map(name=>`<option value="${e(name)}" ${heritageFilter===name?'selected':''}>${e(name)}</option>`).join('')}</select></label><label>Guilda<select name="npcGuildFilter"><option value="all">Todas</option><option value="none" ${guildFilter==='none'?'selected':''}>Sem guilda</option>${guildOptions}</select></label><span class="sy-npc-level-range"><label>Nível de<input type="number" name="npcLevelMin" min="0" max="12" value="${e(this.state.npcLevelMin)}"></label><label>até<input type="number" name="npcLevelMax" min="0" max="12" value="${e(this.state.npcLevelMax)}"></label></span></div>`});
     const filters=`<div class="sy-npc-filters"><label class="sy-npc-place" title="Local"><select aria-label="Local" name="npcPlaceFilter"><option value="all">Todos os locais</option>${sortByName(this.catalogPlaces.filter(place=>availablePlaceIds.has(place.id))).map(place=>`<option value="${e(place.id)}" ${placeFilter===place.id?'selected':''}>${e(place.name)}</option>`).join('')}</select></label>${more}<details class="sy-npc-bulk-menu"><summary><i class="fa-solid fa-ellipsis" aria-hidden="true"></i> Ações em lote</summary><div class="sy-npc-bulk-menu-body">${button('npc-audit','','Auditar NPCs (só leitura)')}${button('npc-folders','','Organizar em pastas')}${button('npc-links-clean','','Limpar vínculos órfãos')}${button('npc-undo','','Desfazer um lote (arquivo)')}<button data-op="lib-npc-roll-levels">Sortear níveis ausentes</button>${button('npc-roll-levels','force','Sortear todos')}${button('npc-autotag','','Taguear tudo (papel/região/local)')}<label>Gerar avulsos<input type="number" name="npcGenCount" min="1" max="20" value="5"></label><button data-op="lib-generate-npc-bulk">Gerar NPCs</button></div></details></div>`;
     // se o NPC em edição caiu fora do filtro atual, o editor ainda aparece no fim pra não sumir
-    const editorSolto=editorHtml&&!visible.some(actor=>actor.id===this.state.npcActor)?editorHtml:'';
-    const header=this.panelHeader({tabs:roleTabs,search:this.searchControl('Buscar NPC por nome, papel ou local'),filters:filters+this.sizeControl('npc')+button('npc-relations','','Relações')});
+    const editorSolto=editorHtml&&!shown.some(actor=>actor.id===this.state.npcActor)?editorHtml:'';
+    const header=this.panelHeader({tabs:roleTabs,search:`<label class="sy-panel-search-input"><span class="sy-visually-hidden">Buscar NPC</span><input name="npcQuery" type="search" autocomplete="off" value="${e(this.state.npcQuery)}" placeholder="Buscar NPC por nome, papel ou local"></label>`,filters:filters+this.sizeControl('npc')+button('npc-relations','','Relações')});
     const vendorSummaryHtml=this.state.npcVendorOnly?vendorPanel.vendorSummary(this,vendorDistribution(all.map(actor=>({shop:vendorShop(actor),placeId:actorPlace(actor)})).filter(row=>row.shop).map(row=>({placeId:row.placeId,open:row.shop.public})),{regions:this.campaignRegions(),places:this.campaignPlaces()}),placeFilter):'';
     const auditHtml=this.state.npcAudit?npcAuditPanel.renderNpcAudit(this.npcAuditReport(),{filter:this.state.npcAuditFilter}):'';
-    return `${header}${auditHtml}${vendorSummaryHtml}<div class="sy-library-grid sy-npc-grid" ${this.gridStyle('npc')}>${cards||'<p class="sy-library-deferred">Nenhum NPC encontrado nesta seção.</p>'}</div>${editorSolto}`;
+    return `${header}${auditHtml}${vendorSummaryHtml}<div data-npc-results><p class="sy-browse-count" role="status">${found.length} entradas</p><div class="sy-library-grid sy-npc-grid" ${this.gridStyle('npc')}>${cards||'<p class="sy-library-deferred">Nenhum NPC encontrado nesta seção.</p>'}</div>${pager('npc',found.length,view,undefined,'lib-npc-page')}</div>${editorSolto}`;
   }
   guildFacets(guild){
     const ap=guild.flags?.[MODULE_ID]?.appendix??guild.flags?.quedaco?.appendix??{};
@@ -2067,6 +2080,36 @@ export class CampaignLibrary {
     const where=location.habitat||[place?.name,region?.name,beyond?.name].filter(Boolean).join(' · ');
     return `<p class="sy-monster-habitat"><b>Habitat:</b> ${e(where||'Sem região definida')}</p>`;
   }
+  monsterBrowse(){
+    const audit=[...monsterAudit(this.actors,this.failures,this.loaded),...this.customMonsterAudit()];
+    const regionName=id=>this.catalogRegions.find(region=>region.id===id)?.name||'';
+    const options=list=>[...new Set(list.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(value=>[value,value]);
+    const marks={habitats:this.monsterHabitats,spots:this.monsterPlaces},anywhere=this.monsterAnywhere,places=this.catalogPlaces;
+    const rows=audit.map(entry=>{
+      const regions=anywhere.has(entry.id)?this.catalogRegions.map(region=>region.id):monsterRegions(entry,marks,places);
+      const location=monsterLocation(entry),uuid=entry.matches[0]?.uuid,tier=monsterTier(entry),roles=monsterRoles(entry);
+      const habitat=location.habitat||regions.slice(0,2).map(regionName).filter(Boolean).join(', ')||BEYOND.find(item=>item.id===location.beyondId)?.name||'';
+      const image=this.image('monster',entry.name,entry.matches[0]?.img,'icons/svg/mystery-man.svg');
+      return {id:entry.id,name:entry.name,entry,image,search:`${entry.name} ${entry.creatureType} ${entry.role} ${habitat}`,
+        sort:{name:entry.name,nd:Number(entry.nd)||0,type:entry.creatureType},
+        facets:{nd:Number(entry.nd)||0,tipo:entry.creatureType,porte:tier,papel:roles,desloc:Array.from(entry.movement??[]),regiao:regions.length?regions:'none',origem:entry.custom?'custom':'book'},
+        drag:uuid?`data-drag-actor="${e(uuid)}" title="Arraste para a cena para colocar o token"`:'',
+        cells:[`<b class="sy-brow-nd">${e(entry.nd)}</b>`,`${thumb(image)}<strong>${e(entry.name)}</strong>`,e(entry.creatureType),e(tier),e(habitat||'—')]};
+    });
+    const nds=[...new Set(rows.map(row=>row.facets.nd))].sort((a,b)=>a-b).map(nd=>[nd,`ND ${nd}`]);
+    return {key:'monsters',rows,placeholder:'Buscar monstro por nome, tipo ou lugar',grid:'48px minmax(180px,2fr) 1fr 1fr 1.2fr',
+      columns:[{label:'ND',sort:'nd'},{label:'Nome',sort:'name'},{label:'Tipo',sort:'type'},{label:'Hierarquia'},{label:'Habitat'}],
+      selects:[
+        {facet:'ndMin',label:'ND mínimo',options:nds},{facet:'ndMax',label:'ND máximo',options:nds},
+        {facet:'tipo',label:'Tipo',options:options(rows.map(row=>row.facets.tipo))},
+        {facet:'porte',label:'Hierarquia',options:options(rows.map(row=>row.facets.porte))},
+        {facet:'papel',label:'Papel',options:options(rows.flatMap(row=>row.facets.papel))},
+        {facet:'desloc',label:'Deslocamento',options:Object.entries(MOVEMENT_LABEL)},
+        {facet:'regiao',label:'Região',options:[...this.catalogRegions.map(region=>[region.id,region.name]),['none','Sem região']]},
+        {facet:'origem',label:'Origem',options:[['book','Livro'],['custom','Adaptados']]}
+      ],
+      detail:({entry,image})=>`${cardFigure(image.src,entry.name,'full',image.fallbacks)}<div>${originBadge(entry)}${entry.status==='found'?'':`<span class="sy-library-status">${entry.status==='missing'?'Ficha pendente':'A conferir'}</span>`}${entry.custom?'':`<p>${e(entry.summary)}</p>`}${chips([monsterTier(entry),...monsterRoles(entry),page(entry)])}${this.monsterHabitatLine(entry)}${this.links(entry.matches)}${entry.candidates.length?'<p class="sy-note">Há documento com esse nome, mas de outro tipo de ficha. Não contado como ameaça.</p>':''}${this.monsterLocalityBlock(entry)}</div>`};
+  }
   renderMonsters(readonly=false){
     const gridStyle=this.gridStyle('monster');
     const monsterCatalog=this.monsterCatalog();
@@ -2074,25 +2117,8 @@ export class CampaignLibrary {
       const shared=this.shared.monsters,list=monsterCatalog.filter(m=>shared.includes(m.id));
       return `${this.filters([],'Buscar ameaça liberada')}${this.monsterSizeControl()}<div class="sy-library-grid sy-monster-grid" ${gridStyle}>${list.map(entry=>`<details class="sy-library-card" data-search="${e(nameKey(`${entry.name} ${entry.creatureType} ${entry.role} ${entry.summary}`))}" data-category="${e(monsterCategory(entry))}"><summary><div class="sy-card-heading"><span><small>ND ${entry.nd} · ${e(entry.creatureType)}</small><strong>${e(entry.name)}</strong>${originBadge(entry)}${this.monsterLocationChip(entry)}</span><span class="sy-library-question" aria-hidden="true">?</span></div></summary><div class="sy-library-body"><p>${e(entry.summary)}</p>${this.monsterHabitatLine(entry)}${chips([monsterTier(entry),...monsterRoles(entry),monsterNdBand(entry.nd),page(entry)])}</div></details>`).join('')||'<p class="sy-library-deferred">O mestre ainda não liberou nenhuma ameaça.</p>'}</div>`;
     }
-    // Uma lista alfabética só: antes os do livro vinham todos primeiro e os convertidos
-    // depois, então procurar "Serpe" dependia de saber de onde a criatura veio.
-    const report=this.report();
-    const audit=[...monsterAudit(this.actors,this.failures,this.loaded),...this.customMonsterAudit()]
-      .sort((a,b)=>String(a.name??'').localeCompare(String(b.name??''),'pt-BR'));
-    const types=[...new Set(monsterCatalog.map(m=>m.creatureType))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-    const roles=[...new Set(monsterCatalog.flatMap(monsterRoles))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-    const tiers=[...new Set(monsterCatalog.map(monsterTier))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-    const filterGroups=[
-      {facet:'tipo',label:'Tipo de criatura',items:types.map(t=>[t,t])},
-      {facet:'papel',label:'Papel',items:roles.map(r=>[r,r])},
-      {facet:'porte',label:'Hierarquia',items:tiers.map(t=>[t,t])},
-      {facet:'desloc',label:'Deslocamento',items:Object.entries(MOVEMENT_LABEL).map(([k,v])=>[k,v])},
-      {facet:'nd',label:'Nível de Desafio',items:['ND 1–4','ND 5–8','ND 9–12','ND 13+'].map(b=>[b,b])},
-      {facet:'conf',label:'Conferência na mesa',items:[['missing','Ficha pendente'],['found','Encontrado'],['unverified','A conferir']]},
-      {facet:'regiao',label:'Região',items:[...this.catalogRegions.map(region=>[region.id,region.name]),['none','Sem região']]},
-      {facet:'alem',label:'Além de Opath',items:BEYOND.filter(place=>!place.parentId).map(place=>[place.id,place.name])}
-    ];
-    return `<details class="sy-tools-menu"><summary><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> Ferramentas</summary><div class="sy-library-toolbar">${button('refresh','','Conferir Foundry novamente')}${button('report','','Exportar conferência')}${button('export-tokens','monsters','Exportar fichas para casar tokens')}${this.renderEnrich()}${!showImport()?'':`<details class="sy-library-guide"><summary>Importar criatura de D&amp;D 5e (uma ou em lote)</summary><p class="sy-note">Cole <strong>um objeto</strong> <code>{ ... }</code>, <strong>uma lista inteira</strong> <code>[ { ... }, { ... } ]</code> (do 5e.tools / Open5e / repositórios de bestiário) ou o texto do bloco de status. O QUEDAÇO cria fichas <code>npc</code> do Skyfall na escala de ND (máx. 12 ≈ CR 20): atributos e deslocamento convertidos; PV, RD e ataques estimados e anotados na biografia. Em lote: vai para a pasta "Monstros convertidos (D&amp;D 5e)", pula nomes que já existem, cria em blocos. Monstros criados aqui já aparecem nesta lista abaixo (ao lado dos do livro) e podem ser tagueados por região/local como qualquer outro. Pra uma criatura sua (não é conversão de D&amp;D), inclua <code>"source": "homebrew"</code> no objeto colado — ela aparece como "Monstro personalizado da mesa" em vez de "Convertido de D&amp;D 5e".</p><textarea name="monsterImport" rows="6" placeholder='{ "name": "..." }  ·  [ { ... }, { ... } ]  ·  ou o texto do statblock'></textarea><div class="sy-library-tabs">${button('monster-import','','Converter e criar')}</div></details>`}</div></details>${this.failures.length?`<p class="sy-alert">${this.failures.length} compêndio(s) não puderam ser consultados; ausências ainda não confirmadas.</p>`:''}${this.monsterFilters(filterGroups)}<div class="sy-library-grid sy-monster-grid" ${gridStyle}>${audit.map(entry=>{const uuid=entry.matches[0]?.uuid,drag=uuid?` draggable="true" data-drag-actor="${e(uuid)}" title="Arraste para a cena para colocar o token"`:'';return `<details class="sy-library-card"${drag} data-search="${e(nameKey(`${entry.name} ${entry.creatureType} ${entry.role} ND ${entry.nd} ${entry.summary}`))}" data-category="${e(monsterCategory(entry))}"><summary>${(()=>{const image=this.image('monster',entry.name,entry.matches[0]?.img,'icons/svg/mystery-man.svg');return cardFigure(image.src,entry.name,'full',image.fallbacks);})()}<div class="sy-card-heading"><span><small>ND ${entry.nd} · ${e(entry.creatureType)}</small><strong>${e(entry.name)}</strong></span>${entry.status==='found'?'':`<span class="sy-library-status" title="Aguardando revisão">${entry.status==='missing'?'Ficha pendente':'A conferir'}</span>`}</div></summary><div class="sy-library-body">${originBadge(entry)}${entry.custom?'':`<p>${e(entry.summary)}</p>`}${chips([monsterTier(entry),...monsterRoles(entry),page(entry)])}${this.monsterHabitatLine(entry)}${this.links(entry.matches)}${entry.candidates.length?'<p class="sy-note">Há documento com esse nome, mas de outro tipo de ficha. Não contado como ameaça.</p>':''}${this.monsterLocalityBlock(entry)}</div></details>`;}).join('')}</div>`;
+    const tools=this.showStoredTools?`<details class="sy-tools-menu"><summary><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i> Ferramentas</summary><div class="sy-library-toolbar">${button('refresh','','Conferir Foundry novamente')}${button('report','','Exportar conferência')}${button('export-tokens','monsters','Exportar fichas para casar tokens')}${this.renderEnrich()}${!showImport()?'':`<details class="sy-library-guide"><summary>Importar criatura de D&amp;D 5e (uma ou em lote)</summary><p class="sy-note">Cole <strong>um objeto</strong> <code>{ ... }</code>, <strong>uma lista inteira</strong> <code>[ { ... }, { ... } ]</code> (do 5e.tools / Open5e / repositórios de bestiário) ou o texto do bloco de status. O QUEDAÇO cria fichas <code>npc</code> do Skyfall na escala de ND (máx. 12 ≈ CR 20): atributos e deslocamento convertidos; PV, RD e ataques estimados e anotados na biografia. Em lote: vai para a pasta "Monstros convertidos (D&amp;D 5e)", pula nomes que já existem, cria em blocos. Monstros criados aqui já aparecem nesta lista abaixo (ao lado dos do livro) e podem ser tagueados por região/local como qualquer outro. Pra uma criatura sua (não é conversão de D&amp;D), inclua <code>"source": "homebrew"</code> no objeto colado — ela aparece como "Monstro personalizado da mesa" em vez de "Convertido de D&amp;D 5e".</p><textarea name="monsterImport" rows="6" placeholder='{ "name": "..." }  ·  [ { ... }, { ... } ]  ·  ou o texto do statblock'></textarea><div class="sy-library-tabs">${button('monster-import','','Converter e criar')}</div></details>`}</div></details>`:'';
+    return `${tools}${this.failures.length?`<p class="sy-alert">${this.failures.length} compêndio(s) não puderam ser consultados; ausências ainda não confirmadas.</p>`:''}${renderBrowse(this.monsterBrowse(),this.state.browse.monsters)}`;
   }
   monsterLocalityBlock(entry){
     const habitatRegions=this.monsterHabitats[entry.id]||[],habitatPlaces=this.monsterPlaces[entry.id]||[],anywhere=this.monsterAnywhere.has(entry.id);
@@ -2115,14 +2141,40 @@ export class CampaignLibrary {
     const preco=entry.price!=null?`<span class="sy-item-price">${e(currency(entry.price))}</span>`:'';
     return `<details class="sy-library-card sy-item-card" style="--sy-item:${e(style.color)}"${drag}${!readonly&&this.itemDetails?' open':''} data-search="${e(nameKey(`${entry.name} ${itemGroup(entry).label} ${itemGroup(entry).hint} ${itemKindLabel(entry)} ${entry.equipment??''} ${entry.summary} ${(entry.aliases??[]).join(' ')}`))}" data-category="${e(itemGroup(entry).id)}"><summary><div class="sy-card-heading">${thumb(this.image('item',entry.name,matches[0]?.img,itemFallback(entry)))}<span><small><i class="fa-solid ${e(style.icon)}" aria-hidden="true"></i> ${e(itemKindLabel(entry))}${entry.equipment?` · ${e(entry.equipment)}`:''}</small><strong title="${e(entry.name)}">${e(entry.name)}</strong></span>${preco}<span class="sy-library-question" title="Abrir consulta" aria-hidden="true">?</span></div></summary><div class="sy-library-body">${selos}${grade}<p>${e(entry.summary)}</p>${entry.imbued?`<p><b>Imbuído:</b> ${e(entry.imbued)}</p>`:''}${entry.note?`<p class="sy-alert">${e(entry.note)}</p>`:''}<small>${page(entry)}</small>${entry.referenceOnly?'<p class="sy-note">Entrada de referência; não é uma compra automática.</p>':''}${readonly?'':this.links(matches)}</div></details>`;
   }
+  itemBrowse(){
+    const books=sortByItemGroup(BOOK_ITEMS.filter(i=>i.name!=='Ataque desarmado'));
+    const documents=this.catalog?.items??[];
+    const rows=books.map((entry,index)=>{
+      const style=itemCategoryStyle(entry.category),matches=findMatches(entry,documents,typesFor(entry));
+      const uuid=matches.find(match=>String(match.uuid).startsWith('Compendium.'))?.uuid;
+      const kind=`${itemKindLabel(entry)}${entry.equipment?` · ${entry.equipment}`:''}`;
+      const props=itemProperties(entry).slice(0,3).map(row=>`${row.label}: ${row.value}`).join(' · ');
+      return {id:entry.id,name:entry.name,entry,matches,color:style.color,
+        search:`${entry.name} ${itemGroup(entry).label} ${itemGroup(entry).hint} ${itemKindLabel(entry)} ${entry.equipment??''} ${entry.summary} ${(entry.aliases??[]).join(' ')}`,
+        sort:{group:index,name:entry.name,kind,price:entry.price??undefined},
+        facets:{grupo:itemGroup(entry).id,tipo:itemKindLabel(entry)},
+        drag:uuid?`data-drag-item="${e(uuid)}" title="Arraste para uma ficha ou diálogo"`:'',
+        cells:[`${thumb(this.image('item',entry.name,matches[0]?.img,itemFallback(entry)))}<strong>${e(entry.name)}</strong>`,e(kind),`<small>${e(props||'—')}</small>`,`<b class="sy-item-price">${entry.price!=null?e(currency(entry.price)):'—'}</b>`]};
+    });
+    const chips=itemGroupOptions(books);
+    return {key:'items',rows,placeholder:'Buscar item por nome ou descrição',grid:'minmax(180px,2fr) 1.2fr 2fr 90px',
+      columns:[{label:'Nome',sort:'name'},{label:'Tipo',sort:'kind'},{label:'Propriedades'},{label:'Preço',sort:'price'}],
+      chips:{facet:'grupo',options:chips},
+      selects:[{facet:'tipo',label:'Tipo',options:[...new Set(rows.map(row=>row.facets.tipo))].map(value=>[value,value])}],
+      detail:({entry,matches})=>{
+        const descriptors=itemDescriptors(entry),props=itemProperties(entry);
+        return `<div>${descriptors.length?`<div class="sy-item-descriptors">${descriptors.map(item=>`<span class="sy-item-descriptor ${item.tone}">${e(item.label)}</span>`).join('')}</div>`:''}${props.length?`<dl class="sy-item-props">${props.map(row=>`<div><dt>${e(row.label)}</dt><dd>${e(row.value)}</dd></div>`).join('')}</dl>`:''}<p>${e(entry.summary)}</p>${entry.imbued?`<p><b>Imbuído:</b> ${e(entry.imbued)}</p>`:''}${entry.note?`<p class="sy-alert">${e(entry.note)}</p>`:''}<small>${page(entry)}</small>${entry.referenceOnly?'<p class="sy-note">Entrada de referência; não é uma compra automática.</p>':''}${this.links(matches)}</div>`;
+      }};
+  }
+  browseConfig(key){return key==='items'?this.itemBrowse():this.monsterBrowse();}
+  browseResults(key){return renderResults(this.browseConfig(key),this.state.browse[key]);}
   renderItems(readonly=false){
     if(readonly){
       const shared=this.shared.items,list=sortByItemGroup(BOOK_ITEMS.filter(i=>i.name!=='Ataque desarmado'&&shared.includes(i.id)));
       return `${this.filters(itemGroupOptions(list),'Buscar item liberado',null,this.sizeControl('item'))}<div class="sy-library-grid sy-item-grid" ${this.gridStyle('item')}>${list.map(entry=>this.itemCard(entry,true)).join('')||'<p class="sy-library-deferred">O mestre ainda não liberou nenhum item.</p>'}</div>`;
     }
-    const visibleItems=sortByItemGroup(BOOK_ITEMS.filter(i=>i.name!=='Ataque desarmado'));
     const importer=!showImport()?'':`<details class="sy-library-guide"><summary>Importar item de D&amp;D 5e (um ou em lote)</summary><p class="sy-note">Cole <strong>um objeto</strong> <code>{ ... }</code> ou <strong>uma lista inteira</strong> <code>[ { ... }, { ... } ]</code> do 5e.tools / Open5e. O QUEDAÇO cria um Item de Mundo com nome, categoria e imagem padrão; preço e capacidade ficam estimados (0 T$ / volume pelo peso) porque a economia do Skyfall não corresponde direto à de D&amp;D. O texto original (dano, propriedades, raridade…) fica salvo para você revisar. Vai para a pasta "Itens convertidos (D&amp;D 5e)"; pula nomes que já existem.</p><textarea name="itemImport" rows="6" placeholder='{ "name": "..." }  ·  [ { ... }, { ... } ]'></textarea><div class="sy-library-tabs">${button('item-import','','Converter e criar')}</div></details>`;
-    return `${importer?`<div class="sy-library-toolbar">${importer}</div>`:''}${this.filters(itemGroupOptions(visibleItems),undefined,null,this.sizeControl('item')+this.itemDetailsSwitch())}<div class="sy-library-grid sy-item-grid" ${this.gridStyle('item')}>${visibleItems.map(entry=>this.itemCard(entry,false)).join('')}</div>`;
+    return `${importer?`<div class="sy-library-toolbar">${importer}</div>`:''}${renderBrowse(this.itemBrowse(),this.state.browse.items)}`;
   }
   async executeImbue(){
     const buyer=this.forgeBuyer(),base=this.forgeBase();

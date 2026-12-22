@@ -332,3 +332,10 @@ Em src/npc-models.mjs, batchSelection verifica a capability opcional npcTemplate
 ## Mapa de relações (21/12/2026)
 
 [relations.mjs](../src/relations.mjs): janela só da Mestra, aberta pelo botão **Relações** da aba NPCs (op `lib-npc-relations`). Arrasta fichas para o quadro, liga com Aliado, Inimigo ou Família. As linhas são os mesmos vínculos do setting `npcLinks` (aparecem no cartão do NPC); `npcGraph` guarda só a posição dos cartões; `txt:Nome` para quem não tem ficha. CSS em `styles/relations.css`; testes em [relations.test.mjs](../tests/relations.test.mjs). Sem zoom e sem um quadro por jogador. Não verificado no Foundry.
+
+## Listas de consulta e região dos monstros (dez/2026)
+
+- `src/panels/browse.mjs`: lista paginada (30 por página) com filtros à vista e colunas ordenáveis, usada por Monstros (`monsterBrowse`) e Itens (`itemBrowse`) em `library.mjs`. Estado em `library.state.browse.<chave>`; a busca troca só `[data-browse-results]` (`app.mjs`). NPCs continuam em cartões, paginados, com busca por dados (`state.npcQuery`, `npcPage`).
+- `src/monster-region.mjs`: região do monstro = livro + flag da ficha + marcas da Mestra (`monsterHabitats`, `monsterPlaces`). Usado pela aba Monstros e pela calculadora (`panels/battle.mjs`, `locate()`). Os 44 do livro têm região; os adaptados sem marca caem em "Sem região".
+- A aba Mapa e o Imbuir ficam guardados atrás do ⋯ (`STORED_AREAS`); o menu Ferramentas de Monstros também.
+- Testes: `tests/browse.test.mjs`.

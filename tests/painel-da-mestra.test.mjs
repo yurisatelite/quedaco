@@ -5,7 +5,7 @@ import {PLACES,REGIONS} from '../src/book-world.mjs';
 
 // T29 (13/10/2026) — o painel virou ferramenta só da Mestra: sem "consulta da campanha",
 // sem liberar aba/localidade aos jogadores, sem "ver como jogador"; o Imbuir fica guardado
-// atrás do ⋯ e os Itens ganham um liga/desliga de detalhes.
+// atrás do ⋯.
 
 function mesa(extra={}){
   const store={...extra};
@@ -67,18 +67,4 @@ test('Imbuir fica guardado; o ⋯ traz de volta a aba e as ferramentas de manute
   store.showStoredTools=true;
   const jogador=new CampaignLibrary({...game,user:{isGM:false}},{items:[]});
   assert.equal(jogador.storedToolsStrip(),'','jogador nunca recebe a faixa');
-});
-
-test('Itens tem um liga/desliga que abre os detalhes de todos os cartões',async()=>{
-  const {store,library}=mesa();
-  const fechado=library.render('items');
-  assert.match(fechado,/data-op="lib-items-details"[^>]*aria-checked="false"/);
-  assert.doesNotMatch(fechado,/<details class="sy-library-card sy-item-card"[^>]* open/,'desligado: cartões fechados');
-  await library.action('lib-items-details','');
-  assert.equal(store.itemDetails,true);
-  const aberto=library.render('items');
-  assert.match(aberto,/aria-checked="true"/);
-  assert.match(aberto,/<details class="sy-library-card sy-item-card"[^>]* open/,'ligado: cartões abertos');
-  await library.action('lib-items-details','');
-  assert.equal(store.itemDetails,false);
 });

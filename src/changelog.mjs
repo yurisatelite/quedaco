@@ -1,4 +1,10 @@
 export const CHANGELOG = [
+  {version:'0.28.0',date:'2026-12-22',title:'Listas de monstros e itens, missões em cartões',notes:[
+    'Monstros e Itens viraram uma lista com busca, filtros à vista, colunas para ordenar e 30 por página. Clique na linha para ver os detalhes. NPCs também saem em páginas.',
+    'Mapa e o menu Ferramentas dos monstros ficam guardados atrás do ⋯.',
+    'Missões em cartões do mesmo tamanho; clicar abre tudo. Missão nova nasce visível só para a Mestra.',
+    'Calculadora de batalha com filtro por região.'
+  ]},
   {version:'0.27.0',date:'2026-12-21',title:'Quadro de relações',notes:[
     'Novo botão "Relações" na aba NPCs: um quadro onde você arrasta os atores e liga quem é aliado, inimigo ou família.',
     'Quem ainda não tem ficha entra pelo nome. As ligações são as mesmas dos cartões de NPC.'

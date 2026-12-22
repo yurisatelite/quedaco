@@ -685,3 +685,44 @@
 /* Botões da barra da janela: "font:inherit" dos botões do painel tirava a fonte de ícones (apareciam quadradinhos). */
 .sy-creator .window-header button.header-control{width:32px;height:32px;min-width:32px;padding:0;font-family:var(--fa-family,"Font Awesome 7 Pro","Font Awesome 6 Pro");font-weight:var(--fa-style,900)}
 .sy-creator .sy-npc-role-tabs{align-items:flex-end}.sy-creator .sy-npc-role-tabs button{min-height:var(--qd-controle);margin:0}.sy-creator .sy-npc-rolepick{margin:0}
+/* Lista de consulta (monstros e itens) */
+.sy-creator .sy-browse{display:flex;flex-direction:column;gap:8px}
+.sy-creator .sy-browse input[type=search]{width:100%}
+.sy-creator .sy-browse-chips{display:flex;flex-wrap:wrap;gap:4px}
+.sy-creator .sy-browse-chips button{width:auto;min-height:var(--qd-controle);padding:4px 12px}
+.sy-creator .sy-browse-chips button[aria-pressed=true]{border-color:#35ceea;background:#123844}
+.sy-creator .sy-browse-filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;align-items:end}
+.sy-creator .sy-browse-filters label{display:flex;flex-direction:column;gap:4px;margin:0;min-width:0;font-size:var(--qd-letra-min)}
+.sy-creator .sy-browse-filters select{width:100%;min-width:0}
+.sy-creator .sy-browse-count{margin:0;font-size:var(--qd-letra-min);opacity:.7}
+.sy-creator .sy-table{display:flex;flex-direction:column;gap:4px;overflow-x:auto}
+.sy-creator .sy-table-head,.sy-creator .sy-brow-main{display:grid;grid-template-columns:var(--sy-cols);gap:8px;align-items:center;text-align:left;min-width:640px}
+.sy-creator .sy-table-head{padding:0 8px;font-size:var(--qd-letra-min);opacity:.75}
+.sy-creator .sy-table-head button{all:unset;cursor:pointer}
+.sy-creator .sy-table-head button.is-sorted{color:#35ceea}
+.sy-creator .sy-brow{flex:0 0 auto;border:1px solid #3a495b;border-left:3px solid var(--sy-item,#3a495b);border-radius:var(--qd-canto-p);background:#19212c}
+.sy-creator .sy-brow.is-open{border-color:#35ceea}
+.sy-creator button.sy-brow-main{width:100%;height:48px;padding:4px 8px;margin:0;border:0;background:transparent;color:inherit;cursor:pointer;font-size:var(--qd-letra-texto)}
+.sy-creator .sy-brow-main>span{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sy-creator .sy-brow-main :is(strong,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sy-creator .sy-brow-main img{width:36px;height:36px;flex:0 0 36px;object-fit:contain;border:0}
+.sy-creator .sy-brow-detail{display:flex;flex-wrap:wrap;gap:12px;padding:12px;border-top:1px solid #3a495b;overflow-wrap:anywhere}
+.sy-creator .sy-brow-detail>div:not(.sy-card-figure){flex:1 1 260px;min-width:0}
+.sy-creator .sy-brow-detail>.sy-card-figure{flex:0 0 200px;height:200px}
+.sy-creator .sy-brow-detail>.sy-card-figure img{width:100%;height:100%;object-fit:contain}
+.sy-creator .sy-pager{display:flex;justify-content:center;align-items:center;gap:12px;padding:8px 0}
+.sy-creator .sy-pager button{width:auto;min-height:var(--qd-controle);padding:4px 12px}
+/* Missões: todos os cartões do mesmo tamanho; o cartão inteiro abre a missão */
+.sy-creator .sy-library .sy-quest-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));align-items:start}
+.sy-creator .sy-quest-card{height:340px;display:flex;flex-direction:column}
+.sy-creator .sy-quest-card>.sy-card-figure{flex:0 0 140px;height:140px;overflow:hidden}
+.sy-creator .sy-quest-card>.sy-card-figure img{width:100%;height:100%;object-fit:cover;object-position:top}
+.sy-creator .sy-quest-noart{display:flex;align-items:center;justify-content:center;font-size:var(--qd-letra-destaque);opacity:.35}
+.sy-creator .sy-quest-card .sy-library-card-content{display:flex;flex-direction:column;gap:4px;flex:1;min-height:0;overflow:hidden}
+.sy-creator .sy-quest-card .sy-library-chips{flex:0 0 auto;max-height:44px;overflow:hidden}
+.sy-creator .sy-quest-card :is(h3,p){margin:0;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;flex:0 0 auto}
+.sy-creator .sy-quest-card h3{-webkit-line-clamp:2;line-clamp:2;font-size:var(--qd-letra-titulo)}
+.sy-creator .sy-quest-card p{-webkit-line-clamp:3;line-clamp:3;font-size:var(--qd-letra-texto)}
+.sy-creator .sy-quest-card small{margin-top:auto}
+.sy-creator .sy-quest-card button.sy-quest-open{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;cursor:pointer}
+.sy-creator .sy-quest-card button.sy-quest-open:hover{box-shadow:inset 0 0 0 2px #35ceea}

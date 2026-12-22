@@ -19,10 +19,10 @@ const names = new WeakMap();
 const nameKey = c => { let k = names.get(c); if (k === undefined) { k = norm(c.name); names.set(c, k); } return k; };
 export const norm = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-export function filterCreatures(creatures, { types = [], archetypes = [], sources = [], minND = 1, maxND = 16, query = '', onlyReady = true, includePeople = false } = {}) {
+export function filterCreatures(creatures, { types = [], archetypes = [], sources = [], minND = 1, maxND = 16, query = '', region = '', onlyReady = true, includePeople = false } = {}) {
   const search = norm(query);
   return creatures.filter(c => (!types.length || types.includes(c.type)) && (!archetypes.length || c.archetypes.some(a => archetypes.includes(a)))
-    && (!sources.length || sources.includes(c.source)) && c.nd >= minND && c.nd <= maxND && (!search || nameKey(c).includes(search)) && (!onlyReady || c.complete !== false) && (includePeople || !c.person));
+    && (!sources.length || sources.includes(c.source)) && (!region || (region === 'none' ? !c.regions?.length : c.regions?.includes(region))) && c.nd >= minND && c.nd <= maxND && (!search || nameKey(c).includes(search)) && (!onlyReady || c.complete !== false) && (includePeople || !c.person));
 }
 
 const pick = (list, random) => list[Math.floor(random() * list.length)];

@@ -40,7 +40,7 @@ export function heroFrom(actor) {
 export function creatureFrom(actor, source) {
   const s = actor.system, raw = rawFromActor(actor), built = buildStats(raw), prepared = list(s.archetype);
   return {
-    uuid: actor.uuid, name: actor.name, img: displayImage(actor), source, person: Boolean(actor.flags?.quedaco?.npc), nd: Math.max(1, Number(s.level?.value) || 1), hierarchy: raw.hierarchy, type: s.creatureType || 'monstrosity',
+    uuid: actor.uuid, name: actor.name, img: displayImage(actor), source, person: Boolean(actor.flags?.quedaco?.npc), home: actor.flags?.quedaco?.monster ?? null, nd: Math.max(1, Number(s.level?.value) || 1), hierarchy: raw.hierarchy, type: s.creatureType || 'monstrosity',
     archetypes: prepared.length ? prepared : list(actor._source?.system?.archetype), ...built
   };
 }

@@ -76,6 +76,7 @@ test('biblioteca esconde ataque desarmado e fornece imagens padrão por categori
   assert.match(itemFallback({category:'Munição'}),/ammunition/);
   assert.match(itemFallback({category:'Consumíveis'}),/potions/);
   assert.match(itemFallback({category:'Armas marciais'}),/sword/);
+  const bare=library.monsterBrowse().rows[0];library.state.browse.monsters.open=bare.id;
   assert.match(library.render('monsters'),/icons\/svg\/mystery-man\.svg/);
 });
 test('imagens de região e local ficam em settings separados e aparecem nos cartões',async()=>{
@@ -126,23 +127,27 @@ test('nome da macro geradora usa setting e fallback seguro',()=>{
 test('mensagem de candidato de outro tipo permanece legível',()=>{
   const library=new CampaignLibrary({user:{isGM:true},settings:{get:()=>({areas:[],map:[],monsters:[],items:[],npcs:[]})},actors:[]},{items:[]});
   library.actors=[{name:'Kraken',type:'character',uuid:'Actor.kraken',source:'Mundo'}];library.loaded=true;
+  library.state.browse.monsters.query='Kraken';library.state.browse.monsters.open=library.monsterBrowse().rows.find(row=>row.name==='Kraken').id;
   const html=library.render('monsters');
   assert.match(html,/Há documento com esse nome, mas de outro tipo de ficha/);
   assert.doesNotMatch(html,/com\?/);
 });
-test('monstros usam imagem inteira e facetas recolhíveis preservam seleção',()=>{
+test('monstros: lista com filtros à vista, imagem inteira só na linha aberta e arraste com ficha',async()=>{
   const library=new CampaignLibrary({user:{isGM:true},actors:[]},{items:[]});
   let html=library.render('monsters');
-  assert.match(html,/sy-card-figure-full/);
-  assert.match(html,/data-fpop="monsters"/);
-  assert.doesNotMatch(html,/<details class="sy-facet"/);
-  library.state.monsterFacets.papel=['Atirador'];
-  html=library.render('monsters');
-  assert.match(html,/data-monster-facet="papel" value="Atirador" checked/);
-  assert.match(html,/sy-fpop-count" aria-label="1 ativos">1</);
+  assert.match(html,/data-facet="ndMin"/);
+  assert.match(html,/data-facet="tipo"/);
+  assert.doesNotMatch(html,/sy-card-figure-full/,'fechada, a lista não monta detalhes');
+  assert.ok((html.match(/class="sy-brow-main"/g)??[]).length<=30,'no máximo uma página na tela');
+  assert.doesNotMatch(html,/sy-tools-menu/,'ferramentas escondidas');
   library.actors=[{name:'Kraken',type:'npc',uuid:'Actor.kraken',img:'kraken.webp',source:'Mundo'}];
   library.loaded=true;
-  assert.match(library.render('monsters'),/draggable="true" data-drag-actor="Actor\.kraken"/);
+  library.state.browse.monsters.query='kraken';
+  const kraken=library.monsterBrowse().rows.find(row=>row.name==='Kraken');
+  await library.action('lib-browse-open',`monsters|${kraken.id}`);
+  html=library.render('monsters');
+  assert.match(html,/sy-card-figure-full/);
+  assert.match(html,/draggable="true" data-drag-actor="Actor\.kraken"/);
 });
 test('itens usam miniatura compacta e Imbuir fica em área própria',()=>{
   const store={areas:['imbue'],map:[],monsters:[],items:[],npcs:[]};
@@ -165,7 +170,8 @@ test('itens usam miniatura compacta e Imbuir fica em área própria',()=>{
 
 test('item com cópia de compêndio emite drag-data de Item',()=>{
   const catalog={items:[{name:'Roupas (finas)',type:'equipment',uuid:'Compendium.skyfall.items.Item.roupas',img:'roupas.webp'}]};
-  const html=new CampaignLibrary({user:{isGM:true}},catalog).render('items');
+  const library=new CampaignLibrary({user:{isGM:true}},catalog);library.state.browse.items.query='Roupas (finas)';
+  const html=library.render('items');
   assert.match(html,/draggable="true" data-drag-item="Compendium\.skyfall\.items\.Item\.roupas"/);
 });
 test('todo NPC gerado aparece direto, edita sem adoção e protege Actor com dono jogador',async()=>{
@@ -468,12 +474,14 @@ test('Monstros saem em ordem alfabética única, com selo de origem no cartão',
   const html=library.renderMonsters(false);
   const nomes=[...html.matchAll(/<strong>([^<]+)<\/strong><\/span>/g)].map(m=>m[1]);
 
-  assert.ok(nomes.length>MONSTERS.length,'o convertido entra na mesma lista dos do livro');
+  assert.ok(library.monsterBrowse().rows.length>MONSTERS.length,'o convertido entra na mesma lista dos do livro');
   assert.deepEqual(nomes,[...nomes].sort((a,b)=>a.localeCompare(b,'pt-BR')),'uma ordem alfabética só');
   // o convertido não fica mais empurrado para o fim: "Aardvark" vem antes de "Alpaca"
   assert.equal(nomes[0],'Aardvark de Aço');
-  assert.equal((html.match(/sy-origin-badge is-custom/g)??[]).length,1,'só o convertido é "Adaptado"');
-  assert.ok(html.includes('>Oficial<'),'os do livro ficam marcados como oficiais');
+  library.state.browse.monsters.open='custom:Actor.x1';
+  assert.equal((library.renderMonsters(false).match(/sy-origin-badge is-custom/g)??[]).length,1,'o convertido é "Adaptado"');
+  library.state.browse.monsters.open=MONSTERS.find(monster=>monster.name==='Alpaca')?.id??library.monsterBrowse().rows[1].id;
+  assert.ok(library.renderMonsters(false).includes('>Oficial<'),'os do livro ficam marcados como oficiais');
 });
 
 test('filtro de guilda separa ficha vinculada, nome livre e quem não tem nenhuma',()=>{
@@ -725,7 +733,7 @@ test('faceta de região usa local do livro, flag da ficha e preserva sem região
   assert.deepEqual(monsterFacetValues({creatureType:'Monstro',role:'Simples · Bruto',movement:['walk'],nd:2}).regiao,['none']);
   const library=new CampaignLibrary({user:{isGM:true},actors:[],settings:{get:()=>({})}},{items:[]});
   const html=library.render('monsters');
-  assert.match(html,/Região/);assert.match(html,/Além de Opath/);assert.match(html,/Habitat:/);
+  assert.match(html,/Região/);assert.match(html,/>Habitat</);assert.match(html,/Sem região/);
 });
 
 test('topos de NPCs e Guildas separam pesquisa e filtros sem os menus de criação antigos',()=>{
