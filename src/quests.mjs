@@ -46,10 +46,11 @@ export function normalizeQuest(value={}){
   };
 }
 
-/** Quem enxerga, lido da permissão do Diário. */
+/** Quem enxerga, lido da permissão do Diário. A Mestra fica fora: ela é dona e não é jogador. */
 export function questVisibility(ownership={}){
   if(Number(ownership?.default)>=OBSERVER)return {mode:'all',users:[]};
-  const users=Object.entries(ownership??{}).filter(([id,level])=>id!=='default'&&Number(level)>=OBSERVER).map(([id])=>id);
+  const gms=new Set(Array.from(globalThis.game?.users??[]).filter(user=>user.isGM).map(user=>user.id));
+  const users=Object.entries(ownership??{}).filter(([id,level])=>id!=='default'&&!gms.has(id)&&Number(level)>=OBSERVER).map(([id])=>id);
   return users.length?{mode:'some',users}:{mode:'gm',users:[]};
 }
 

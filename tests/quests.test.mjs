@@ -49,6 +49,14 @@ test('visibilidade: tirar um jogador tira mesmo o acesso, e rascunho nunca apare
   assert.deepEqual(questVisibility({default:2}),{mode:'all',users:[]});
 });
 
+test('visibilidade: a Mestra dona do Diário não conta como jogador que vê',()=>{
+  globalThis.game={users:[{id:'mestra',isGM:true},{id:'p1',isGM:false}]};
+  try{
+    assert.deepEqual(questVisibility({default:0,mestra:3,p1:0}),{mode:'gm',users:[]});
+    assert.deepEqual(questVisibility({default:0,mestra:3,p1:2}),{mode:'some',users:['p1']});
+  }finally{delete globalThis.game;}
+});
+
 test('jogador não recebe objetivo, recompensa nem nota oculta, e a página do Diário também não',()=>{
   const quest=normalizeQuest({name:'Roubo',status:'active',description:'Ação <b>x</b>',gmNotes:'traidor',tasks:[{name:'Entrar'},{name:'Trair',hidden:true},{name:'  '}],rewards:[{name:'Ouro'},{name:'Mapa',hidden:true}]});
   assert.equal(quest.tasks.length,2,'linha vazia some');

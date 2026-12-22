@@ -1,4 +1,7 @@
 export const CHANGELOG = [
+  {version:'0.28.1',date:'2026-12-22',title:'Selo de quem vê a missão',notes:[
+    'A missão que só a Mestra vê não aparece mais como "1 jogador(es) veem".'
+  ]},
   {version:'0.28.0',date:'2026-12-22',title:'Listas de monstros e itens, missões em cartões',notes:[
     'Monstros e Itens viraram uma lista com busca, filtros à vista, colunas para ordenar e 30 por página. Clique na linha para ver os detalhes. NPCs também saem em páginas.',
     'Mapa e o menu Ferramentas dos monstros ficam guardados atrás do ⋯.',
