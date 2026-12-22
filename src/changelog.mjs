@@ -1,4 +1,9 @@
 export const CHANGELOG = [
+  {version:'0.29.0',date:'2026-12-22',title:'Foto solta no mapa pergunta o que fazer',notes:[
+    'Soltar uma foto do computador no mapa abre uma escolha: "Mostrar como imagem" ou "Criar ator".',
+    'Mostrar como imagem guarda a foto no Jornal da Queda (0.8.0 ou mais novo) e abre na tela de todos os jogadores.',
+    'Criar ator segue o caminho de antes, com o mesmo arquivo.'
+  ]},
   {version:'0.28.1',date:'2026-12-22',title:'Selo de quem vê a missão',notes:[
     'A missão que só a Mestra vê não aparece mais como "1 jogador(es) veem".'
   ]},

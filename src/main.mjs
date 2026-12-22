@@ -18,6 +18,7 @@ import {openAmbientImporter} from './panels/ambient-import.mjs';
 import {actorChangeAffectsPanel,createRefreshScheduler} from './panel-refresh.mjs';
 import {bindTokenTalk,talkEnabled} from './token-talk.mjs';
 import {openConversation} from './panels/conversa.mjs';
+import {bindImageDrop} from './image-drop.mjs';
 let worldCatalog;
 let app;
 let family;
@@ -117,4 +118,6 @@ Hooks.on('canvasReady',canvas=>{
   unbindTalk=bindTokenTalk(canvas,game.user,(actor,token)=>{openConversation(actor,{token}).catch(error=>ui.notifications.warn(error.message));});
 });
 Hooks.on('canvasTearDown',()=>{unbindTalk();unbindTalk=()=>{};});
+// Foto solta no mapa pergunta antes: criar ator (como antes) ou mostrar como imagem pelo Jornal.
+Hooks.once('ready',()=>{try{bindImageDrop();}catch(error){console.error(MODULE_ID,'soltar imagem não pôde ser ligado.',error);}});
 Hooks.on('quedaco-npcs-de-venda.preOpen',actor=>talkEnabled(actor)&&!game.user?.isGM?false:undefined);
