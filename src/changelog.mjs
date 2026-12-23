@@ -1,4 +1,11 @@
 export const CHANGELOG = [
+  {version:'0.30.0',date:'2026-12-23',title:'Missões e Itens de cara nova, e revisão visual',notes:[
+    'Missões no desenho do Forien\'s Quest Log: abas de estado, missão em duas colunas e edição no próprio lugar, pelo lápis. Arraste um ator para dizer quem deu a missão e um item para virar recompensa.',
+    'Rastreador de missões sobre o mapa, com as missões ativas e os objetivos. Cada pessoa abre, fecha e posiciona o seu.',
+    'Missões ganharam as Notas dos jogadores, que só a Mestra edita e quem vê a missão lê.',
+    'Itens em lista nova, com preço, volume, atributos e notas. Filtre por categoria, tipo, atributo e faixa de preço ou de volume.',
+    'Revisão visual do painel: letras do mesmo tamanho em todo lugar, botões com ícone no lugar de emoji e cartões de NPC e de guilda alinhados.'
+  ]},
   {version:'0.29.0',date:'2026-12-22',title:'Foto solta no mapa pergunta o que fazer',notes:[
     'Soltar uma foto do computador no mapa abre uma escolha: "Mostrar como imagem" ou "Criar ator".',
     'Mostrar como imagem guarda a foto no Jornal da Queda (0.8.0 ou mais novo) e abre na tela de todos os jogadores.',

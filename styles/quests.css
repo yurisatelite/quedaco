@@ -1,19 +1,20 @@
 /* QUEDAÇO — missões. Mesma disposição do Forien's Quest Log, com as cores do módulo:
    lista com abas na lateral, missão em duas colunas e rastreador sobre o mapa. */
-.sy-creator .sy-library:has(>.sy-ql){display:flex;flex-direction:column;min-height:0;height:100%}
+.sy-creator .sy-library:has(>.sy-ql){container:missoes/inline-size;display:flex;flex-direction:column;min-height:0;height:100%}
 .sy-creator .sy-library:has(>.sy-ql)>h2{margin:0 0 8px;flex:0 0 auto}
-.sy-creator .sy-ql{container:missoes/inline-size;flex:1 1 auto;min-height:420px;display:flex;font-size:var(--qd-letra-leitura)}
+.sy-creator .sy-ql{flex:1 1 auto;min-height:420px;display:flex;font-size:var(--qd-letra-leitura)}
 .sy-creator .sy-ql *{box-sizing:border-box}
 .sy-creator .sy-ql :is(h3,h4,p,ul,li){margin:0;padding:0}
 .sy-creator .sy-ql ul{list-style:none}
-.sy-creator .sy-ql :is(input[type=text],input[type=search],select,textarea){margin:0;font-size:var(--qd-letra-leitura)}
+/* classe repetida: compact.css empurra todo campo do painel 4px para baixo */
+.sy-creator .sy-library .sy-ql.sy-ql.sy-ql :is(input[type=text],input[type=search],select,textarea){margin:0;font-size:var(--qd-letra-leitura)}
 .sy-creator .sy-ql button{margin:0}
 .sy-creator .sy-ql-icon{display:inline-grid;place-items:center;flex:0 0 28px;width:28px;height:28px;min-height:0;padding:0;border:0;background:transparent;color:var(--qd-muted);font-size:var(--qd-letra-leitura)}
 .sy-creator button.sy-ql-icon:hover{background:transparent;color:var(--qd-accent)}
 .sy-creator button.sy-ql-icon.is-danger:hover,.sy-creator .sy-ql-actions button[data-id$="|failed"]:hover i{color:#f5a5a5}
 .sy-creator .sy-ql-actions button[data-id$="|completed"]:hover i{color:#91ddb0}
 .sy-creator .sy-ql .sy-ql-star{color:#f0c14b}
-.sy-creator .sy-ql-button{flex:0 0 auto;width:auto;min-height:var(--qd-controle-p);padding:0 8px;font-size:var(--qd-letra-texto);white-space:nowrap}
+.sy-creator .sy-ql-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:0 0 auto;width:auto;min-height:var(--qd-controle-p);padding:0 8px;font-size:var(--qd-letra-texto);white-space:nowrap}
 .sy-creator .sy-ql-actions{display:flex;align-items:center;flex:0 0 auto;padding:0 4px;border-left:1px solid var(--qd-line);align-self:stretch}
 .sy-creator .sy-ql-actions.is-named{gap:4px;padding:0 8px}
 .sy-creator .sy-ql-sort{cursor:grab}
@@ -111,6 +112,8 @@
   .sy-creator .sy-ql-info,.sy-creator .sy-ql-manage{grid-template-columns:minmax(0,1fr)}
   /* sem largura para as abas na lateral: elas vão para cima da lista */
   .sy-creator .sy-ql-log{flex-direction:column}
+  .sy-creator .sy-ql-head>input[type=search]{flex:1 1 120px}
+  .sy-creator .sy-ql-body>.sy-ql-head>h3{flex:0 0 auto}
   .sy-creator .sy-ql-marks{flex:0 0 auto;flex-direction:row;flex-wrap:wrap;align-items:stretch;padding:0 0 8px}
   .sy-creator .sy-ql-marks button,.sy-creator .sy-ql-marks button[aria-current=page]{flex:1 1 auto;width:auto;padding:4px 8px;border:1px solid var(--qd-line);border-radius:var(--qd-canto-p)}
   .sy-creator .sy-ql-marks button[aria-current=page]{border-color:var(--qd-accent)}

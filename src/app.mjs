@@ -77,6 +77,19 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
     const titles={npcs:'NPCs',map:'Mapa',monsters:'Monstros',items:'Itens',imbue:'Imbuir',quests:'Quests'},items=definitions[this.area]??[];
     return `<main class="sy-empty-area"><small>PAINEL HÍBRIDO DA MESTRA</small><h2>${titles[this.area]}</h2><p>Os cartões desta área serão índices do QUEDAÇO ligados aos documentos nativos da mesa.</p><div class="sy-empty-grid">${items.map(item=>`<section><span class="sy-done sy-pending">·</span><h3>${item}</h3><small>Aguardando preenchimento e vínculo com o Foundry.</small></section>`).join('')}</div></main>`;
   }
+  /** Botões das missões: sem a cortina de "Carregando…" e em fila, para dois cliques seguidos valerem os dois. */
+  questClick({op,id}){
+    this.questPending=(this.questPending??0)+1;
+    return this._questQueue=(this._questQueue??Promise.resolve()).then(async()=>{
+      let data={};
+      if((op==='lib-quest-open'&&id)||op==='lib-quest-new')this.area='quests';
+      if(op==='lib-quest-clear'){op='lib-quest-set';[id,data]=[id.split('|')[0],{field:id.split('|')[1],value:''}];}
+      if(op==='lib-quest-primary'){op='lib-quest-set';data={field:'primary',value:!this.library.quests.get(id)?.primary};}
+      try{await this.library.action(op,id,data);}
+      catch(error){ui.notifications.warn(error.message);}
+      finally{if(!--this.questPending)await this.rerender(true);}
+    });
+  }
   async handleClick(event){
     if(!this.element)return;
     const button=event.target.closest('button[data-op]');
@@ -84,6 +97,7 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
     if(button.dataset.op==='lib-open'){try{await this.library.open(button.dataset.id);}catch(error){ui.notifications.warn(error.message);}return;}
     if(button.dataset.op==='lib-region-carousel'){const strip=this.element?.querySelector('.sy-region-carousel');if(strip)strip.scrollBy({left:(button.dataset.id==='next'?1:-1)*240,behavior:'smooth'});return;}
     if(button.dataset.op==='lib-quest-image'){const id=button.dataset.id,FP=foundry.applications.apps.FilePicker.implementation;new FP({type:'image',current:this.library.quests.get(id)?.image||'',callback:async path=>{await this.library.action('lib-quest-set',id,{field:'image',value:path});this.rerender(true);}}).render(true);return;}
+    if(button.dataset.op.startsWith('lib-quest-'))return void this.questClick({op:button.dataset.op,id:button.dataset.id});
     this.busy=true;button.disabled=true;this.message='';const navigation=button.dataset.op==='area';this.element?.querySelector?.('.sy-shell')?.insertAdjacentHTML('beforeend','<div class="sy-busy" role="status"><span></span><strong>Carregando…</strong></div>');
     try{let {op}=button.dataset;
       if(op==='catalog-edit')await openWorldCatalogEditor(game.modules.get('quedaco').api);
@@ -101,10 +115,7 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
         let id=button.dataset.id,data={};
         if(['lib-map-focus','lib-map-zoom','lib-map-reset'].includes(op)){const viewport=button.closest('[data-map-viewport]'),image=viewport?.querySelector('.sy-map-image-base'),rect=viewport?.getBoundingClientRect();data={viewW:viewport?.clientWidth||800,viewH:viewport?.clientHeight||500,imgW:image?.clientWidth||viewport?.clientWidth||800,imgH:image?.clientHeight||viewport?.clientHeight||500,point:{x:(rect?.width||800)/2,y:(rect?.height||500)/2}};}
         if(op==='lib-npc-edit')this._scrollNpcIntoView=true;
-        if((op==='lib-quest-open'&&id)||op==='lib-quest-new')this.area='quests';
         if(op==='lib-npc-audit'&&this.area==='home')this.area='npcs';
-        if(op==='lib-quest-clear'){op='lib-quest-set';[id,data]=[id.split('|')[0],{field:id.split('|')[1],value:''}];}
-        if(op==='lib-quest-primary'){op='lib-quest-set';data={field:'primary',value:!this.library.quests.get(id)?.primary};}
         if(op==='lib-place'||op==='lib-map-focus')this._scrollMapDrawerIntoView=true;
         if(op==='lib-region-rumor-add'){const wrap=button.closest('.sy-dossier-add');data={text:wrap?.querySelector('[name="rumorText"]')?.value??''};if(wrap?.querySelector('[name="rumorText"]'))wrap.querySelector('[name="rumorText"]').value='';}
         if(op==='lib-region-scene-info'){const ta=this.element.querySelector(`[name="regionSceneInfo"][data-id="${CSS.escape(button.dataset.id)}"]`)||this.element.querySelector('[name="regionSceneInfo"]');data={text:ta?.value??''};}

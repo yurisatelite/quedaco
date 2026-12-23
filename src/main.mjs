@@ -55,8 +55,9 @@ Hooks.once('ready',()=>{
   const current=String(module.version??''),seen=String(game.settings.get(MODULE_ID,LAST_SEEN_VERSION)??'');
   if(seen!==current&&isNewer(current,seen)){const fresh=entriesSince(CHANGELOG,seen);if(fresh.length)showChangelog(fresh,current);}
 });
-// Missão mudou em outro lugar: refaz a aba, menos com o editor aberto (perderia o texto).
-for(const hook of ['createJournalEntry','updateJournalEntry','deleteJournalEntry'])Hooks.on(hook,entry=>{if(entry?.flags?.[MODULE_ID]?.quest&&app?.rendered&&app.area==='quests'&&!app.library.state.questField)app.render(false);});
+// Missão mudou em outro lugar: refaz a aba, menos com o editor aberto (perderia o texto) ou no meio de
+// uma ação do painel, que já refaz a tela no fim (dois redesenhos seguidos engoliam o clique seguinte).
+for(const hook of ['createJournalEntry','updateJournalEntry','deleteJournalEntry'])Hooks.on(hook,entry=>{if(entry?.flags?.[MODULE_ID]?.quest&&app?.rendered&&app.area==='quests'&&!app.busy&&!app.questPending&&!app.library.state.questField)app.render(false);});
 // Botão de campanha. Criação de personagens pertence ao módulo separado.
 Hooks.on('getSceneControlButtons',(controls)=>{
   if(!game.user?.isGM)return;

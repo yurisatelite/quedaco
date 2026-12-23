@@ -886,7 +886,7 @@ export class CampaignLibrary {
     if(op==='lib-quest-new'){const saved=await this.quests.save('',{name:'Nova missão',status:'inactive'},{mode:'gm',users:[]});Object.assign(this.state,{questOpen:saved.id,questStatus:'inactive',questTab:'details',questField:'name',questDraft:{field:'name',value:''}});}
     if(op==='lib-quest-field'){this.state.questField=id||null;this.state.questDraft=null;}
     if(op==='lib-quest-set'){const actor=data.field==='giver'?this.allNpcActors().find(row=>row.name===String(data.value??'').trim()):null;await this.quests.setField(id,data.field,data.value,{...(data.field==='giver'?{giverUuid:actor?`Actor.${actor.id}`:''}:{}),...data.extra});}
-    if(op==='lib-quest-state'){const [questId,status]=String(id).split('|');await this.quests.setStatus(questId,status);}
+    if(op==='lib-quest-state'){const [questId,status]=String(id).split('|');await this.quests.setStatus(questId,status);if(this.state.questOpen===questId)this.state.questStatus=status;}
     if(op==='lib-quest-visibility')await this.quests.update(id,{},data.visibility);
     if(op==='lib-quest-hide'){const [questId,kind,rowId]=String(id).split('|');await this.quests.changeRows(questId,kind,rows=>rows.map(row=>row.id===rowId?{...row,hidden:!row.hidden}:row));}
     if(op==='lib-quest-rewards'){const [questId,mode]=String(id).split('|');await this.quests.changeRows(questId,'reward',rows=>rows.map(row=>({...row,hidden:mode==='hide'})));}

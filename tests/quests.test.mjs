@@ -121,3 +121,18 @@ test('rastreador mostra só missões ativas, e o jogador não recebe botão de m
   const all=questTrackerHTML(log.quests(),{gm:true});assert.match(all,/Principal[\s\S]*Lateral/);assert.doesNotMatch(all,/Velha/);assert.match(all,/data-track-task/);
   assert.doesNotMatch(questTrackerHTML(log.quests(),{onlyPrimary:true}),/Lateral|data-track-task/);assert.match(questTrackerHTML([]),/Nenhuma missão ativa/);
 });
+
+test('linhas digitadas depressa não se perdem enquanto a anterior é salva',async()=>{
+  const {bindQuestEditing}=await import('../src/quest-edit.mjs');
+  const listeners={},root={dataset:{},querySelector:()=>null,addEventListener:(type,fn)=>{(listeners[type]??=[]).push(fn);}};
+  const saved=[];let running=0;const until=async check=>{for(let i=0;i<400&&!check();i++)await new Promise(done=>setTimeout(done,5));};
+  const lib={state:{questField:'task:new',questDraft:null},action:async(op,id,data)=>{assert.equal(running++,0,'um salvamento de cada vez');await new Promise(done=>setTimeout(done,5));running--;if(data.value==='Falha')throw new Error('sem conexão');saved.push([op,id,data.value]);}};
+  let drawn=0;bindQuestEditing(root,lib,()=>{drawn++;});
+  const field={tagName:'INPUT',value:'',dataset:{questField:'task:new'},matches:()=>true,closest:()=>({dataset:{questId:'q1'}})};
+  const type=value=>{field.value=value;listeners.input[0]({target:field});},enter=()=>listeners.keydown[0]({key:'Enter',target:field,preventDefault(){}});
+  type('Um');enter();assert.equal(field.value,'');type('Dois');enter();type('Tr');
+  await until(()=>drawn===2);
+  assert.deepEqual(saved,[['lib-quest-set','q1','Um'],['lib-quest-set','q1','Dois']]);assert.equal(drawn,2);
+  assert.deepEqual(lib.state.questDraft,{field:'task:new',value:'Tr'});assert.equal(lib.state.questField,'task:new');
+  type('Falha');enter();await until(()=>drawn===3);assert.equal(lib.state.questDraft.value,'Falha');
+});
