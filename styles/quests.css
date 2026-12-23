@@ -55,6 +55,8 @@
 .sy-creator .sy-ql-page{flex:1 1 0;min-height:0;display:flex;flex-direction:column;padding:8px 12px 12px;overflow-y:auto}
 .sy-creator .sy-ql-top{flex:0 0 auto;display:flex;gap:8px;margin-bottom:8px}
 .sy-creator .sy-ql-giver{position:relative;flex:0 0 116px;width:116px;height:116px;display:grid;place-items:center;overflow:hidden;border-radius:var(--qd-canto-p);background:var(--qd-bg);color:var(--qd-muted);text-align:center;font-size:var(--qd-letra-texto)}
+/* jogador e contratante sem ficha: a foto não está dentro de um botão */
+.sy-creator .sy-ql-giver>img{position:absolute;inset:0}
 .sy-creator .sy-ql-giver>i{font-size:var(--qd-letra-destaque)}
 .sy-creator .sy-ql .is-drop,.sy-creator .sy-ql-drop{border:2px dashed var(--qd-line);color:var(--qd-muted)}
 .sy-creator .sy-ql-giver.is-drop{padding:8px}
