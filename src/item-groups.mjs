@@ -9,6 +9,8 @@ export const ITEM_GROUPS=[
   {id:'materiais',label:'Materiais',hint:'para forjar e criar',categories:['Materiais especiais']},
   {id:'servicos',label:'Serviços',hint:'hospedagem, comida e transporte',categories:['Serviços e transporte']}
 ];
+/** Ícone de cada categoria nos botões da aba Itens. */
+export const ITEM_GROUP_ICON={'':'fa-layer-group',armas:'fa-khanda',equipamentos:'fa-shield-halved',utilitarios:'fa-toolbox',consumiveis:'fa-flask',magicos:'fa-wand-sparkles',materiais:'fa-gem',servicos:'fa-route',outros:'fa-box-archive'};
 const OTHER={id:'outros',label:'Outros',hint:'',categories:[]};
 export function itemGroup(item){
   if(item?.category==='Equipamentos'&&CLOTHES.test(String(item.name??'')))return ITEM_GROUPS[1];

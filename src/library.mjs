@@ -4,7 +4,7 @@ import {monsterRegions} from './monster-region.mjs';
 import {createWorldCatalogService} from './world-catalog.mjs';
 import {filterPopover} from './filter-popover.mjs';
 import {registerShowImport,showImport} from './show-import.mjs';
-import {itemGroup,itemGroupOptions,itemKindLabel,sortByItemGroup} from './item-groups.mjs';
+import {ITEM_GROUP_ICON,itemGroup,itemGroupOptions,itemKindLabel,sortByItemGroup} from './item-groups.mjs';
 import {REGIONS,PLACES,BEYOND,COIN_COMMON,coinFaces} from './book-world.mjs';
 import {BASE_ITEMS,MODIFICATION_GUIDES,SIGIL_COSTS,IMBUE_COSTS} from './book-items.mjs';
 import {SIGILS} from './book-sigils.mjs';
@@ -162,6 +162,8 @@ const originBadge=entry=>entry.custom
 // de um número que ninguém lê. A conversão em si mora em rules.mjs.
 const currency=value=>precoFormatado(value);
 export const button=(op,id,label,className='')=>`<button${className?` class="${e(className)}"`:''} data-op="lib-${op}" data-id="${e(id)}">${e(label)}</button>`;
+/** Botão com ícone da família (nunca emoji): o espaço entre ícone e texto vem de .sy-btn-icon. */
+export const iconButton=(op,id,icon,label,className='')=>`<button class="sy-btn-icon${className?` ${e(className)}`:''}" data-op="lib-${op}" data-id="${e(id)}"><i class="fa-solid ${e(icon)}" aria-hidden="true"></i>${e(label)}</button>`;
 export const chips=values=>`<div class="sy-library-chips">${values.filter(v=>v!==null&&v!==undefined&&v!=='').map(v=>`<span>${e(v)}</span>`).join('')}</div>`;
 const thumb=image=>{
   const src=typeof image==='string'?image:image?.src||'';
@@ -237,6 +239,8 @@ export function itemDescriptors(entry){
     // o livro escreve "Pesada, barulhenta" numa frase só; como selo solto cada um começa maiúsculo
     .map(value=>({label:value[0].toLocaleUpperCase('pt-BR')+value.slice(1),tone:DESCRIPTOR_TONE.find(([re])=>re.test(value))?.[1]??''}));
 }
+/** "Recarregável (1 B)" e "Recarregável (1 A)" são o mesmo atributo no filtro. */
+export const baseAttribute=label=>String(label).replace(/\s*\(.*$/,'').trim();
 export function itemFallback(entry){
   const category=String(entry?.category??'');
   if(category==='Munição')return 'icons/weapons/ammunition/arrow-head-war-flight.webp';
@@ -767,7 +771,8 @@ export class CampaignLibrary {
       if(op==='lib-browse-open'){const row=String(id).slice(key.length+1);view.open=view.open===row?'':row;}
       if(op==='lib-browse-page'){view.page=Number(first)||0;view.open='';}
       if(op==='lib-browse-sort'){view.dir=view.sort===first?-view.dir:1;view.sort=first;view.page=0;}
-      if(op==='lib-browse-chip'){view.filters={[first]:second??''};view.page=0;view.open='';}
+      if(op==='lib-browse-more')view.more=!view.more;
+      if(op==='lib-browse-chip'){view.filters={...Object.fromEntries(Object.entries(view.filters).filter(([facet])=>/(Min|Max)$/.test(facet))),[first]:second??''};view.page=0;view.open='';}
       if(op==='lib-browse-clear'){view.query='';view.filters={};view.page=0;view.open='';}
     }
     if(op==='lib-npc-page'){this.state.npcPage=Number(String(id).split('|')[1])||0;}
@@ -1354,7 +1359,7 @@ export class CampaignLibrary {
     const pechincha=this.state.haggle?.actorId===actor.id?this.state.haggle:null;
     const podePechinchar=conds.some(cond=>cond.roll)&&!pechincha;
     const atitude=flag.shop?.attitude??DEFAULT_ATTITUDE,estilo=ATTITUDES[atitude]??ATTITUDES[DEFAULT_ATTITUDE];
-    const barra=`<div class="sy-shop-bar"><span class="sy-shop-attitude" style="--sy-att:${e(estilo.color)}" title="${e(estilo.hint)}">${e(estilo.label)}</span>${conds.length?`<span class="sy-shop-conds">${conds.map(cond=>`<em title="${e(cond.note)}">${e(cond.label)}</em>`).join('')}</span>`:''}${podePechinchar?button('npc-haggle',actor.id,'🎲 Pechinchar'):''}${pechincha?`<span class="sy-shop-haggle ${pechincha.won?'is-won':'is-lost'}">${pechincha.won?`Pechincha aceita (${e(pechincha.total)} × ${e(pechincha.alvo)})`:`Pechincha recusada (${e(pechincha.total)} × ${e(pechincha.alvo)})`}</span>`:''}</div>`;
+    const barra=`<div class="sy-shop-bar"><span class="sy-shop-attitude" style="--sy-att:${e(estilo.color)}" title="${e(estilo.hint)}">${e(estilo.label)}</span>${conds.length?`<span class="sy-shop-conds">${conds.map(cond=>`<em title="${e(cond.note)}">${e(cond.label)}</em>`).join('')}</span>`:''}${podePechinchar?iconButton('npc-haggle',actor.id,'fa-dice','Pechinchar'):''}${pechincha?`<span class="sy-shop-haggle ${pechincha.won?'is-won':'is-lost'}">${pechincha.won?`Pechincha aceita (${e(pechincha.total)} × ${e(pechincha.alvo)})`:`Pechincha recusada (${e(pechincha.total)} × ${e(pechincha.alvo)})`}</span>`:''}</div>`;
     // "Adicionar" em vez de "Comprar": o total da visita inteira aparece antes de pagar
     const linhas=stock.map(item=>{
       const {name,quote:conta}=this.shopLineQuote(actor,flag,item,1);
@@ -1575,7 +1580,7 @@ export class CampaignLibrary {
     const filters=`<div class="sy-npc-filters"><label class="sy-npc-place" title="Local"><select aria-label="Local" name="npcPlaceFilter"><option value="all">Todos os locais</option>${sortByName(this.catalogPlaces.filter(place=>availablePlaceIds.has(place.id))).map(place=>`<option value="${e(place.id)}" ${placeFilter===place.id?'selected':''}>${e(place.name)}</option>`).join('')}</select></label>${more}<details class="sy-npc-bulk-menu"><summary><i class="fa-solid fa-ellipsis" aria-hidden="true"></i> Ações em lote</summary><div class="sy-npc-bulk-menu-body">${button('npc-audit','','Auditar NPCs (só leitura)')}${button('npc-folders','','Organizar em pastas')}${button('npc-links-clean','','Limpar vínculos órfãos')}${button('npc-undo','','Desfazer um lote (arquivo)')}<button data-op="lib-npc-roll-levels">Sortear níveis ausentes</button>${button('npc-roll-levels','force','Sortear todos')}${button('npc-autotag','','Taguear tudo (papel/região/local)')}<label>Gerar avulsos<input type="number" name="npcGenCount" min="1" max="20" value="5"></label><button data-op="lib-generate-npc-bulk">Gerar NPCs</button></div></details></div>`;
     // se o NPC em edição caiu fora do filtro atual, o editor ainda aparece no fim pra não sumir
     const editorSolto=editorHtml&&!shown.some(actor=>actor.id===this.state.npcActor)?editorHtml:'';
-    const header=this.panelHeader({tabs:roleTabs,search:`<label class="sy-panel-search-input"><span class="sy-visually-hidden">Buscar NPC</span><input name="npcQuery" type="search" autocomplete="off" value="${e(this.state.npcQuery)}" placeholder="Buscar NPC por nome, papel ou local"></label>`,filters:filters+this.sizeControl('npc')+button('npc-relations','','Relações')});
+    const header=this.panelHeader({tabs:roleTabs,search:`<label class="sy-panel-search-input"><span class="sy-visually-hidden">Buscar NPC</span><input name="npcQuery" type="search" autocomplete="off" value="${e(this.state.npcQuery)}" placeholder="Buscar NPC por nome, papel ou local"></label>`,filters:filters+this.sizeControl('npc')+iconButton('npc-relations','','fa-diagram-project','Relações')});
     const vendorSummaryHtml=this.state.npcVendorOnly?vendorPanel.vendorSummary(this,vendorDistribution(all.map(actor=>({shop:vendorShop(actor),placeId:actorPlace(actor)})).filter(row=>row.shop).map(row=>({placeId:row.placeId,open:row.shop.public})),{regions:this.campaignRegions(),places:this.campaignPlaces()}),placeFilter):'';
     const auditHtml=this.state.npcAudit?npcAuditPanel.renderNpcAudit(this.npcAuditReport(),{filter:this.state.npcAuditFilter}):'';
     return `${header}${auditHtml}${vendorSummaryHtml}<div data-npc-results><p class="sy-browse-count" role="status">${found.length} entradas</p><div class="sy-library-grid sy-npc-grid" ${this.gridStyle('npc')}>${cards||'<p class="sy-library-deferred">Nenhum NPC encontrado nesta seção.</p>'}</div>${pager('npc',found.length,view,undefined,'lib-npc-page')}</div>${editorSolto}`;
@@ -1671,7 +1676,7 @@ export class CampaignLibrary {
     };
     const emJogoCount=allGuilds.length-archivedCount;
     const archiveTabs=readonly?'':`<nav class="sy-library-tabs sy-guild-tabs" aria-label="Guildas em jogo ou guardadas"><button data-op="lib-guild-tab" data-id="ativas" aria-current="${aba==='ativas'?'page':'false'}">Em jogo · ${emJogoCount}</button><button data-op="lib-guild-tab" data-id="guardadas" aria-current="${aba==='guardadas'?'page':'false'}">Guardadas · ${archivedCount}</button></nav>`;
-    const archiveActions=readonly?'':`${button('guild-archive-empty','','📦 Guardar as sem membro','sy-secondary')}${aba==='ativas'&&this.game.user?.isGM?button('guild-redistribute','','Redistribuir membros'):''}`;
+    const archiveActions=readonly?'':`${iconButton('guild-archive-empty','','fa-box-archive','Guardar as sem membro','sy-secondary')}${aba==='ativas'&&this.game.user?.isGM?iconButton('guild-redistribute','','fa-shuffle','Redistribuir membros'):''}`;
     const cards=guilds.map((guild,idx)=>{
       const system=guild.system??{},f=facets[idx],motto=stripTags(system.motto??'');
       const membros=guildMembers(guild,resolve).length,nivel=guildLevel(guild,resolve);
@@ -1685,8 +1690,8 @@ export class CampaignLibrary {
       const isArchived=archived.has(guild.uuid);
       const protection=guildProtectionReasons(guild,resolve),daMesa=mesa.has(guild.uuid);
       // a guilda do grupo não se guarda por engano: nem aparece o botão
-      const archiveBtn=readonly?'':(daMesa?`<span class="sy-guild-mesa" title="${e(protection.join(' + '))}">★ da mesa</span>`:button('guild-archive',`${guild.uuid}|${isArchived?'off':'on'}`,isArchived?'↩ Pôr em jogo':'📦 Guardar'));
-      return `<article class="sy-library-card sy-guild-card sy-guild-${f.kind} ${isArchived?'is-archived':''}" style="--sy-stance:${e(st.color)};--sy-kind:${e(kindColor)}" data-search="${e(nameKey(`${guild.name} ${motto} ${f.ap.creator??''} ${f.ap.description??''}`))}" data-category="${e(tokens)}"><div class="sy-library-card-content"><div class="sy-guild-head"><i class="fa-solid ${f.kind==='hansa'?'fa-flag':'fa-landmark'} sy-guild-icon" title="${f.kind==='hansa'?'Hansa (independente)':'Guilda (oficial)'}" aria-hidden="true"></i><div class="sy-guild-head-txt"><small><span class="sy-guild-kind">${f.kind==='hansa'?'Hansa':'Guilda'}</span> · Nível ${e(nivel)} · ${membros} membro(s) · <span class="sy-guild-rel" style="--sy-stance:${e(st.color)}">${e(st.label)}</span>${isArchived?' · <span class="sy-guild-archived-tag">arquivada</span>':''}</small><h3>${e(guild.name)}</h3></div>${selosCard.length?`<div class="sy-guild-seals">${selosCard.map(sealImg).join('')}</div>`:''}</div>${f.ap.symbol?`<p class="sy-guild-symbol"><i class="fa-solid fa-stamp"></i> ${e(f.ap.symbol)}</p>`:''}${motto?`<p class="sy-guild-motto">${e(motto)}</p>`:''}${f.tema.length?`<div class="sy-guild-temas">${f.tema.map(t=>`<span class="sy-guild-tema sy-tema-${t}">${e(({comercio:'Comércio',contrabando:'Contrabando',informacao:'Informação',militar:'Militar',arcano:'Arcano',maritimo:'Marítimo'})[t]||t)}</span>`).join('')}</div>`:''}${abilChips}<div class="sy-library-tabs">${stancePick}${button('guild-open',guild.uuid,'Abrir ficha')}${archiveBtn}</div></div></article>`;
+      const archiveBtn=readonly?'':(daMesa?`<span class="sy-guild-mesa" title="${e(protection.join(' + '))}">★ da mesa</span>`:iconButton('guild-archive',`${guild.uuid}|${isArchived?'off':'on'}`,isArchived?'fa-rotate-left':'fa-box-archive',isArchived?'Pôr em jogo':'Guardar'));
+      return `<article class="sy-library-card sy-guild-card sy-guild-${f.kind} ${isArchived?'is-archived':''}" style="--sy-stance:${e(st.color)};--sy-kind:${e(kindColor)}" data-search="${e(nameKey(`${guild.name} ${motto} ${f.ap.creator??''} ${f.ap.description??''}`))}" data-category="${e(tokens)}"><div class="sy-library-card-content"><div class="sy-guild-head"><i class="fa-solid ${f.kind==='hansa'?'fa-flag':'fa-landmark'} sy-guild-icon" title="${f.kind==='hansa'?'Hansa (independente)':'Guilda (oficial)'}" aria-hidden="true"></i><div class="sy-guild-head-txt"><small><span class="sy-guild-kind">${f.kind==='hansa'?'Hansa':'Guilda'}</span> · Nível ${e(nivel)} · ${membros} membro(s) · <span class="sy-guild-rel" style="--sy-stance:${e(st.color)}">${e(st.label)}</span>${isArchived?' · <span class="sy-guild-archived-tag">arquivada</span>':''}</small><h3>${e(guild.name)}</h3></div>${selosCard.length?`<div class="sy-guild-seals">${selosCard.map(sealImg).join('')}</div>`:''}</div>${f.ap.symbol?`<p class="sy-guild-symbol"><i class="fa-solid fa-stamp"></i> ${e(f.ap.symbol)}</p>`:''}${motto?`<p class="sy-guild-motto">${e(motto)}</p>`:''}${f.tema.length?`<div class="sy-guild-temas">${f.tema.map(t=>`<span class="sy-guild-tema sy-tema-${t}">${e(({comercio:'Comércio',contrabando:'Contrabando',informacao:'Informação',militar:'Militar',arcano:'Arcano',maritimo:'Marítimo'})[t]||t)}</span>`).join('')}</div>`:''}${abilChips}<div class="sy-library-tabs">${stancePick}${iconButton('guild-open',guild.uuid,'fa-up-right-from-square','Abrir ficha')}${archiveBtn}</div></div></article>`;
     }).join('');
     const header=this.panelHeader({tabs:archiveTabs,actions:archiveActions,search:this.searchControl('Buscar por nome, criador ou descrição'),filters:facetsHtml+this.sizeControl('guild')});
     return `${aba==='guardadas'?'<p class="sy-note">Guardadas ficam fora do caminho, com membros e ficha intactos. "↩ Pôr em jogo" traz de volta.</p>':''}${header}<div class="sy-library-grid sy-guild-grid" ${this.gridStyle('guild')}>${cards||'<p class="sy-library-deferred">Nenhuma guilda disponível.</p>'}</div>`;
@@ -1965,7 +1970,7 @@ export class CampaignLibrary {
     const seeds=this.rumorSeeds(region.id);
     const sorteados=roll?[...rumors,...seeds].filter(r=>roll.ids.includes(r.id)):[];
     const sorteioHtml=roll?`<div class="sy-rumor-roll">${sorteados.length?sorteados.map(r=>`<p class="sy-rumor is-rolled${r.auto?' is-auto':''}">${e(r.text)}${r.auto?`<small> · gancho gerado ${button('region-rumor-keep',`${e(region.id)}|${e(r.id)}`,'guardar como rumor')}</small>`:''}</p>`).join(''):'<small>Nada saiu.</small>'}</div>`:'';
-    const rumoresHtml=`<section class="sy-dossier-rumors"><div class="sy-library-share-row">${button('region-rumor-roll',region.id,'🎲 Sortear 1d4 rumores')}${roll?`<small>Saíram ${roll.count} de ${rumors.length+seeds.length} (${rumors.length} seus + ${seeds.length} ganchos)</small>`:''}</div>${sorteioHtml}${rumors.map(rumorRow).join('')||'<small>Nenhum rumor escrito ainda — o sorteio usa os ganchos gerados com os NPCs daqui.</small>'}<div class="sy-dossier-add"><input name="rumorText" placeholder="Novo rumor"><button data-op="lib-region-rumor-add" data-id="${e(region.id)}">Adicionar</button></div></section>`;
+    const rumoresHtml=`<section class="sy-dossier-rumors"><div class="sy-library-share-row">${iconButton('region-rumor-roll',region.id,'fa-dice','Sortear 1d4 rumores')}${roll?`<small>Saíram ${roll.count} de ${rumors.length+seeds.length} (${rumors.length} seus + ${seeds.length} ganchos)</small>`:''}</div>${sorteioHtml}${rumors.map(rumorRow).join('')||'<small>Nenhum rumor escrito ainda — o sorteio usa os ganchos gerados com os NPCs daqui.</small>'}<div class="sy-dossier-add"><input name="rumorText" placeholder="Novo rumor"><button data-op="lib-region-rumor-add" data-id="${e(region.id)}">Adicionar</button></div></section>`;
     // aba inferior: mapas e cenas
     const sceneFolders=Array.from(this.game.folders??[]).filter(f=>f.type==='Scene');
     const looseScenes=scenes.filter(s=>!s.folder);
@@ -2140,7 +2145,7 @@ export class CampaignLibrary {
     const regionAdd=`<select name="monsterHabitatAdd" data-monster="${e(entry.id)}"><option value="">+ região…</option>${sortByName(this.catalogRegions).filter(r=>!habitatRegions.includes(r.id)).map(r=>`<option value="${e(r.id)}">${e(r.name)}</option>`).join('')}</select>`;
     const placeAdd=`<select name="monsterPlaceAdd" data-monster="${e(entry.id)}"><option value="">+ local…</option>${sortByName(this.catalogPlaces).filter(p=>!habitatPlaces.includes(p.id)).map(p=>`<option value="${e(p.id)}">${e(p.name)}</option>`).join('')}</select>`;
     const count=habitatRegions.length+habitatPlaces.length;
-    return `<details class="sy-library-guide sy-monster-locality"><summary>Onde aparece${count?` · ${count}`:''}${anywhere?' · 🌐 qualquer lugar':''}</summary><label class="sy-inline-check"><input type="checkbox" name="monsterAnywhere" data-id="${e(entry.id)}" ${anywhere?'checked':''}> Aparece em qualquer lugar (bandidos, animais comuns…)</label>${anywhere?'<p class="sy-note">Marcado como "qualquer lugar": não precisa taguear região/local.</p>':`<div class="sy-locality-chips">${regionChips||'<small>Nenhuma região marcada.</small>'}</div>${regionAdd}<div class="sy-locality-chips">${placeChips||'<small>Nenhum local específico.</small>'}</div>${placeAdd}`}</details>`;
+    return `<details class="sy-library-guide sy-monster-locality"><summary>Onde aparece${count?` · ${count}`:''}${anywhere?' · qualquer lugar':''}</summary><label class="sy-inline-check"><input type="checkbox" name="monsterAnywhere" data-id="${e(entry.id)}" ${anywhere?'checked':''}> Aparece em qualquer lugar (bandidos, animais comuns…)</label>${anywhere?'<p class="sy-note">Marcado como "qualquer lugar": não precisa taguear região/local.</p>':`<div class="sy-locality-chips">${regionChips||'<small>Nenhuma região marcada.</small>'}</div>${regionAdd}<div class="sy-locality-chips">${placeChips||'<small>Nenhum local específico.</small>'}</div>${placeAdd}`}</details>`;
   }
   itemCard(entry,readonly){
     const style=itemCategoryStyle(entry.category);
@@ -2161,19 +2166,24 @@ export class CampaignLibrary {
       const style=itemCategoryStyle(entry.category),matches=findMatches(entry,documents,typesFor(entry));
       const uuid=matches.find(match=>String(match.uuid).startsWith('Compendium.'))?.uuid;
       const kind=`${itemKindLabel(entry)}${entry.equipment?` · ${entry.equipment}`:''}`;
-      const props=itemProperties(entry).slice(0,3).map(row=>`${row.label}: ${row.value}`).join(' · ');
+      const props=itemProperties(entry).filter(row=>['damage','reduction','range','charges','priceFormula'].includes(row.key)).map(row=>`${row.label} ${row.value}`).join(' · ');
+      const attributes=itemDescriptors(entry).map(item=>item.label),tag=entry.referenceOnly?'Referência':entry.rarity;
       return {id:entry.id,name:entry.name,entry,matches,color:style.color,
-        search:`${entry.name} ${itemGroup(entry).label} ${itemGroup(entry).hint} ${itemKindLabel(entry)} ${entry.equipment??''} ${entry.summary} ${(entry.aliases??[]).join(' ')}`,
-        sort:{group:index,name:entry.name,kind,price:entry.price??undefined},
-        facets:{grupo:itemGroup(entry).id,tipo:itemKindLabel(entry)},
+        search:`${entry.name} ${itemGroup(entry).label} ${itemGroup(entry).hint} ${itemKindLabel(entry)} ${entry.equipment??''} ${entry.descriptors??''} ${entry.rarity??''} ${entry.summary} ${(entry.aliases??[]).join(' ')}`,
+        sort:{group:index,name:entry.name,price:entry.price??undefined,volume:entry.volume??undefined},
+        facets:{grupo:itemGroup(entry).id,tipo:itemKindLabel(entry),atributo:attributes.map(baseAttribute),preco:entry.price??undefined,volume:entry.volume??undefined},
         drag:uuid?`data-drag-item="${e(uuid)}" title="Arraste para uma ficha ou diálogo"`:'',
-        cells:[`${thumb(this.image('item',entry.name,matches[0]?.img,itemFallback(entry)))}<strong>${e(entry.name)}</strong>`,e(kind),`<small>${e(props||'—')}</small>`,`<b class="sy-item-price">${entry.price!=null?e(currency(entry.price)):'—'}</b>`]};
+        cells:[`${thumb(this.image('item',entry.name,matches[0]?.img,itemFallback(entry)))}<span class="sy-book-name"><span><strong title="${e(entry.name)}">${e(entry.name)}</strong>${tag?`<em>${e(tag)}</em>`:''}</span><small>${e(kind)}</small></span>`,
+          `<b class="sy-item-price">${entry.price!=null?e(currency(entry.price)):'—'}</b>`,entry.volume!=null?e(entry.volume):'—',
+          `<span class="sy-book-text" title="${e(attributes.join(', '))}">${e(attributes.join(', ')||'—')}</span>`,`<span class="sy-book-text" title="${e(props||entry.summary)}">${e(props||entry.summary)}</span>`]};
     });
     const chips=itemGroupOptions(books);
-    return {key:'items',rows,placeholder:'Buscar item por nome ou descrição',grid:'minmax(180px,2fr) 1.2fr 2fr 90px',
-      columns:[{label:'Nome',sort:'name'},{label:'Tipo',sort:'kind'},{label:'Propriedades'},{label:'Preço',sort:'price'}],
-      chips:{facet:'grupo',options:chips},
-      selects:[{facet:'tipo',label:'Tipo',options:[...new Set(rows.map(row=>row.facets.tipo))].map(value=>[value,value])}],
+    return {key:'items',book:true,title:'Itens',rows,placeholder:'Nome, tipo, atributo ou descrição',grid:'minmax(220px,2.2fr) 112px 80px minmax(120px,1.3fr) minmax(140px,1.6fr) 24px',
+      columns:[{label:'Nome',sort:'name'},{label:'Preço',sort:'price'},{label:'Volume',sort:'volume'},{label:'Atributos'},{label:'Notas'}],
+      ranges:[{facet:'preco',label:'Preço (T$)'},{facet:'volume',label:'Volume'}],
+      chips:{facet:'grupo',options:chips,icons:ITEM_GROUP_ICON},
+      selects:[{facet:'tipo',label:'Tipo',options:[...new Set(rows.map(row=>row.facets.tipo))].map(value=>[value,value])},
+        {facet:'atributo',label:'Atributo',options:[...new Set(rows.flatMap(row=>row.facets.atributo))].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(value=>[value,value])}],
       detail:({entry,matches})=>{
         const descriptors=itemDescriptors(entry),props=itemProperties(entry);
         return `<div>${descriptors.length?`<div class="sy-item-descriptors">${descriptors.map(item=>`<span class="sy-item-descriptor ${item.tone}">${e(item.label)}</span>`).join('')}</div>`:''}${props.length?`<dl class="sy-item-props">${props.map(row=>`<div><dt>${e(row.label)}</dt><dd>${e(row.value)}</dd></div>`).join('')}</dl>`:''}<p>${e(entry.summary)}</p>${entry.imbued?`<p><b>Imbuído:</b> ${e(entry.imbued)}</p>`:''}${entry.note?`<p class="sy-alert">${e(entry.note)}</p>`:''}<small>${page(entry)}</small>${entry.referenceOnly?'<p class="sy-note">Entrada de referência; não é uma compra automática.</p>':''}${this.links(matches)}</div>`;

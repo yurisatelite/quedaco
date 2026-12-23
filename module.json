@@ -37,11 +37,13 @@
   "styles": [
     "styles/creator.css",
     "styles/library.css",
+    "styles/items.css",
     "styles/compact.css",
     "styles/hourglass.css",
     "styles/battle.css",
     "styles/filter-popover.css",
     "styles/quedaco-sizes.css",
+    "styles/ajustes.css",
     "styles/quedaco-languages.css",
     "styles/relations.css",
     "styles/quests.css",

@@ -31,3 +31,29 @@ test('região junta livro, ficha, local e marcas da Mestra',async()=>{
   assert.deepEqual(filterCreatures(creatures,{region:'huma'}).map(c=>c.name),['A']);
   assert.deepEqual(filterCreatures(creatures,{region:'none'}).map(c=>c.name),['B']);
 });
+
+const itemLibrary=async()=>{
+  const {CampaignLibrary}=await import('../src/library.mjs');
+  return new CampaignLibrary({user:{isGM:true}},{items:[]});
+};
+
+test('itens filtram por preço, volume e atributo; item sem preço fica fora da faixa e no fim da ordem',async()=>{
+  const library=await itemLibrary(),state=library.state.browse.items,find=()=>filterRows(library.itemBrowse().rows,state);
+  state.filters={precoMin:'0',precoMax:'10',volumeMax:'1',atributo:'Leve'};
+  const found=find();
+  assert.ok(found.some(row=>row.name==='Adaga'));
+  assert.ok(found.every(row=>row.entry.price!=null&&row.entry.price<=10&&row.entry.volume<=1));
+  state.filters={};state.sort='price';
+  for(const dir of [1,-1]){state.dir=dir;const list=find();assert.ok(list[0].entry.price!=null);assert.ok(list.at(-1).entry.price==null);}
+});
+
+test('trocar a categoria mantém a faixa de preço; Mais filtros abre e conta o que está ativo',async()=>{
+  const library=await itemLibrary(),state=library.state.browse.items;
+  state.filters={precoMax:'10',tipo:'Munição'};
+  await library.action('lib-browse-chip','items|grupo|armas');
+  assert.deepEqual(state.filters,{precoMax:'10',grupo:'armas'});
+  assert.doesNotMatch(library.render('items'),/data-facet="atributo"/);
+  await library.action('lib-browse-more','items');state.filters.atributo='Leve';
+  const html=library.render('items');
+  assert.match(html,/data-facet="atributo"/);assert.match(html,/--sy-cols:minmax/);assert.match(html,/aria-label="1 ativos"/);assert.match(html,/name="browseRange"/);
+});

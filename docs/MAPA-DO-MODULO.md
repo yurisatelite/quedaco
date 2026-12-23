@@ -339,4 +339,5 @@ Em src/npc-models.mjs, batchSelection verifica a capability opcional npcTemplate
 - `src/panels/browse.mjs`: lista paginada (30 por página) com filtros à vista e colunas ordenáveis, usada por Monstros (`monsterBrowse`) e Itens (`itemBrowse`) em `library.mjs`. Estado em `library.state.browse.<chave>`; a busca troca só `[data-browse-results]` (`app.mjs`). NPCs continuam em cartões, paginados, com busca por dados (`state.npcQuery`, `npcPage`).
 - `src/monster-region.mjs`: região do monstro = livro + flag da ficha + marcas da Mestra (`monsterHabitats`, `monsterPlaces`). Usado pela aba Monstros e pela calculadora (`panels/battle.mjs`, `locate()`). Os 44 do livro têm região; os adaptados sem marca caem em "Sem região".
 - A aba Mapa e o Imbuir ficam guardados atrás do ⋯ (`STORED_AREAS`); o menu Ferramentas de Monstros também.
+- Itens usa o desenho da página Equipment do D&D Beyond (`book:true` em `itemBrowse`): busca, faixas de preço e volume (`ranges`, campo `browseRange`), “Mais filtros” (`lib-browse-more`) e linha com “+”. Visual em `styles/items.css`.
 - Testes: `tests/browse.test.mjs`.
