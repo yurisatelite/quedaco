@@ -1,0 +1,41 @@
+/* Acertos da revisão visual de 23/12/2026 (docs/DESIGN-SISTEMA-VISUAL.md, "Letra base e ícones"). Carrega depois de quedaco-sizes.css. */
+/* Letra base: sem isto, texto sem tamanho próprio herda o do Foundry e fica maior que o resto. */
+.sy-creator .sy-library{font-size:var(--qd-letra-leitura)}
+.sy-library :where(small),.sy-creator .sy-family-missing li small{font-size:var(--qd-letra-min)}
+/* creator.css dá 8px no topo de todo <strong>; dentro de linha e cartão isso desalinha o nome. */
+.sy-creator .sy-library :is(.sy-brow-main,.sy-ambient-org,.sy-ambient-npc) strong{margin:0}
+/* Ícone e texto do botão: mesmo espaço em todo lugar. */
+.sy-creator :is(.sy-btn-icon,.sy-ambient-tools>button,.sy-family button){display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.sy-creator .sy-library .sy-panel-header .sy-btn-icon{width:auto;flex:0 0 auto;min-height:var(--qd-controle);margin:0;padding:6px 12px;font-size:var(--qd-letra-texto)}
+/* NPC: papel, legado e herança no tamanho de etiqueta. */
+.sy-creator .sy-npc-role{font-size:var(--qd-letra-texto)}
+/* Listas (Monstros e Itens): cabeçalho na mesma linha das colunas e só o nome em negrito. */
+.sy-creator .sy-library .sy-table-head button{margin:0;padding:0}
+.sy-creator button.sy-brow-main{font-weight:400}
+.sy-creator .sy-brow-detail .sy-library-status{display:inline-block;margin-left:8px}
+.sy-creator .sy-brow-detail .sy-library-guide{margin:8px 0 0;padding:8px 12px}
+/* Início: os quatro quadros começam na mesma altura. */
+.sy-creator .sy-tiles .sy-tile{align-content:start}
+/* Ambientação */
+.sy-creator .sy-ambient-count{grid-template-columns:repeat(4,auto)}
+.sy-creator .sy-ambient-summary{min-height:56px;box-sizing:border-box}
+.sy-creator .sy-ambient-org:not([open]) .sy-ambient-org-title strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sy-creator article.sy-ambient-org{display:grid;gap:8px;padding:12px}
+.sy-creator article.sy-ambient-org h3{font-size:var(--qd-letra-titulo)}
+.sy-creator .sy-ambient-npc:not(:has(>img)){grid-template-columns:minmax(0,1fr)}
+/* NPC em edição: "Papel secundário" na mesma linha dos outros campos. */
+.sy-creator .sy-library .sy-npc-role2 :is(select,button){margin:0;height:var(--qd-controle);min-height:var(--qd-controle)}
+/* Guilda: menu e botões do cartão com a mesma altura. */
+.sy-creator .sy-guild-card .sy-library-tabs>:is(select,button){height:var(--qd-controle);min-height:var(--qd-controle);margin:0;padding:4px 8px}
+/* Guilda: menu numa linha, botões na outra, sempre no pé do cartão. */
+.sy-creator .sy-guild-card>.sy-library-card-content{display:flex;flex-direction:column;height:100%;box-sizing:border-box}
+.sy-creator .sy-guild-card .sy-library-tabs{margin-top:auto;padding-top:8px}
+.sy-creator .sy-guild-card .sy-library-tabs>select{flex:1 1 100%}
+/* NPC: a faixa de selos sempre ocupa três linhas, para todo cartão ter a mesma altura. */
+.sy-creator .sy-npc-card .sy-npc-tags{min-height:52px;align-content:flex-start}
+/* Monstros em janela estreita: a Hierarquia sai da linha (continua ao abrir) e nada fica cortado. */
+.sy-creator .sy-browse:not(.sy-book){container-type:inline-size}
+@container (max-width:680px){
+  .sy-creator .sy-browse:not(.sy-book) :is(.sy-table-head,.sy-brow-main){min-width:0;grid-template-columns:40px minmax(0,1.8fr) minmax(0,1fr) minmax(0,1.2fr)}
+  .sy-creator .sy-browse:not(.sy-book) :is(.sy-table-head,.sy-brow-main)>:nth-child(4){display:none}
+}

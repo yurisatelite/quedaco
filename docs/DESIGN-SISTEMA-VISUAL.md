@@ -241,6 +241,12 @@ Todos os tamanhos ficam em `styles/quedaco-sizes.css`. Mudar um número lá muda
 - Cartão fechado tem a mesma altura em toda a grade: nome em até 2 linhas (1 em Itens), o resto corta e aparece ao abrir ou no `title`.
 - Exceções: número da ampulheta e da forja (40px ou mais) e pílula (999px).
 
+## Letra base e ícones (23/12/2026)
+
+- O painel tem letra base (`styles/ajustes.css`): texto sem tamanho próprio usa 13px, `<small>` usa 11px. Antes herdava o tamanho do Foundry e ficava maior que o resto.
+- Ícone de botão é sempre Font Awesome, nunca emoji: `iconButton(op,id,icone,texto)` em `library.mjs`. Numa fileira de botões, ou todos têm ícone, ou nenhum.
+- `styles/ajustes.css` carrega depois dos outros e guarda os acertos da revisão visual.
+
 ## Categorias de itens (20/12/2026)
 
 A aba Itens mostra 7 categorias, não as 15 do livro: Armas, Equipamentos (armaduras, escudos, roupas), Utilitários, Consumíveis, Mágicos, Materiais, Serviços. Ficam em `src/item-groups.mjs`.

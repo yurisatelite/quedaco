@@ -653,7 +653,7 @@ test('botão de redistribuir aparece somente para Mestra na aba Em jogo',async()
   const store={guildArchived:['Actor.g1'],sharedContent:{guilds:['Actor.pipi','Actor.g1']}};
   const game={user:{isGM:true},actors:[pipi,outra],settings:{get:(_m,k)=>store[k]??[]}};
   const library=new CampaignLibrary(game,{items:[]});
-  assert.match(library.renderGuilds(false),/data-op="lib-guild-redistribute"[^>]*>Redistribuir membros/);
+  assert.match(library.renderGuilds(false),/data-op="lib-guild-redistribute"[^>]*><i [^>]*><\/i>Redistribuir membros/);
   library.state.guildTab='guardadas';
   assert.doesNotMatch(library.renderGuilds(false),/lib-guild-redistribute/);
   game.user.isGM=false;library.state.guildTab='ativas';

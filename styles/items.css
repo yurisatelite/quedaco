@@ -1,0 +1,42 @@
+/* Aba Itens no desenho da página Equipment do D&D Beyond, com as cores do QUEDAÇO (src/panels/browse.mjs: renderBook). */
+.sy-creator .sy-book{container-type:inline-size;gap:0}
+.sy-creator .sy-library .sy-book>h2.sy-book-title{margin:0;padding:0 0 8px;border-bottom:3px solid var(--qd-accent);font-size:var(--qd-letra-destaque);line-height:1.2}
+.sy-creator .sy-book-panel{display:grid;gap:16px;padding:20px;background:var(--qd-panel)}
+.sy-creator .sy-book-main{display:grid;grid-template-columns:minmax(200px,2fr) minmax(150px,1fr) minmax(150px,1fr) auto;gap:16px;align-items:end}
+.sy-creator .sy-library .sy-book .sy-book-field{display:grid;gap:8px;margin:0;min-width:0}
+.sy-creator .sy-book-field>span{font-size:var(--qd-letra-texto);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.sy-creator .sy-book-range{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sy-creator .sy-library .sy-book-field input{width:100%;min-width:0;height:40px;margin:0;padding:0 12px;font-size:var(--qd-letra-leitura)}
+.sy-creator .sy-library button.sy-book-clear{width:auto;height:40px;margin:0;padding:0 16px;border:1px solid var(--qd-accent);border-radius:var(--qd-canto);background:var(--qd-selected);color:var(--qd-accent);font-weight:700;white-space:nowrap}
+.sy-creator .sy-library .sy-book :is(.sy-book-clear,.sy-book-more,.sy-browse-chips>button){display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.sy-creator .sy-book-more i{font-size:var(--qd-letra-min)}
+.sy-creator .sy-library button.sy-book-more{align-self:center;width:auto;min-height:var(--qd-controle);margin:0 0 12px;padding:4px 20px;border:0;border-radius:0 0 var(--qd-canto) var(--qd-canto);background:var(--qd-panel);color:var(--qd-accent);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.sy-creator .sy-book-more b{display:inline-block;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--qd-accent);color:#07131e;font-size:var(--qd-letra-min)}
+.sy-creator .sy-book .sy-table{gap:8px;margin-top:8px}
+.sy-creator .sy-book :is(.sy-table-head,.sy-brow-main){grid-template-columns:var(--sy-cols);gap:12px;min-width:0}
+.sy-creator .sy-book .sy-table-head{padding:0 16px;font-size:var(--qd-letra-texto);font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:1}
+.sy-creator .sy-book .sy-sort-idle{font-style:normal;opacity:.5}
+.sy-creator .sy-table-head button:focus-visible{outline:2px solid var(--qd-accent);outline-offset:2px}
+.sy-creator .sy-book .sy-brow{background:var(--qd-panel);border-color:var(--qd-line);border-left-color:var(--sy-item,var(--qd-line))}
+.sy-creator .sy-book .sy-brow:is(:hover,.is-open){background:var(--qd-raised);border-color:var(--qd-accent);border-left-color:var(--sy-item,var(--qd-accent))}
+.sy-creator .sy-book button.sy-brow-main{height:64px;padding:8px 16px;font-size:var(--qd-letra-leitura);font-weight:400;text-align:left}
+.sy-creator .sy-book .sy-brow-main>span{gap:12px}
+.sy-creator .sy-book .sy-brow-main img{width:44px;height:44px;flex-basis:44px;border-radius:var(--qd-canto-p);object-fit:cover}
+.sy-creator .sy-book-name{display:grid;gap:2px;min-width:0}
+.sy-creator .sy-book-name>span{display:flex;align-items:center;gap:8px;min-width:0}
+.sy-creator .sy-book .sy-brow-detail small{display:block;margin-top:4px}
+.sy-creator .sy-book-name strong{font-size:var(--qd-letra-titulo)}
+.sy-creator .sy-book-name small{color:var(--qd-muted);font-size:var(--qd-letra-texto)}
+.sy-creator .sy-book-name em{flex:0 0 auto;padding:2px 8px;border-radius:var(--qd-canto-p);background:var(--qd-line);font-size:var(--qd-letra-min);font-style:normal;font-weight:700}
+.sy-creator .sy-book-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;white-space:normal;line-height:1.35}
+.sy-creator .sy-book .sy-brow-main>.sy-brow-plus{justify-content:center;color:var(--qd-accent);font-size:var(--qd-letra-destaque);font-weight:700;line-height:1}
+.sy-creator .sy-brow-plus::before{content:"+"}
+.sy-creator .is-open .sy-brow-plus::before{content:"−"}
+.sy-creator .sy-book .sy-brow-detail{padding:16px;border-color:var(--qd-line);font-size:var(--qd-letra-leitura)}
+@container (max-width:760px){
+  .sy-creator .sy-book-main{grid-template-columns:1fr 1fr}
+  .sy-creator .sy-book-main :is(.sy-book-search,.sy-book-clear){grid-column:1/-1}
+  /* Janela estreita: Atributos e Notas saem da linha; continuam ao abrir. */
+  .sy-creator .sy-book :is(.sy-table-head,.sy-brow-main){grid-template-columns:minmax(0,1fr) 96px 80px 24px}
+  .sy-creator .sy-book :is(.sy-table-head,.sy-brow-main)>:is(:nth-child(4),:nth-child(5)){display:none}
+}

@@ -7,7 +7,7 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;
 export function filterPopover({ id, count = 0, body, label = 'Filtros', clear = '' }) {
   const open = OPEN.has(id);
   return `<div class="sy-fpop" data-fpop="${esc(id)}">`
-    + `<button type="button" class="sy-fpop-btn" data-fpop-toggle="${esc(id)}" aria-haspopup="dialog" aria-expanded="${open}" aria-controls="fpop-${esc(id)}">${esc(label)}${count ? ` <b class="sy-fpop-count" aria-label="${count} ativos">${count}</b>` : ''}</button>`
+    + `<button type="button" class="sy-fpop-btn" data-fpop-toggle="${esc(id)}" aria-haspopup="dialog" aria-expanded="${open}" aria-controls="fpop-${esc(id)}"><i class="fa-solid fa-filter" aria-hidden="true"></i>${esc(label)}${count ? ` <b class="sy-fpop-count" aria-label="${count} ativos">${count}</b>` : ''}</button>`
     + `<div class="sy-fpop-panel" id="fpop-${esc(id)}" role="dialog" aria-label="${esc(label)}" ${open ? '' : 'hidden'}>${body}${clear}</div></div>`;
 }
 
