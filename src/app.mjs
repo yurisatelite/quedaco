@@ -4,7 +4,7 @@ import {CampaignLibrary,navAreaEntries} from './library.mjs';
 import {MODULE_ID,escapeHTML as e} from './adapter.mjs';
 import {clampPan,zoomToPoint} from './map-view.mjs';
 import {openWorldCatalogEditor} from './panels/world-catalog.mjs';
-import {questRewardRow,questTaskRow,readQuestForm} from './panels/quests.mjs';
+import {bindQuestEditing} from './quest-edit.mjs';
 import {renderFamilyArea} from './family-view.mjs';
 import {renderAmbientacao} from './panels/ambientacao.mjs';
 import {openAmbientImporter,exportAmbientContent,createAmbientNpcModels} from './panels/ambient-import.mjs';
@@ -32,7 +32,7 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
   async rerender(preserve=true){if(!this.element)return;const scroller=this._scroller();if(preserve&&scroller)this._restoreScroll={top:scroller.scrollTop,left:scroller.scrollLeft};else this._restoreScroll={top:0,left:0};return this.render(true);}
   _onRender(context,options){super._onRender(context,options);installFilterPopovers();if(!this.element)return;const root=this.element,scroller=this._scroller();if(scroller&&this._restoreScroll){scroller.scrollTop=this._restoreScroll.top;scroller.scrollLeft=this._restoreScroll.left;this._restoreScroll=null;}if(this._scrollNpcIntoView){this._scrollNpcIntoView=false;root.querySelector?.('[data-npc-editor]')?.scrollIntoView({block:'nearest',behavior:'smooth'});}if(this._scrollMapDrawerIntoView){this._scrollMapDrawerIntoView=false;root.querySelector?.('.sy-map-drawer')?.scrollIntoView({block:'nearest',behavior:'smooth'});}root.addEventListener('click',this._click??=(event)=>this.handleClick(event));root.addEventListener('change',this._change??=(event)=>this.handleChange(event));root.addEventListener('input',this._input??=(event)=>{
       if(/^(monster|item|guild|npc)CardSize$/.test(event.target.name)){const area=event.target.name.replace('CardSize','');const size=Math.min(420,Math.max(140,Number(event.target.value)||270));this.library.state[event.target.name]=size;for(const grid of root.querySelectorAll(`.sy-${area}-grid`))grid.style.setProperty('--sy-card',`${size}px`);return;}
-    });root.addEventListener('dragstart',this._dragStart??=(event)=>{const card=event.target.closest?.('[data-drag-actor],[data-drag-item]');if(!card||!event.dataTransfer)return;const payload=card.dataset.dragActor?{type:'Actor',uuid:card.dataset.dragActor}:{type:'Item',uuid:card.dataset.dragItem};event.dataTransfer.setData('text/plain',JSON.stringify(payload));event.dataTransfer.effectAllowed='copy';});this._bindImages(root);for(const zone of root.querySelectorAll?.('[data-forge-drop]')??[]){zone.addEventListener('dragover',event=>{event.preventDefault();event.dataTransfer.dropEffect='copy';});zone.addEventListener('drop',async event=>{event.preventDefault();try{const data=JSON.parse(event.dataTransfer.getData('text/plain'));if(data.type!=='Item')throw Error('Arraste um equipamento da ficha.');await this.library.setForgeBase(data.uuid,zone.dataset.forgeDrop);await this.rerender(true);}catch(error){ui.notifications.warn(error.message);}});}this._bindMap(root);}
+    });bindQuestEditing(root,this.library,()=>this.rerender(true));root.addEventListener('dragstart',this._dragStart??=(event)=>{const card=event.target.closest?.('[data-drag-actor],[data-drag-item]');if(!card||!event.dataTransfer)return;const payload=card.dataset.dragActor?{type:'Actor',uuid:card.dataset.dragActor}:{type:'Item',uuid:card.dataset.dragItem};event.dataTransfer.setData('text/plain',JSON.stringify(payload));event.dataTransfer.effectAllowed='copy';});this._bindImages(root);for(const zone of root.querySelectorAll?.('[data-forge-drop]')??[]){zone.addEventListener('dragover',event=>{event.preventDefault();event.dataTransfer.dropEffect='copy';});zone.addEventListener('drop',async event=>{event.preventDefault();try{const data=JSON.parse(event.dataTransfer.getData('text/plain'));if(data.type!=='Item')throw Error('Arraste um equipamento da ficha.');await this.library.setForgeBase(data.uuid,zone.dataset.forgeDrop);await this.rerender(true);}catch(error){ui.notifications.warn(error.message);}});}this._bindMap(root);}
   _bindImages(root){
     this._brokenImg??=new Set();
     for(const image of root.querySelectorAll?.('img[data-fallback-src],img[data-fallback-srcs]')??[]){
@@ -83,11 +83,9 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
     if(!button||button.disabled||this.busy)return;
     if(button.dataset.op==='lib-open'){try{await this.library.open(button.dataset.id);}catch(error){ui.notifications.warn(error.message);}return;}
     if(button.dataset.op==='lib-region-carousel'){const strip=this.element?.querySelector('.sy-region-carousel');if(strip)strip.scrollBy({left:(button.dataset.id==='next'?1:-1)*240,behavior:'smooth'});return;}
-    // estes dois mexem só no formulário aberto: redesenhar apagaria o que já foi digitado
-    if(button.dataset.op==='lib-quest-row'){const kind=button.dataset.id==='reward'?'reward':'task';const box=this.element.querySelector(`[data-quest-rows="${kind}"]`);box?.insertAdjacentHTML('beforeend',kind==='reward'?questRewardRow():questTaskRow());box?.lastElementChild?.querySelector('input')?.focus();return;}
-    if(button.dataset.op==='lib-quest-image'){const input=this.element.querySelector('[name="questImage"]');const FP=foundry.applications.apps.FilePicker.implementation;new FP({type:'image',current:input?.value||'',callback:path=>{if(input)input.value=path;}}).render(true);return;}
+    if(button.dataset.op==='lib-quest-image'){const id=button.dataset.id,FP=foundry.applications.apps.FilePicker.implementation;new FP({type:'image',current:this.library.quests.get(id)?.image||'',callback:async path=>{await this.library.action('lib-quest-set',id,{field:'image',value:path});this.rerender(true);}}).render(true);return;}
     this.busy=true;button.disabled=true;this.message='';const navigation=button.dataset.op==='area';this.element?.querySelector?.('.sy-shell')?.insertAdjacentHTML('beforeend','<div class="sy-busy" role="status"><span></span><strong>Carregando…</strong></div>');
-    try{const {op}=button.dataset;
+    try{let {op}=button.dataset;
       if(op==='catalog-edit')await openWorldCatalogEditor(game.modules.get('quedaco').api);
       if(op==='ambient-import')openAmbientImporter(game.modules.get(MODULE_ID).api);
       if(op==='ambient-export')exportAmbientContent(game.modules.get(MODULE_ID).api);
@@ -105,7 +103,8 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
         if(op==='lib-npc-edit')this._scrollNpcIntoView=true;
         if((op==='lib-quest-open'&&id)||op==='lib-quest-new')this.area='quests';
         if(op==='lib-npc-audit'&&this.area==='home')this.area='npcs';
-        if(op==='lib-quest-save')data=readQuestForm(this.element.querySelector('[data-quest-editor]'),this.library.allNpcActors());
+        if(op==='lib-quest-clear'){op='lib-quest-set';[id,data]=[id.split('|')[0],{field:id.split('|')[1],value:''}];}
+        if(op==='lib-quest-primary'){op='lib-quest-set';data={field:'primary',value:!this.library.quests.get(id)?.primary};}
         if(op==='lib-place'||op==='lib-map-focus')this._scrollMapDrawerIntoView=true;
         if(op==='lib-region-rumor-add'){const wrap=button.closest('.sy-dossier-add');data={text:wrap?.querySelector('[name="rumorText"]')?.value??''};if(wrap?.querySelector('[name="rumorText"]'))wrap.querySelector('[name="rumorText"]').value='';}
         if(op==='lib-region-scene-info'){const ta=this.element.querySelector(`[name="regionSceneInfo"][data-id="${CSS.escape(button.dataset.id)}"]`)||this.element.querySelector('[name="regionSceneInfo"]');data={text:ta?.value??''};}
@@ -163,9 +162,7 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
     if(name==='npcRoleQuick'){try{await this.library.action('lib-npc-role',event.target.dataset.id,{role:value});}catch(error){ui.notifications.warn(error.message);}this.rerender(true);return;}
     // atitude trocada ao vivo na visão do jogador, sem abrir o editor do NPC
     if(name==='npcAuditPick'){try{await this.library.action('lib-npc-audit-pick',value);}catch(error){ui.notifications.warn(error.message);}this.rerender(true);return;}
-    if(name==='questVisibility'){const box=this.element.querySelector('.sy-quest-players');if(box)box.hidden=value!=='some';return;}
-    if(name==='questStatusFilter'||name==='questStatusQuick'){try{if(name==='questStatusFilter')await this.library.action('lib-quest-filter',value);else await this.library.action('lib-quest-status',event.target.dataset.id,{status:value});}catch(error){ui.notifications.warn(error.message);}this.rerender(true);return;}
-    if(name?.startsWith('quest'))return; // o editor de missão só é lido ao salvar
+    if(name.startsWith('quest'))return; // as missões têm escuta própria (quest-edit.mjs)
     if(name==='npcRoleFilter'){try{await this.library.action('lib-npc-filter',value);}catch(error){ui.notifications.warn(error.message);}this.rerender(true);return;}
     if(name==='npcAttitudeLive'){try{await this.library.action('lib-npc-attitude',event.target.dataset.id,{attitude:value});}catch(error){ui.notifications.warn(error.message);}this.rerender(true);return;}
     if(name==='npcSceneQuick'){try{await this.library.action('lib-npc-scene',event.target.dataset.id,{scene:value});}catch(error){ui.notifications.warn(error.message);}this.rerender(true);return;}

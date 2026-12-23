@@ -290,7 +290,7 @@ export class CampaignLibrary {
   npcFolderPlan(){return planNpcFolderOrganization({actors:Array.from(this.game.actors??[]),folders:Array.from(this.game.folders??[]),regions:this.catalogRegions,places:this.catalogPlaces});}
   async applyNpcFolderOrganization(){this.assertGM();const folders=Array.from(this.game.folders??[]),plan=this.npcFolderPlan();if(!plan.rows.length)return plan;const FolderCls=globalThis.Folder;const created=[];const makeFolder=async data=>{const existing=folders.find(folder=>folder.type==='Actor'&&String(folder.name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()===String(data.name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()&&(folder.folder?.id??folder.parent?.id??null)===(data.folder??null));if(existing)return existing;const row=FolderCls?await FolderCls.create(data):null;if(row){folders.push(row);created.push(row);}return row;};for(const row of plan.rows){let parent=null;for(const name of row.target){const folder=await makeFolder({name,type:'Actor',folder:parent?.id??null});if(!folder)throw Error('O Foundry não disponibilizou a criação de pastas.');parent=folder;}const actor=this.game.actors?.get?.(row.actorId)??Array.from(this.game.actors??[]).find(item=>item.id===row.actorId);if(actor&&parent?.id)await actor.update({folder:parent.id});}return {...plan,created:created.length};}
 
-  constructor(game,catalog){this.game=game;this.catalog=catalog;this.images=new ImageResolver(game,MODULE_ID,ASSET_ROOT_KEY);this.quests=new QuestLog(game);this.actors=[];this.failures=[];this.loaded=false;this.state={mapView:'regions',region:null,place:null,map:{scale:1,tx:0,ty:0,focus:null,layer:'auto',movingPins:false},npcRole:'all',npcLink:'all',npcPlaceFilter:'all',npcLevelMin:0,npcLevelMax:12,npcDragonOnly:false,npcVendorOnly:false,npcAudit:false,npcAuditFilter:'all',npcMilitarOnly:false,npcActor:null,npcSaved:null,npcEditRole:null,npcEditRegion:null,npcEditPlace:null,monsterFacets:{},browse:{monsters:newBrowseState(),items:newBrowseState('group')},npcQuery:'',npcPage:0,monsterCardSize:170,itemCardSize:250,guildCardSize:230,npcCardSize:250,npcPlayerRegion:null,npcLegacyFilter:'all',npcHeritageFilter:'all',npcGuildFilter:'all',localNpcRole:'all',localNpcLegacy:'all',guildFacets:{},guildTab:'ativas',questStatus:'all',questOpen:null,questEditing:null,regionTakeover:false,regionScene:null,regionTab:'rumores',regionRumorRoll:null,regionRumorEdit:null,regionNpcRoleFilter:'all',cart:{actorId:'',lines:[]},sellActorId:''};this.modBuilder={baseId:'',materialId:'',sigils:[],tab:'prefixo'};this.forgeBuilder={smithId:'',baseUuid:'',materialId:'',sigils:[],tab:'prefixo'};}
+  constructor(game,catalog){this.game=game;this.catalog=catalog;this.images=new ImageResolver(game,MODULE_ID,ASSET_ROOT_KEY);this.quests=new QuestLog(game);this.actors=[];this.failures=[];this.loaded=false;this.state={mapView:'regions',region:null,place:null,map:{scale:1,tx:0,ty:0,focus:null,layer:'auto',movingPins:false},npcRole:'all',npcLink:'all',npcPlaceFilter:'all',npcLevelMin:0,npcLevelMax:12,npcDragonOnly:false,npcVendorOnly:false,npcAudit:false,npcAuditFilter:'all',npcMilitarOnly:false,npcActor:null,npcSaved:null,npcEditRole:null,npcEditRegion:null,npcEditPlace:null,monsterFacets:{},browse:{monsters:newBrowseState(),items:newBrowseState('group')},npcQuery:'',npcPage:0,monsterCardSize:170,itemCardSize:250,guildCardSize:230,npcCardSize:250,npcPlayerRegion:null,npcLegacyFilter:'all',npcHeritageFilter:'all',npcGuildFilter:'all',localNpcRole:'all',localNpcLegacy:'all',guildFacets:{},guildTab:'ativas',questStatus:'active',questTab:'details',questField:null,questDraft:null,questOpen:null,regionTakeover:false,regionScene:null,regionTab:'rumores',regionRumorRoll:null,regionRumorEdit:null,regionNpcRoleFilter:'all',cart:{actorId:'',lines:[]},sellActorId:''};this.modBuilder={baseId:'',materialId:'',sigils:[],tab:'prefixo'};this.forgeBuilder={smithId:'',baseUuid:'',materialId:'',sigils:[],tab:'prefixo'};}
   image(kind,id,documentImg='',fallback='icons/svg/mystery-man.svg'){return this.images.resolve(kind,id,documentImg,fallback);}
   async reindexImages(){
     this.assertGM();
@@ -705,7 +705,7 @@ export class CampaignLibrary {
     document.sheet.render(true);
   }
   async action(op,id,data={}){
-    const openOps=['lib-map','lib-region','lib-place','lib-map-focus','lib-map-zoom','lib-map-reset','lib-map-layer','lib-open-scene','lib-npc-buy','lib-npc-open','lib-forge-clear','lib-forge-add','lib-forge-remove','lib-forge-imbue','lib-forge-tab','lib-forge-pay','lib-forge-base','lib-imbue-pay','lib-guild-open','lib-quest-filter','lib-quest-open',
+    const openOps=['lib-map','lib-region','lib-place','lib-map-focus','lib-map-zoom','lib-map-reset','lib-map-layer','lib-open-scene','lib-npc-buy','lib-npc-open','lib-forge-clear','lib-forge-add','lib-forge-remove','lib-forge-imbue','lib-forge-tab','lib-forge-pay','lib-forge-base','lib-imbue-pay','lib-guild-open','lib-quest-filter','lib-quest-open','lib-quest-tab','lib-quest-art','lib-quest-tracker',
       // aba de NPCs do jogador: navegar, anotar e marcar a tag do grupo são dele
       'lib-npc-player-region','lib-npc-note-save','lib-npc-role2','lib-npc-haggle',
       // carrinho e venda: quem monta e fecha é o jogador, na ficha dele
@@ -872,13 +872,22 @@ export class CampaignLibrary {
       const facets=Object.values(this.state.monsterFacets??{}).flat().filter(Boolean),archetype=facets.length?facets.join(', '):'ameaça';
       await this.runGenerator(generatorScope({kind:'monster',archetype,count:1}));
     }
-    if(op==='lib-quest-filter'){this.state.questStatus=QUEST_STATUSES.some(([status])=>status===id)?id:'all';this.state.questOpen=null;}
-    if(op==='lib-quest-open'){this.state.questOpen=id||null;this.state.questEditing=null;}
-    if(op==='lib-quest-new')this.state.questEditing='';
-    if(op==='lib-quest-edit')this.state.questEditing=id;
-    if(op==='lib-quest-cancel')this.state.questEditing=null;
-    if(op==='lib-quest-save'){const saved=await this.quests.save(id,data.data,data.visibility);this.state.questEditing=null;this.state.questOpen=saved.id;}
-    if(op==='lib-quest-status')await this.quests.setStatus(id,data.status);
+    if(op==='lib-quest-filter'){this.state.questStatus=QUEST_STATUSES.some(([status])=>status===id)?id:'active';this.state.questOpen=null;}
+    if(op==='lib-quest-open'){this.state.questOpen=id||null;this.state.questTab='details';this.state.questField=null;this.state.questDraft=null;}
+    if(op==='lib-quest-tab')this.state.questTab=id;
+    if(op==='lib-quest-art'){const quest=this.quests.get(id),Popout=globalThis.foundry?.applications?.apps?.ImagePopout;if(quest?.image&&Popout)new Popout({src:quest.image,window:{title:quest.name}}).render({force:true});}
+    if(op==='lib-quest-tracker')this.game.modules.get(MODULE_ID)?.api?.toggleQuestTracker?.();
+    // nasce como rascunho e já abre com o nome pronto para escrever
+    if(op==='lib-quest-new'){const saved=await this.quests.save('',{name:'Nova missão',status:'inactive'},{mode:'gm',users:[]});Object.assign(this.state,{questOpen:saved.id,questStatus:'inactive',questTab:'details',questField:'name',questDraft:{field:'name',value:''}});}
+    if(op==='lib-quest-field'){this.state.questField=id||null;this.state.questDraft=null;}
+    if(op==='lib-quest-set'){const actor=data.field==='giver'?this.allNpcActors().find(row=>row.name===String(data.value??'').trim()):null;await this.quests.setField(id,data.field,data.value,{...(data.field==='giver'?{giverUuid:actor?`Actor.${actor.id}`:''}:{}),...data.extra});}
+    if(op==='lib-quest-state'){const [questId,status]=String(id).split('|');await this.quests.setStatus(questId,status);}
+    if(op==='lib-quest-visibility')await this.quests.update(id,{},data.visibility);
+    if(op==='lib-quest-hide'){const [questId,kind,rowId]=String(id).split('|');await this.quests.changeRows(questId,kind,rows=>rows.map(row=>row.id===rowId?{...row,hidden:!row.hidden}:row));}
+    if(op==='lib-quest-rewards'){const [questId,mode]=String(id).split('|');await this.quests.changeRows(questId,'reward',rows=>rows.map(row=>({...row,hidden:mode==='hide'})));}
+    if(op==='lib-quest-move')await this.quests.moveRow(id,data.kind,data.from,data.to);
+    if(op==='lib-quest-row-delete'){const [questId,kind,rowId]=String(id).split('|'),row=this.quests.get(questId)?.[kind==='task'?'tasks':'rewards'].find(item=>item.id===rowId);if(row&&await this.confirmQuestRowDelete(kind,row))await this.quests.changeRows(questId,kind,rows=>rows.filter(item=>item.id!==rowId));}
+    if(op==='lib-quest-giver'){const uuid=this.quests.get(id)?.giverUuid;Array.from(this.game.actors??[]).find(actor=>`Actor.${actor.id}`===uuid)?.sheet?.render?.(true);}
     if(op==='lib-quest-task'){const [questId,taskId]=String(id).split('|');await this.quests.cycleTask(questId,taskId);}
     if(op==='lib-quest-delete'){const quest=this.quests.get(id);if(quest&&await this.confirmQuestDelete(quest)){await this.quests.remove(id);this.state.questOpen=null;}}
     if(op==='lib-quest-import'){const created=await this.quests.importForeign();globalThis.ui?.notifications?.info?.(`${created.length} missão(ões) trazida(s).`);}
@@ -1266,6 +1275,10 @@ export class CampaignLibrary {
     return `<main class="sy-library">${readonly?'<small>LIBERADO PELO MESTRE</small>':''}<h2>${titles[area]}</h2>${body}</main>`;
   }
   renderQuests(readonly=false){return questPanel.renderQuests(this,readonly);}
+  async confirmQuestRowDelete(kind,row){
+    const Dialog=globalThis.foundry?.applications?.api?.DialogV2;if(!Dialog?.confirm)throw Error('Não foi possível pedir a confirmação.');
+    return Dialog.confirm({window:{title:kind==='task'?'Apagar objetivo':'Apagar recompensa'},content:`<p>Apagar <strong>${e(row.name)}</strong>?</p>`});
+  }
   async confirmQuestDelete(quest){
     const Dialog=globalThis.foundry?.applications?.api?.DialogV2;if(!Dialog?.confirm)throw Error('Não foi possível pedir a confirmação.');
     return Dialog.confirm({window:{title:'Apagar missão'},content:`<p>Apagar <strong>${e(quest.name)}</strong> e o Diário dela? Isso não tem volta.</p>`});

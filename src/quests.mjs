@@ -16,6 +16,8 @@ export const TASK_STATES=Object.freeze([['open','Em aberto'],['done','Feito'],['
 export const STATUS_LABELS=Object.freeze({active:'Ativa',available:'Disponível',completed:'Concluída',failed:'Fracassada',inactive:'Rascunho'});
 const STATUS_ORDER=Object.keys(STATUS_LABELS);
 const OBSERVER=2,NONE=0;
+const ROW_KEYS={task:'tasks',reward:'rewards'};
+const EDITABLE_FIELDS=['name','giver','placeId','location','image','description','playerNotes','gmNotes','primary'];
 
 const list=value=>Array.isArray(value)?value:[];
 const text=value=>String(value??'').trim();
@@ -40,8 +42,9 @@ export function normalizeQuest(value={}){
     image:text(value.image),
     description:String(value.description??'').trim(),
     gmNotes:String(value.gmNotes??'').trim(),
+    playerNotes:String(value.playerNotes??'').trim(),
     tasks:list(value.tasks).filter(row=>text(row?.name)).map(row=>({id:text(row.id)||newId(),name:text(row.name),state:taskStates.has(row.state)?row.state:'open',hidden:Boolean(row.hidden)})),
-    rewards:list(value.rewards).filter(row=>text(row?.name)).map(row=>({id:text(row.id)||newId(),name:text(row.name),hidden:Boolean(row.hidden)})),
+    rewards:list(value.rewards).filter(row=>text(row?.name)).map(row=>({id:text(row.id)||newId(),name:text(row.name),image:text(row.image),uuid:text(row.uuid),hidden:Boolean(row.hidden)})),
     source:text(value.source)
   };
 }
@@ -150,6 +153,30 @@ export class QuestLog {
     const order=TASK_STATES.map(([state])=>state),quest=normalizeQuest(this.entry(id).flags[MODULE_ID][QUEST_FLAG]);
     const tasks=quest.tasks.map(row=>row.id===taskId?{...row,state:order[(order.indexOf(row.state)+1)%order.length]}:row);
     return this.update(id,{tasks});
+  }
+  /** Edição no próprio lugar: um campo por vez. `task:new` acrescenta; `task:<id>` renomeia.
+   *  Nome e item em branco não apagam nada: apagar tem botão próprio. */
+  async setField(id,field,value,extra={}){
+    const [kind,rowId]=String(field).split(':'),content=String(value??'').trim();
+    if(kind==='task'||kind==='reward'){
+      if(!content)return this.entry(id);
+      const key=ROW_KEYS[kind],rows=normalizeQuest(this.entry(id).flags[MODULE_ID][QUEST_FLAG])[key];
+      return this.update(id,{[key]:rowId==='new'?[...rows,{...extra,name:content}]:rows.map(row=>row.id===rowId?{...row,name:content}:row)});
+    }
+    if(!EDITABLE_FIELDS.includes(kind))throw Error('Campo de missão desconhecido.');
+    if(kind==='name'&&!content)return this.entry(id);
+    return this.update(id,{...extra,[kind]:kind==='primary'?Boolean(value):content});
+  }
+  /** Muda, move ou apaga uma linha de objetivo ou recompensa. */
+  async changeRows(id,kind,change){
+    const key=ROW_KEYS[kind];if(!key)throw Error('Lista de missão desconhecida.');
+    return this.update(id,{[key]:change(normalizeQuest(this.entry(id).flags[MODULE_ID][QUEST_FLAG])[key])});
+  }
+  moveRow(id,kind,from,to){
+    return this.changeRows(id,kind,rows=>{
+      const start=rows.findIndex(row=>row.id===from),end=rows.findIndex(row=>row.id===to);if(start<0||end<0||start===end)return rows;
+      const next=[...rows],[moved]=next.splice(start,1);next.splice(end,0,moved);return next;
+    });
   }
   async remove(id){this.assertGM();await this.entry(id).delete();}
   /** Missões antigas do Forien que ainda não foram trazidas. Só leitura. */

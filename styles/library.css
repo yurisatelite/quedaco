@@ -71,12 +71,6 @@
 /* retrato de corpo inteiro cortado no quadrado corta a cabeça se centralizar no meio:
    ancorar em 30% da altura deixa o rosto no enquadramento na esmagadora maioria das artes */
 .sy-creator .sy-library-thumb{width:44px;height:44px;flex:0 0 44px;object-fit:cover;object-position:50% 30%;border-radius:var(--qd-canto-p);border:1px solid #3a4a5c;background:#0f1620}
-.sy-creator .sy-quest-tabs .sy-quest-count{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;padding:0 6px;border-radius:var(--qd-canto);background:#0e1822;color:#9ae8ff;font-size:var(--qd-letra-min)}
-.sy-creator .sy-quest-card>.sy-card-figure-full{height:220px}
-.sy-creator .sy-quest-card .sy-library-chips{margin-top:0}
-.sy-creator .sy-quest-objectives{list-style:none;margin:12px 0;padding:0;display:grid;gap:6px}
-.sy-creator .sy-quest-objectives li{display:flex;gap:8px;align-items:flex-start;padding:6px 8px;border-radius:var(--qd-canto-p);background:#111923;color:#d9e8f2;font-size:var(--qd-letra-texto)}
-.sy-creator .sy-quest-objectives li.is-complete{color:#91ddb0;text-decoration:line-through}.sy-creator .sy-quest-objectives li.is-failed{color:#f5a5a5}
 .sy-creator .sy-library-figure{display:block;width:100%;max-height:280px;object-fit:cover;border-radius:var(--qd-canto);border:1px solid #3a4a5c;background:#0f1620;margin:8px 0}
 .sy-creator .sy-map-wrap{position:relative;display:block;max-width:900px;margin:6px auto 16px}
 .sy-creator .sy-map-banner{display:block;width:100%;height:auto;border:1px solid #3a4a5c;border-radius:var(--qd-canto);background:#0d1420}
@@ -713,16 +707,3 @@
 .sy-creator .sy-pager{display:flex;justify-content:center;align-items:center;gap:12px;padding:8px 0}
 .sy-creator .sy-pager button{width:auto;min-height:var(--qd-controle);padding:4px 12px}
 /* Missões: todos os cartões do mesmo tamanho; o cartão inteiro abre a missão */
-.sy-creator .sy-library .sy-quest-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));align-items:start}
-.sy-creator .sy-quest-card{height:340px;display:flex;flex-direction:column}
-.sy-creator .sy-quest-card>.sy-card-figure{flex:0 0 140px;height:140px;overflow:hidden}
-.sy-creator .sy-quest-card>.sy-card-figure img{width:100%;height:100%;object-fit:cover;object-position:top}
-.sy-creator .sy-quest-noart{display:flex;align-items:center;justify-content:center;font-size:var(--qd-letra-destaque);opacity:.35}
-.sy-creator .sy-quest-card .sy-library-card-content{display:flex;flex-direction:column;gap:4px;flex:1;min-height:0;overflow:hidden}
-.sy-creator .sy-quest-card .sy-library-chips{flex:0 0 auto;max-height:44px;overflow:hidden}
-.sy-creator .sy-quest-card :is(h3,p){margin:0;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;flex:0 0 auto}
-.sy-creator .sy-quest-card h3{-webkit-line-clamp:2;line-clamp:2;font-size:var(--qd-letra-titulo)}
-.sy-creator .sy-quest-card p{-webkit-line-clamp:3;line-clamp:3;font-size:var(--qd-letra-texto)}
-.sy-creator .sy-quest-card small{margin-top:auto}
-.sy-creator .sy-quest-card button.sy-quest-open{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;cursor:pointer}
-.sy-creator .sy-quest-card button.sy-quest-open:hover{box-shadow:inset 0 0 0 2px #35ceea}

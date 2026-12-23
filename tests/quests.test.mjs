@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {QUEST_FOLDER,QuestLog,normalizeQuest,plainQuestText,questCounts,questFromForien,questOwnership,questPageHtml,questView,questVisibility} from '../src/quests.mjs';
 import {CampaignLibrary} from '../src/library.mjs';
+import {questTrackerHTML} from '../src/panels/quests.mjs';
 
 // Diário de mentira com a mesma regra do Foundry: update mescla objetos, não troca.
 function fakeWorld({gm=true,journal=[]}={}){
@@ -76,16 +77,47 @@ test('clicar no objetivo alterna aberto, feito e falhou; contagem por estado',as
 test('aba Missões: Mestra cria, edita e traz antigas; jogador só consulta',async()=>{
   const {game}=fakeWorld({journal:[old()]});const library=new CampaignLibrary(game,{items:[],entry:()=>null});
   let html=library.render('quests');assert.match(html,/Nova missão/);assert.match(html,/Trazer missões antigas/);assert.doesNotMatch(html,/não está disponível/);
-  await library.action('lib-quest-new','');assert.match(library.render('quests'),/data-quest-editor=""/);
-  await library.action('lib-quest-save','',{data:{name:'Nova <b>',status:'active'},visibility:{mode:'all',users:[]}});
-  html=library.render('quests');assert.match(html,/Nova &lt;b&gt;/);assert.match(html,/Voltar|Todas as missões/);
+  await library.action('lib-quest-new','');html=library.render('quests');assert.match(html,/data-quest-field="name"/,'nasce com o nome pronto para escrever');
+  const id=library.state.questOpen;assert.deepEqual(library.quests.get(id).visibility,{mode:'gm',users:[]});
+  await library.action('lib-quest-set',id,{field:'name',value:'Nova <b>'});await library.action('lib-quest-state',`${id}|active`);await library.action('lib-quest-visibility',id,{visibility:{mode:'all',users:[]}});
+  await library.action('lib-quest-field','');html=library.render('quests');assert.match(html,/Nova &lt;b&gt;/);assert.match(html,/data-quest-drop="giver"/);assert.match(html,/data-quest-drop="reward"/);
   const player=new CampaignLibrary({...game,user:{id:'p2',isGM:false}},{items:[],entry:()=>null});
-  const view=player.render('quests',true);assert.match(view,/Nova &lt;b&gt;/);assert.doesNotMatch(view,/Nova missão|lib-quest-edit|lib-quest-task|Trazer/);
-  await assert.rejects(player.action('lib-quest-save','',{data:{},visibility:{}}),/mestre/);
+  let view=player.render('quests',true);assert.match(view,/Nova &lt;b&gt;/);assert.doesNotMatch(view,/Nova missão|lib-quest-state|Trazer|Rascunhos/);
+  await player.action('lib-quest-open',id);view=player.render('quests',true);assert.match(view,/Descrição[\s\S]*Objetivos[\s\S]*Recompensas/);
+  assert.doesNotMatch(view,/lib-quest-(field|set|task|hide|delete|state|image)|data-quest-drop|Notas da Mestra|Configurações/);
+  await assert.rejects(player.action('lib-quest-set',id,{field:'name',value:'x'}),/mestre/);
+  await assert.rejects(player.action('lib-quest-new',''),/mestre/);
 });
 
 test('Início resume a mesa e leva às abas',()=>{
   const {game}=fakeWorld();game.actors=[{id:'m',name:'Lobo',type:'npc',img:'x.webp',items:[],uuid:'Actor.m'}];
   const html=new CampaignLibrary(game,{items:[],entry:()=>null}).render('home');
   assert.match(html,/data-area="monsters"[\s\S]*1 para completar/);assert.match(html,/Nenhuma missão ativa/);assert.match(html,/tool-battle/);
+});
+
+test('edição no lugar: um campo por vez, sem apagar o resto; ordem, item e ocultar tudo',async()=>{
+  const {game,log}=fakeWorld();const library=new CampaignLibrary(game,{items:[],entry:()=>null});
+  const {id}=await log.save('',{name:'Poço',status:'active',description:'Texto',tasks:[{id:'a',name:'A'},{id:'b',name:'B'},{id:'c',name:'C'}]},{mode:'all',users:[]});
+  const names=()=>log.get(id).tasks.map(row=>row.name).join('');
+  await log.moveRow(id,'task','a','c');assert.equal(names(),'BCA');await log.moveRow(id,'task','a','b');assert.equal(names(),'ABC');
+  await log.setField(id,'task:b','Bê');await log.setField(id,'task:new','D');await log.setField(id,'task:c','  ');assert.equal(names(),'ABêCD','em branco não apaga');
+  await log.setField(id,'name','');assert.equal(log.get(id).name,'Poço');await log.setField(id,'description','');assert.equal(log.get(id).description,'');
+  await library.action('lib-quest-set',id,{field:'reward:new',value:'Espada',extra:{image:'e.webp',uuid:'Item.i1'}});
+  const [prize]=log.get(id).rewards;assert.deepEqual([prize.name,prize.image,prize.uuid,prize.hidden],['Espada','e.webp','Item.i1',false]);
+  await library.action('lib-quest-rewards',`${id}|hide`);assert.equal(log.get(id).rewards[0].hidden,true);
+  await assert.rejects(log.setField(id,'status','x'),/desconhecido/);assert.deepEqual(log.get(id).visibility,{mode:'all',users:[]},'editar não muda quem vê');
+});
+
+test('texto que está sendo digitado sobrevive a um redesenho da tela',async()=>{
+  const {game,log}=fakeWorld();const library=new CampaignLibrary(game,{items:[],entry:()=>null});
+  const {id}=await log.save('',{name:'Poço',status:'active',description:'Antigo'},{mode:'gm',users:[]});
+  await library.action('lib-quest-open',id);await library.action('lib-quest-field','description');library.state.questDraft={field:'description',value:'Meio <escrito'};
+  assert.match(library.render('quests'),/<textarea[^>]*>Meio &lt;escrito<\/textarea>/);
+});
+
+test('rastreador mostra só missões ativas, e o jogador não recebe botão de marcar',async()=>{
+  const {log}=fakeWorld();
+  await log.save('',{name:'Principal',status:'active',primary:true,tasks:[{name:'Ir'}]},{mode:'all',users:[]});await log.save('',{name:'Lateral',status:'active'},{mode:'all',users:[]});await log.save('',{name:'Velha',status:'completed'},{mode:'all',users:[]});
+  const all=questTrackerHTML(log.quests(),{gm:true});assert.match(all,/Principal[\s\S]*Lateral/);assert.doesNotMatch(all,/Velha/);assert.match(all,/data-track-task/);
+  assert.doesNotMatch(questTrackerHTML(log.quests(),{onlyPrimary:true}),/Lateral|data-track-task/);assert.match(questTrackerHTML([]),/Nenhuma missão ativa/);
 });

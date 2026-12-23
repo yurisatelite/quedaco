@@ -30,7 +30,7 @@ function openCampaign(startArea='home',focus={}){
     // O painel é exclusivo da Mestra. Jogadores abrem a loja pelo token do vendedor.
     if(!game.user.isGM)return ui.notifications.info('O painel do QUEDAÇO é uma ferramenta da Mestra.');
     const area=startArea;
-    if(app?.rendered){app.area=area;if(focus.npcActor)app.library.state.npcActor=focus.npcActor;if('questOpen' in focus)app.library.state.questOpen=focus.questOpen;app.render(false);return app.bringToFront();}
+    if(app?.rendered){app.area=area;if(focus.npcActor)app.library.state.npcActor=focus.npcActor;if('questOpen' in focus)Object.assign(app.library.state,{questOpen:focus.questOpen,questTab:'details',questField:null,questDraft:null});app.render(false);return app.bringToFront();}
     app=new CampaignApp();
     app.family=family;
     app.area=area;if(focus.npcActor)app.library.state.npcActor=focus.npcActor;if('questOpen' in focus)app.library.state.questOpen=focus.questOpen;
@@ -56,7 +56,7 @@ Hooks.once('ready',()=>{
   if(seen!==current&&isNewer(current,seen)){const fresh=entriesSince(CHANGELOG,seen);if(fresh.length)showChangelog(fresh,current);}
 });
 // Missão mudou em outro lugar: refaz a aba, menos com o editor aberto (perderia o texto).
-for(const hook of ['createJournalEntry','updateJournalEntry','deleteJournalEntry'])Hooks.on(hook,entry=>{if(entry?.flags?.[MODULE_ID]?.quest&&app?.rendered&&app.area==='quests'&&app.library.state.questEditing===null)app.render(false);});
+for(const hook of ['createJournalEntry','updateJournalEntry','deleteJournalEntry'])Hooks.on(hook,entry=>{if(entry?.flags?.[MODULE_ID]?.quest&&app?.rendered&&app.area==='quests'&&!app.library.state.questField)app.render(false);});
 // Botão de campanha. Criação de personagens pertence ao módulo separado.
 Hooks.on('getSceneControlButtons',(controls)=>{
   if(!game.user?.isGM)return;
