@@ -12,7 +12,8 @@
 .sy-city-facts dt,.sy-city-details dt{margin:0 0 4px;color:var(--qd-copper);font-weight:600}
 .sy-city-facts dd,.sy-city-details dd{line-height:1.45}
 .sy-city-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-.sy-creator .sy-city-search{display:flex;flex:1 1 260px;gap:8px;align-items:center;margin:0}
+/* flex-direction explícito: o módulo Personagens empilha todo label do painel. */
+.sy-creator .sy-city-search{display:flex;flex-direction:row;flex:1 1 260px;gap:8px;align-items:center;margin:0}
 .sy-creator .sy-city-search input{flex:1;min-width:0}
 .sy-city-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;align-items:start}
 .sy-city-box{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid var(--qd-line);border-radius:var(--qd-canto-g);background:var(--qd-panel)}

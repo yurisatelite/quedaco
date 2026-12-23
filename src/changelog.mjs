@@ -1,4 +1,8 @@
 export const CHANGELOG = [
+  {version:'0.31.1',date:'2026-12-23',title:'Ajustes na aba Cidades',notes:[
+    'Corrigido: a lupa da busca aparecia solta acima do campo.',
+    'Corrigido: abrir uma taverna, loja ou NPC da cidade agora começa no topo, não no meio da página.'
+  ]},
   {version:'0.31.0',date:'2026-12-23',title:'Cidades: Kravokia numa tela só',notes:[
     'Aba Cidades, só da Mestra. Kravokia é a primeira: chegada para ler em voz alta, organizações, NPCs, vendas, costumes, taverna, quests e lugares, com busca.',
     'Taverna Osso Suado com cardápio, preço, efeito e boatos, e duas lojas da região. Escolha no seu banco quem vende e monte a loja num clique; ela começa fechada aos jogadores.',

@@ -1,4 +1,4 @@
-import {filterCity,readCityData} from './panels/cities.mjs';
+import {cityScreen,filterCity,readCityData} from './panels/cities.mjs';
 import {Catalog} from './catalog.mjs';
 import {installFilterPopovers,captureFilterFocus,restoreFilterFocus,refreshFilterCount} from './filter-popover.mjs';
 import {CampaignLibrary,navAreaEntries} from './library.mjs';
@@ -99,7 +99,7 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
     if(button.dataset.op==='lib-region-carousel'){const strip=this.element?.querySelector('.sy-region-carousel');if(strip)strip.scrollBy({left:(button.dataset.id==='next'?1:-1)*240,behavior:'smooth'});return;}
     if(button.dataset.op==='lib-quest-image'){const id=button.dataset.id,FP=foundry.applications.apps.FilePicker.implementation;new FP({type:'image',current:this.library.quests.get(id)?.image||'',callback:async path=>{await this.library.action('lib-quest-set',id,{field:'image',value:path});this.rerender(true);}}).render(true);return;}
     if(button.dataset.op.startsWith('lib-quest-'))return void this.questClick({op:button.dataset.op,id:button.dataset.id});
-    this.busy=true;button.disabled=true;this.message='';const navigation=button.dataset.op==='area';this.element?.querySelector?.('.sy-shell')?.insertAdjacentHTML('beforeend','<div class="sy-busy" role="status"><span></span><strong>Carregando…</strong></div>');
+    this.busy=true;button.disabled=true;this.message='';const navigation=button.dataset.op==='area',screen=cityScreen(this.library.state.city);this.element?.querySelector?.('.sy-shell')?.insertAdjacentHTML('beforeend','<div class="sy-busy" role="status"><span></span><strong>Carregando…</strong></div>');
     try{let {op}=button.dataset;
       if(op==='catalog-edit')await openWorldCatalogEditor(game.modules.get('quedaco').api);
       if(op==='ambient-import')openAmbientImporter(game.modules.get(MODULE_ID).api);
@@ -149,7 +149,7 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
         await this.library.action(op,id,data);
         if(op==='lib-npc-save'){clearTimeout(this._npcSavedTimer);this._npcSavedTimer=setTimeout(()=>{this.library.state.npcSaved=null;if(this.rendered&&this.area==='npcs')this.rerender(true);},1600);}
       }
-    }catch(err){this.message=err.message;console.error(MODULE_ID,err);}finally{this.busy=false;this.rerender(!navigation);}
+    }catch(err){this.message=err.message;console.error(MODULE_ID,err);}finally{this.busy=false;this.rerender(!navigation&&screen===cityScreen(this.library.state.city));}
   }
   async handleChange(event){
     const {name,value}=event.target;if(!name)return;

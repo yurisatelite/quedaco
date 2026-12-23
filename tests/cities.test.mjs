@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {CampaignLibrary} from '../src/library.mjs';
 import {BASE_ITEMS} from '../src/book-items.mjs';
 import {buildCity,goodsFromText,goodsToText,mergeStock,planShop,suggestNpcs} from '../src/cities.mjs';
-import {cityChatHtml} from '../src/panels/cities.mjs';
+import {cityChatHtml,cityScreen} from '../src/panels/cities.mjs';
 
 const npc=(id,npcFlag={},extra={})=>{const actor={id,uuid:`Actor.${id}`,name:id,type:'character',items:[],system:{},flags:{quedaco:{npc:{role:'extra',...npcFlag}}},...extra};
   actor.update=async data=>{for(const [path,value] of Object.entries(data)){const keys=path.split('.');let at=actor;while(keys.length>1)at=at[keys.shift()]??={};at[keys[0]]=value;}};return actor;};
@@ -97,4 +97,13 @@ test('todas as telas desenham, sem texto cru',()=>{
     library.state.city={id:'kravokia',...state};const html=library.render('cities');
     assert.doesNotMatch(html,/undefined|\[object|NaN|<header|<footer/,JSON.stringify(state));
   }
+});
+test('trocar de tela na cidade volta ao topo; mexer na mesma tela mantém a rolagem',async()=>{
+  const {library}=mesa([npc('A',{role:'merchant',placeId:'kravokia'})]);
+  const screen=()=>cityScreen(library.state.city),inicio=screen();
+  await library.action('lib-city-open','kravokia|osso-suado');const taverna=screen();assert.notEqual(taverna,inicio);
+  await library.action('lib-city-post-use','kravokia|osso-suado|Actor.A');assert.equal(screen(),taverna);
+  await library.action('lib-city-edit','kravokia|osso-suado');const editor=screen();assert.notEqual(editor,taverna);
+  await assert.rejects(library.action('lib-city-save','kravokia|osso-suado',{name:'Osso',goods:'Cerveja | x'}));assert.equal(screen(),editor);
+  await library.action('lib-city-home','kravokia');assert.notEqual(screen(),editor);
 });

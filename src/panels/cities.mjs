@@ -162,6 +162,8 @@ export function readCityData(buttonEl){
   return data;
 }
 /** Ações `lib-city-*`. */
+// Qual tela da cidade está aberta: quando muda, a rolagem volta ao topo.
+export const cityScreen=state=>JSON.stringify([state?.id,state?.entry,state?.npc,Boolean(state?.edit),Boolean(state?.editInfo),Boolean(state?.draft)]);
 export async function cityAction(lib,op,id,data={}){
   lib.assertGM();const book=lib.cities,state=lib.state.city,[cityId,entryId='',extra='']=String(id??'').split('|');
   const say=message=>globalThis.ui?.notifications?.info?.(message);
