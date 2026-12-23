@@ -341,3 +341,12 @@ Em src/npc-models.mjs, batchSelection verifica a capability opcional npcTemplate
 - A aba Mapa e o Imbuir ficam guardados atrás do ⋯ (`STORED_AREAS`); o menu Ferramentas de Monstros também.
 - Itens usa o desenho da página Equipment do D&D Beyond (`book:true` em `itemBrowse`): busca, faixas de preço e volume (`ranges`, campo `browseRange`), “Mais filtros” (`lib-browse-more`) e linha com “+”. Visual em `styles/items.css`.
 - Testes: `tests/browse.test.mjs`.
+
+## Cidades (23/12/2026)
+
+- [cities.mjs](../src/cities.mjs): `CityBook` (`library.cities`), base + edições, sugestão de NPC, venda. [panels/cities.mjs](../src/panels/cities.mjs): telas e ações `lib-city-*`. Texto de cada cidade em `src/cidades/`; por enquanto só [kravokia.mjs](../src/cidades/kravokia.mjs). Cidade nova: criar o arquivo no mesmo molde e pôr em `CITY_SEEDS`.
+- Aba **Cidades**, só da Mestra. O que ela edita fica num Diário privado por cidade (`flags.quedaco.city`, pasta "QUEDAÇO · Cidades"): cada registro editado é guardado inteiro por `id`; apagar um da base grava `deleted`. Registro editado não recebe mais mudança de texto do módulo.
+- NPCs são os Actors do mundo, por UUID, sem o recorte de foco de campanha. "Preencher postos" grava só no Diário; **Pôr para vender** e **Trazer para cá** mudam `flags.quedaco.npc` da ficha.
+- Venda: preço e efeito vêm de `book-items.mjs`; o estoque aponta para o item do compêndio de mesmo nome. Bebida não existe lá e é criada pelo botão, no compêndio configurado da mesa. Hospedagem e refeição são serviço e não entram na loja. A flag do módulo `quedaco-npcs-de-venda` nunca é escrita; depois da primeira compra o preço guardado por ele é o que vale.
+- Origem de cada texto: `livro`, `livreto` (edição antiga), `campanha` (criado para a mesa) ou `vazio`. "Via módulo" quer dizer que a página do PDF ainda não foi conferida (p. 231-237 e 350).
+- Chat: `cityChatHtml` nunca inclui `secret`. Testes: [cities.test.mjs](../tests/cities.test.mjs).

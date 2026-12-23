@@ -1,0 +1,70 @@
+/* Tela das cidades (src/panels/cities.mjs). Só estrutura; cores vêm da paleta. */
+.sy-creator .sy-city{font-size:var(--qd-letra-leitura);container-type:inline-size;display:grid;gap:16px;align-content:start}
+.sy-creator .sy-city :is(h2,h3,p,ul,ol,dl,dd,blockquote){margin:0}
+.sy-creator .sy-city button{width:auto;min-height:32px;line-height:1.3}
+.sy-creator .sy-city [hidden]{display:none}
+.sy-city-hero{display:grid;gap:12px;padding:20px;border:1px solid var(--qd-line);border-radius:var(--qd-canto-g);background:var(--qd-panel)}
+.sy-city-title{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
+.sy-creator .sy-city .sy-city-title h2{font-size:var(--qd-letra-destaque);line-height:1.15;overflow-wrap:anywhere}
+.sy-city-title small{display:flex;gap:8px;align-items:center;color:var(--qd-copper)}
+.sy-creator .sy-city blockquote{display:grid;gap:8px;max-width:72ch;padding:0;border:0;background:none;color:var(--qd-text);font-size:var(--qd-letra-titulo);line-height:1.55}
+.sy-city-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px 24px}
+.sy-city-facts dt,.sy-city-details dt{margin:0 0 4px;color:var(--qd-copper);font-weight:600}
+.sy-city-facts dd,.sy-city-details dd{line-height:1.45}
+.sy-city-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.sy-creator .sy-city-search{display:flex;flex:1 1 260px;gap:8px;align-items:center;margin:0}
+.sy-creator .sy-city-search input{flex:1;min-width:0}
+.sy-city-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;align-items:start}
+.sy-city-box{display:grid;gap:8px;min-width:0;padding:12px;border:1px solid var(--qd-line);border-radius:var(--qd-canto-g);background:var(--qd-panel)}
+.sy-city-box-head{display:flex;gap:8px;align-items:center;min-height:32px}
+.sy-city-box-head h3{display:flex;flex:1;gap:8px;align-items:center;font-size:var(--qd-letra-titulo)}
+.sy-city-box-head h3 i{color:var(--qd-copper)}
+.sy-city-box-head small,.sy-city-none,.sy-city-hint,.sy-city-shop-state,.sy-city-source{color:var(--qd-muted)}
+.sy-creator .sy-city :is(.sy-city-add,.sy-city-x){flex:0 0 32px;width:32px;height:32px;padding:0}
+.sy-city-box ul,.sy-city-people,.sy-city-links{display:grid;gap:4px;padding:0;list-style:none}
+.sy-city-box>ul{max-height:340px;overflow-y:auto}
+.sy-city li:has(>[data-op]){display:flex;gap:4px;align-items:center;min-width:0}
+.sy-creator .sy-city li>button[data-op]:not(.sy-city-x){display:flex;flex:1;gap:12px;align-items:center;min-width:0;min-height:48px;padding:8px;border-color:transparent;background:var(--qd-raised);text-align:left}
+.sy-creator .sy-city li>button[data-op]:not(.sy-city-x):hover{border-color:var(--qd-accent)}
+.sy-city li>button>span{display:grid;flex:1;gap:4px;min-width:0}
+.sy-city li>button :is(strong,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sy-city li>button small{color:var(--qd-muted)}
+.sy-city li>button img{flex:0 0 40px;width:40px;height:40px;border-radius:var(--qd-canto);object-fit:cover;object-position:top}
+.sy-city-pick{display:flex;gap:8px;align-items:center;min-width:0}
+.sy-creator .sy-city-pick select{flex:1 1 0;width:0;min-width:0}
+.sy-creator .sy-city-pick button{flex:0 0 auto}
+.sy-city-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sy-creator .sy-city-back{display:inline-flex;gap:8px;align-items:center;justify-self:start;padding:8px 12px}
+.sy-city-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.sy-city-origin{display:inline-block;margin:8px 8px 0 0;padding:4px 8px;border:1px solid var(--qd-line);border-radius:var(--qd-canto);color:var(--qd-muted);font-size:var(--qd-letra-texto)}
+.sy-city-detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,360px);gap:24px;align-items:start}
+.sy-city-detail.is-single{grid-template-columns:minmax(0,80ch)}
+.sy-city-detail>*{display:grid;gap:20px;min-width:0}
+.sy-city-lead{display:grid;gap:8px;max-width:72ch;font-size:var(--qd-letra-titulo);line-height:1.55}
+.sy-city-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px 24px}
+.sy-city-block{display:grid;gap:12px;min-width:0;line-height:1.45}
+.sy-city-block h3{font-size:var(--qd-letra-titulo)}
+.sy-city-block ol{display:grid;gap:4px;padding-left:20px}
+.sy-city-block:is(.is-side,.is-secret){padding:16px;border:1px solid var(--qd-line);border-radius:var(--qd-canto-g);background:var(--qd-panel)}
+.sy-city-block.is-secret{border-color:var(--qd-copper);background:var(--qd-copper-soft)}
+.sy-city-person{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.sy-city-person>div{display:grid;gap:4px;justify-items:start;min-width:0;overflow-wrap:anywhere}
+.sy-city-person>img{flex:0 0 64px;width:64px;height:80px;border-radius:var(--qd-canto);object-fit:cover;object-position:top}
+.sy-city-more summary{padding:4px 0;color:var(--qd-accent);cursor:pointer}
+.sy-city-goods{width:100%;border-collapse:collapse;background:none}
+.sy-city-goods :is(th,td){padding:8px 12px 8px 0;border-bottom:1px solid var(--qd-line);text-align:left;vertical-align:top}
+.sy-city-goods td:first-child{font-weight:600}
+.sy-city-goods td:nth-child(2){white-space:nowrap;font-variant-numeric:tabular-nums}
+.sy-city-goods small{display:block;color:var(--qd-muted);font-weight:400}
+.sy-city-rumors{display:grid;gap:8px;padding:0;list-style:none}
+.sy-creator .sy-city .sy-city-rumors li{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.sy-creator .sy-city .sy-city-rumors li>button[data-op]{flex:0 0 32px;justify-content:center;width:32px;min-height:32px;padding:0}
+.sy-city-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;max-width:960px}
+.sy-city-form .is-wide{grid-column:1/-1}
+.sy-creator .sy-city-form label{display:grid;gap:8px;margin:0}
+.sy-creator .sy-city-form :is(input,select,textarea){width:100%;min-width:0}
+.sy-city-form textarea{line-height:1.45;resize:vertical}
+.sy-city-form small{color:var(--qd-muted)}
+.sy-creator .sy-city .sy-city-primary{border-color:var(--qd-accent);background:var(--qd-selected);color:var(--qd-accent)}
+.sy-creator .sy-city .sy-city-danger{margin-left:auto;border-color:var(--qd-copper);color:var(--qd-copper)}
+@container (max-width:760px){.sy-city-detail{grid-template-columns:minmax(0,1fr)}}

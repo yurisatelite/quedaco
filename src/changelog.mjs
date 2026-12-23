@@ -1,4 +1,9 @@
 export const CHANGELOG = [
+  {version:'0.31.0',date:'2026-12-23',title:'Cidades: Kravokia numa tela só',notes:[
+    'Aba Cidades, só da Mestra. Kravokia é a primeira: chegada para ler em voz alta, organizações, NPCs, vendas, costumes, taverna, quests e lugares, com busca.',
+    'Taverna Osso Suado com cardápio, preço, efeito e boatos, e duas lojas da região. Escolha no seu banco quem vende e monte a loja num clique; ela começa fechada aos jogadores.',
+    'Tudo pode ser editado, criado ou apagado ali. Textos e boatos vão ao chat sem a parte secreta, e uma quest da cidade vira missão.'
+  ]},
   {version:'0.30.0',date:'2026-12-23',title:'Missões e Itens de cara nova, e revisão visual',notes:[
     'Missões no desenho do Forien\'s Quest Log: abas de estado, missão em duas colunas e edição no próprio lugar, pelo lápis. Arraste um ator para dizer quem deu a missão e um item para virar recompensa.',
     'Rastreador de missões sobre o mapa, com as missões ativas e os objetivos. Cada pessoa abre, fecha e posiciona o seu.',

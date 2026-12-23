@@ -1,3 +1,4 @@
+import {filterCity,readCityData} from './panels/cities.mjs';
 import {Catalog} from './catalog.mjs';
 import {installFilterPopovers,captureFilterFocus,restoreFilterFocus,refreshFilterCount} from './filter-popover.mjs';
 import {CampaignLibrary,navAreaEntries} from './library.mjs';
@@ -17,8 +18,8 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
   async _renderHTML(){
     const sharedAreas=game.user.isGM?[]:[...new Set([...this.library.shared.areas.filter(a=>['npcs','guilds','map','monsters','items','imbue'].includes(a)),'quests'])];
     if(!game.user.isGM&&!sharedAreas.includes(this.area))this.area=sharedAreas[0]??'quests';
-    const areaLabels={home:'Início',npcs:'NPCs',guilds:'Guildas',map:'Mapa',monsters:'Monstros',items:'Itens',imbue:'Imbuir',quests:'Missões',ambientacao:'Ambientação',modules:'Módulos'};
-    const areaIcons={home:'fa-table-cells-large',npcs:'fa-masks-theater',guilds:'fa-shield-halved',map:'fa-map',monsters:'fa-dragon',items:'fa-box-archive',imbue:'fa-wand-sparkles',quests:'fa-scroll',ambientacao:'fa-landmark',modules:'fa-puzzle-piece'};
+    const areaLabels={home:'Início',npcs:'NPCs',guilds:'Guildas',map:'Mapa',monsters:'Monstros',items:'Itens',imbue:'Imbuir',quests:'Missões',cities:'Cidades',ambientacao:'Ambientação',modules:'Módulos'};
+    const areaIcons={home:'fa-table-cells-large',npcs:'fa-masks-theater',guilds:'fa-shield-halved',map:'fa-map',monsters:'fa-dragon',items:'fa-box-archive',imbue:'fa-wand-sparkles',quests:'fa-scroll',cities:'fa-city',ambientacao:'fa-landmark',modules:'fa-puzzle-piece'};
     const showStored=game.user.isGM&&this.library.showStoredTools;
     const areas=navAreaEntries(game.user.isGM?Object.entries(areaLabels):sharedAreas.map(a=>[a,areaLabels[a]]),{isGM:game.user.isGM,showStored});
     if(!areas.some(([id])=>id===this.area)&&game.user.isGM)this.area='npcs';
@@ -27,7 +28,7 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
     const areaNav=areas.length>1||more?`<div class="sy-area-nav">${areas.map(([id,label])=>`<button class="sy-area-btn" data-op="area" data-area="${id}" aria-current="${this.area===id?'page':'false'}"><i class="fa-solid ${areaIcons[id]||'fa-circle'}" aria-hidden="true"></i><span>${label}</span></button>`).join('')}${more}</div>`:'';
     return `<div class="sy-shell"><header class="sy-topbar"><img src="modules/quedaco/assets/quedaco-logo.png" alt="QUEDAÇO — por Yuri Satélite">${areaNav}</header>${this.library.storedToolsStrip()}${this.renderArea()}</div>`;
   }
-  _replaceHTML(result,content){const popoverFocus=captureFilterFocus();content.innerHTML=result;restoreFilterFocus(content,popoverFocus);this.library.filter(content);content.addEventListener('input',this._libraryInput??=(event)=>{if(event.target.name==='libraryQuery'||event.target.matches?.('[data-monster-facet]'))this.library.filter(event.currentTarget);else if(event.target.name==='browseQuery'||event.target.name==='browseRange'){const key=event.target.dataset.browse,view=this.library.state.browse[key];if(event.target.name==='browseRange')view.filters[event.target.dataset.facet]=event.target.value;else view.query=event.target.value;view.page=0;view.open='';const box=event.currentTarget.querySelector(`[data-browse-results="${key}"]`);if(box){box.innerHTML=this.library.browseResults(key);this._bindImages(box);}}else if(event.target.name==='npcQuery'){this.library.state.npcQuery=event.target.value;this.library.state.npcPage=0;clearTimeout(this._npcSearch);this._npcSearch=setTimeout(()=>this._refreshNpcResults(),180);}});}
+  _replaceHTML(result,content){const popoverFocus=captureFilterFocus();content.innerHTML=result;restoreFilterFocus(content,popoverFocus);this.library.filter(content);filterCity(content);content.addEventListener('input',this._libraryInput??=(event)=>{if(event.target.name==='libraryQuery'||event.target.matches?.('[data-monster-facet]'))this.library.filter(event.currentTarget);else if(event.target.name==='browseQuery'||event.target.name==='browseRange'){const key=event.target.dataset.browse,view=this.library.state.browse[key];if(event.target.name==='browseRange')view.filters[event.target.dataset.facet]=event.target.value;else view.query=event.target.value;view.page=0;view.open='';const box=event.currentTarget.querySelector(`[data-browse-results="${key}"]`);if(box){box.innerHTML=this.library.browseResults(key);this._bindImages(box);}}else if(event.target.name==='cityQuery'){this.library.state.city.query=event.target.value;filterCity(event.currentTarget);}else if(event.target.name?.startsWith('city-')){(this.library.state.city.form??={})[event.target.name.slice(5)]=event.target.value;}else if(event.target.name==='npcQuery'){this.library.state.npcQuery=event.target.value;this.library.state.npcPage=0;clearTimeout(this._npcSearch);this._npcSearch=setTimeout(()=>this._refreshNpcResults(),180);}});}
   _scroller(){return this.element?.querySelector?.('.sy-layout>main, .sy-shell>main')??this.element?.querySelector?.('.window-content')??null;}
   async rerender(preserve=true){if(!this.element)return;const scroller=this._scroller();if(preserve&&scroller)this._restoreScroll={top:scroller.scrollTop,left:scroller.scrollLeft};else this._restoreScroll={top:0,left:0};return this.render(true);}
   _onRender(context,options){super._onRender(context,options);installFilterPopovers();if(!this.element)return;const root=this.element,scroller=this._scroller();if(scroller&&this._restoreScroll){scroller.scrollTop=this._restoreScroll.top;scroller.scrollLeft=this._restoreScroll.left;this._restoreScroll=null;}if(this._scrollNpcIntoView){this._scrollNpcIntoView=false;root.querySelector?.('[data-npc-editor]')?.scrollIntoView({block:'nearest',behavior:'smooth'});}if(this._scrollMapDrawerIntoView){this._scrollMapDrawerIntoView=false;root.querySelector?.('.sy-map-drawer')?.scrollIntoView({block:'nearest',behavior:'smooth'});}root.addEventListener('click',this._click??=(event)=>this.handleClick(event));root.addEventListener('change',this._change??=(event)=>this.handleChange(event));root.addEventListener('input',this._input??=(event)=>{
@@ -72,7 +73,7 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
   renderArea(){
     if(this.area==='modules'&&game.user.isGM)return renderFamilyArea(this.family);
     if(this.area==='ambientacao'&&game.user.isGM)return `${this.message?`<p class="sy-alert" role="status">${e(this.message)}</p>`:''}${renderAmbientacao(game.modules.get(MODULE_ID).api,game.actors)}`;
-    if(['home','npcs','guilds','map','monsters','items','imbue','quests'].includes(this.area))return `${this.message?`<p class="sy-alert" role="status">${e(this.message)}</p>`:''}${this.library.render(this.area,!game.user.isGM)}`;
+    if(['home','npcs','guilds','map','monsters','items','imbue','quests','cities'].includes(this.area))return `${this.message?`<p class="sy-alert" role="status">${e(this.message)}</p>`:''}${this.library.render(this.area,!game.user.isGM)}`;
     const definitions={npcs:['Mercadores','Aliados','Rivais','Figurantes'],map:['Regiões','Cidades e locais','Mapas e cenas','Encontros da região'],monsters:['Aquáticos','Terrestres','Aéreos','Outros'],items:['Armas','Armaduras','Equipamentos','Consumíveis'],quests:['Disponíveis','Ativas','Concluídas']};
     const titles={npcs:'NPCs',map:'Mapa',monsters:'Monstros',items:'Itens',imbue:'Imbuir',quests:'Quests'},items=definitions[this.area]??[];
     return `<main class="sy-empty-area"><small>PAINEL HÍBRIDO DA MESTRA</small><h2>${titles[this.area]}</h2><p>Os cartões desta área serão índices do QUEDAÇO ligados aos documentos nativos da mesa.</p><div class="sy-empty-grid">${items.map(item=>`<section><span class="sy-done sy-pending">·</span><h3>${item}</h3><small>Aguardando preenchimento e vínculo com o Foundry.</small></section>`).join('')}</div></main>`;
@@ -114,6 +115,7 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
       else if(op.startsWith('lib-')){
         let id=button.dataset.id,data={};
         if(['lib-map-focus','lib-map-zoom','lib-map-reset'].includes(op)){const viewport=button.closest('[data-map-viewport]'),image=viewport?.querySelector('.sy-map-image-base'),rect=viewport?.getBoundingClientRect();data={viewW:viewport?.clientWidth||800,viewH:viewport?.clientHeight||500,imgW:image?.clientWidth||viewport?.clientWidth||800,imgH:image?.clientHeight||viewport?.clientHeight||500,point:{x:(rect?.width||800)/2,y:(rect?.height||500)/2}};}
+        if(op.startsWith('lib-city-'))data=readCityData(button);
         if(op==='lib-npc-edit')this._scrollNpcIntoView=true;
         if(op==='lib-npc-audit'&&this.area==='home')this.area='npcs';
         if(op==='lib-place'||op==='lib-map-focus')this._scrollMapDrawerIntoView=true;
@@ -151,6 +153,7 @@ export class CampaignApp extends foundry.applications.api.ApplicationV2 {
   }
   async handleChange(event){
     const {name,value}=event.target;if(!name)return;
+    if(name.startsWith('city'))return; // tela das cidades: lida só no clique
     // caixas de colar/texto livre lidas só na hora do clique (Converter e criar, Adicionar
     // rumor...) não podem re-renderizar ao perder o foco — isso troca a caixa por uma vazia
     // antes do botão ler o valor, porque o texto nunca fica guardado em lugar nenhum.

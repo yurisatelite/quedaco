@@ -32,4 +32,23 @@ globalThis.preview={app,lib,async render(area='npcs',variant=''){
 }};
 await preview.render();
 document.addEventListener('click',async event=>{const b=event.target.closest('[data-op]');if(b?.dataset.op==='area')await preview.render(b.dataset.area);});
+// Cidades: a prévia executa os cliques de verdade, sobre fichas e compêndio falsos.
+const {readCityData,filterCity}=await import('/src/panels/cities.mjs');
+const {BASE_ITEMS}=await import('/src/book-items.mjs');
+const setPath=(target,data)=>{for(const [path,value] of Object.entries(data)){const keys=path.split('.');let at=target;while(keys.length>1)at=at[keys.shift()]??={};at[keys[0]]=value;}return target;};
+let serial=0;
+globalThis.Folder={create:async data=>{const row={id:`pasta${++serial}`,...data};game.folders.push(row);return row;}};
+globalThis.JournalEntry={create:async data=>{const row={id:`diario${++serial}`,...data};row.update=async change=>setPath(row,change);game.journal.push(row);return row;}};
+globalThis.ChatMessage={create:async data=>{preview.chat=data.content;}};
+for(const [i,[name,role,placeId]] of [['Taverneira de teste','merchant','kravokia'],['Alquimista de teste','merchant','kravokia'],['Caravaneiro de teste','merchant',''],['Morador de teste','extra','kravokia']].entries()){
+ const actor={...actors[1],id:`k${i}`,uuid:`Actor.k${i}`,name,flags:{quedaco:{npc:{role,regionId:'mirmir',placeId,active:true,note:'Ficha fictícia da prévia.',shop:{stock:[]}}}}};
+ actor.update=async data=>setPath(actor,data);actors.push(actor);
+}
+await lib.loadActors();
+const novos=[];
+lib.catalog.items=BASE_ITEMS.filter(row=>['Consumíveis','Equipamentos','Engenhocas magitec'].includes(row.category)).map((row,i)=>({name:row.name,type:'equipment',uuid:`Compendium.previa.itens.Item.i${i}`,system:{price:row.price}}));
+lib.catalog.load=async()=>{lib.catalog.items.push(...novos.splice(0));};
+lib.createTableItem=async(_id,data)=>{const row={name:data.name,type:'consumable',uuid:`Compendium.previa.itens.Item.n${++serial}`,system:{price:data.price},update:async()=>{}};novos.push(row);return row;};
+document.addEventListener('click',async event=>{const b=event.target.closest('[data-op^="lib-city-"]');if(!b)return;preview.erro='';try{await lib.action(b.dataset.op,b.dataset.id,readCityData(b));}catch(error){preview.erro=error.message;}await preview.render('cities');});
+document.addEventListener('input',event=>{if(event.target.name==='cityQuery'){lib.state.city.query=event.target.value;filterCity(root);}});
 document.documentElement.dataset.ready='true';

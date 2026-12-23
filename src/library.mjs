@@ -24,6 +24,8 @@ import {regionColor} from './regions.mjs';
 import {QUEST_STATUSES,QuestLog} from './quests.mjs';
 import * as questPanel from './panels/quests.mjs';
 import {renderInicio} from './panels/inicio.mjs';
+import {CityBook} from './cities.mjs';
+import {cityAction,renderCities} from './panels/cities.mjs';
 import {generatorScope} from './generator.mjs';
 import {normalizeMonsterInput,normalizeMonsterList,toSkyfallNpc} from './monster-convert.mjs';
 import {runStage} from './monster-enrich-stages.mjs';
@@ -294,7 +296,7 @@ export class CampaignLibrary {
   npcFolderPlan(){return planNpcFolderOrganization({actors:Array.from(this.game.actors??[]),folders:Array.from(this.game.folders??[]),regions:this.catalogRegions,places:this.catalogPlaces});}
   async applyNpcFolderOrganization(){this.assertGM();const folders=Array.from(this.game.folders??[]),plan=this.npcFolderPlan();if(!plan.rows.length)return plan;const FolderCls=globalThis.Folder;const created=[];const makeFolder=async data=>{const existing=folders.find(folder=>folder.type==='Actor'&&String(folder.name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()===String(data.name).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()&&(folder.folder?.id??folder.parent?.id??null)===(data.folder??null));if(existing)return existing;const row=FolderCls?await FolderCls.create(data):null;if(row){folders.push(row);created.push(row);}return row;};for(const row of plan.rows){let parent=null;for(const name of row.target){const folder=await makeFolder({name,type:'Actor',folder:parent?.id??null});if(!folder)throw Error('O Foundry não disponibilizou a criação de pastas.');parent=folder;}const actor=this.game.actors?.get?.(row.actorId)??Array.from(this.game.actors??[]).find(item=>item.id===row.actorId);if(actor&&parent?.id)await actor.update({folder:parent.id});}return {...plan,created:created.length};}
 
-  constructor(game,catalog){this.game=game;this.catalog=catalog;this.images=new ImageResolver(game,MODULE_ID,ASSET_ROOT_KEY);this.quests=new QuestLog(game);this.actors=[];this.failures=[];this.loaded=false;this.state={mapView:'regions',region:null,place:null,map:{scale:1,tx:0,ty:0,focus:null,layer:'auto',movingPins:false},npcRole:'all',npcLink:'all',npcPlaceFilter:'all',npcLevelMin:0,npcLevelMax:12,npcDragonOnly:false,npcVendorOnly:false,npcAudit:false,npcAuditFilter:'all',npcMilitarOnly:false,npcActor:null,npcSaved:null,npcEditRole:null,npcEditRegion:null,npcEditPlace:null,monsterFacets:{},browse:{monsters:newBrowseState(),items:newBrowseState('group')},npcQuery:'',npcPage:0,monsterCardSize:170,itemCardSize:250,guildCardSize:230,npcCardSize:250,npcPlayerRegion:null,npcLegacyFilter:'all',npcHeritageFilter:'all',npcGuildFilter:'all',localNpcRole:'all',localNpcLegacy:'all',guildFacets:{},guildTab:'ativas',questStatus:'active',questTab:'details',questField:null,questDraft:null,questOpen:null,regionTakeover:false,regionScene:null,regionTab:'rumores',regionRumorRoll:null,regionRumorEdit:null,regionNpcRoleFilter:'all',cart:{actorId:'',lines:[]},sellActorId:''};this.modBuilder={baseId:'',materialId:'',sigils:[],tab:'prefixo'};this.forgeBuilder={smithId:'',baseUuid:'',materialId:'',sigils:[],tab:'prefixo'};}
+  constructor(game,catalog){this.game=game;this.catalog=catalog;this.images=new ImageResolver(game,MODULE_ID,ASSET_ROOT_KEY);this.quests=new QuestLog(game);this.cities=new CityBook(this);this.actors=[];this.failures=[];this.loaded=false;this.state={city:{id:'kravokia'},mapView:'regions',region:null,place:null,map:{scale:1,tx:0,ty:0,focus:null,layer:'auto',movingPins:false},npcRole:'all',npcLink:'all',npcPlaceFilter:'all',npcLevelMin:0,npcLevelMax:12,npcDragonOnly:false,npcVendorOnly:false,npcAudit:false,npcAuditFilter:'all',npcMilitarOnly:false,npcActor:null,npcSaved:null,npcEditRole:null,npcEditRegion:null,npcEditPlace:null,monsterFacets:{},browse:{monsters:newBrowseState(),items:newBrowseState('group')},npcQuery:'',npcPage:0,monsterCardSize:170,itemCardSize:250,guildCardSize:230,npcCardSize:250,npcPlayerRegion:null,npcLegacyFilter:'all',npcHeritageFilter:'all',npcGuildFilter:'all',localNpcRole:'all',localNpcLegacy:'all',guildFacets:{},guildTab:'ativas',questStatus:'active',questTab:'details',questField:null,questDraft:null,questOpen:null,regionTakeover:false,regionScene:null,regionTab:'rumores',regionRumorRoll:null,regionRumorEdit:null,regionNpcRoleFilter:'all',cart:{actorId:'',lines:[]},sellActorId:''};this.modBuilder={baseId:'',materialId:'',sigils:[],tab:'prefixo'};this.forgeBuilder={smithId:'',baseUuid:'',materialId:'',sigils:[],tab:'prefixo'};}
   image(kind,id,documentImg='',fallback='icons/svg/mystery-man.svg'){return this.images.resolve(kind,id,documentImg,fallback);}
   async reindexImages(){
     this.assertGM();
@@ -715,6 +717,7 @@ export class CampaignLibrary {
       // carrinho e venda: quem monta e fecha é o jogador, na ficha dele
       'lib-cart-add','lib-cart-remove','lib-cart-clear','lib-cart-buy','lib-npc-sell-open','lib-npc-sell'];
     if(!openOps.includes(op))this.assertGM();
+    if(op.startsWith('lib-city-'))return cityAction(this,op,id,data);
     if(op==='lib-campaign-focus'){const current=this.campaignFocus;await this.game.settings.set(MODULE_ID,CAMPAIGN_FOCUS_KEY,{...current,enabled:id!=='off'});this.state.region=null;this.state.place=null;}
     if(op==='lib-images-reindex')await this.reindexImages();
     if(op==='lib-stored-toggle'){this.assertGM();await this.game.settings.set(MODULE_ID,STORED_TOOLS_KEY,!this.showStoredTools);}
@@ -1273,6 +1276,7 @@ export class CampaignLibrary {
   render(area,readonly=false){
     if(!readonly)this.assertGM();
     if(area==='home'&&!readonly)return renderInicio(this);
+    if(area==='cities')return readonly?'':renderCities(this);
     if(readonly&&area!=='quests'&&!this.shared.areas.includes(area))return `<main class="sy-library"><small>CONSULTA DA CAMPANHA</small><h2>${area}</h2><p class="sy-library-deferred">O mestre ainda não liberou este conteúdo.</p></main>`;
     const titles={npcs:'NPCs',guilds:'Guildas e Hansas',map:'Mapa',monsters:'Monstros',items:'Itens',imbue:'Imbuir',quests:'Missões'};
     const body=area==='npcs'?this.renderNpcs(readonly):area==='guilds'?this.renderGuilds(readonly):area==='map'?this.renderMap(readonly):area==='monsters'?this.renderMonsters(readonly):area==='imbue'?this.renderImbue(readonly):area==='quests'?this.renderQuests(readonly):this.renderItems(readonly);
